@@ -2,7 +2,9 @@ class_name NavRegion
 extends NavigationRegion2D
 ## Bakes the navigation mesh at startup from the static colliders below this
 ## node (walls, rocks, blocking TerrainZones), so level edits never need a
-## manual re-bake. Slow terrain is not part of the mesh: AI drives through it.
+## manual re-bake. Slow terrain is not part of the mesh: the shortest route
+## goes straight through it. A TerrainRouter built from the same mesh gives
+## the fastest route instead, around slow terrain (RUSH moves, see MoveMode).
 ## Things that become obstacles during the match (a deployed Foundry, a built
 ## structure) join OBSTACLE_GROUP with a `nav_outline()` and call
 ## NavRegion.request_rebake(); the mesh is rebuilt in the background.
@@ -17,14 +19,28 @@ const GROUP := "nav_region"
 ## Clearance (px) kept from walls and rocks, so paths fit the tanks.
 @export var agent_radius := 28.0
 
+## Cell size (px) of the fastest-route grid.
+@export var route_cell_size := 40.0
+
 var _baking := false
 var _pending := false
+## Fastest-route grid, rebuilt after every bake (null until the first one).
+var _router: TerrainRouter
 
 
 ## Rebuilds the mesh of every NavRegion (coalesced; runs in the background).
 static func request_rebake(tree: SceneTree) -> void:
 	for node in tree.get_nodes_in_group(GROUP):
 		(node as NavRegion)._schedule()
+
+
+## Fastest route (around slow terrain) from `from` to `to`, as world points;
+## empty when there is no NavRegion or no route.
+static func fast_route(tree: SceneTree, from: Vector2, to: Vector2) -> PackedVector2Array:
+	var region := tree.get_first_node_in_group(GROUP) as NavRegion if tree else null
+	if region == null or region._router == null:
+		return PackedVector2Array()
+	return region._router.find(from, to)
 
 
 func _ready() -> void:
@@ -62,6 +78,39 @@ func _bake() -> void:
 
 func _on_baked(poly: NavigationPolygon) -> void:
 	navigation_polygon = poly
+	_router = _build_router(poly)
 	_baking = false
 	if _pending:
 		_bake()
+
+
+## Grid cells whose centre lies on the mesh are walkable (so clearance and
+## obstacles match the mesh); each costs 1 / the terrain's speed multiplier.
+func _build_router(poly: NavigationPolygon) -> TerrainRouter:
+	var router := TerrainRouter.new()
+	router.setup(bounds, route_cell_size)
+	var grid := router.size()
+	var walkable := {}
+	var vertices := poly.get_vertices()
+	for i in poly.get_polygon_count():
+		var shape := PackedVector2Array()
+		for index in poly.get_polygon(i):
+			shape.append(to_global(vertices[index]))
+		var box := Rect2(shape[0], Vector2.ZERO)
+		for p in shape:
+			box = box.expand(p)
+		var first := router.cell_of(box.position).clamp(Vector2i.ZERO, grid - Vector2i.ONE)
+		var last := router.cell_of(box.end).clamp(Vector2i.ZERO, grid - Vector2i.ONE)
+		for x in range(first.x, last.x + 1):
+			for y in range(first.y, last.y + 1):
+				var cell := Vector2i(x, y)
+				if not walkable.has(cell) and Geometry2D.is_point_in_polygon(router.center_of(cell), shape):
+					walkable[cell] = true
+	for x in grid.x:
+		for y in grid.y:
+			var cell := Vector2i(x, y)
+			router.set_walkable(cell, walkable.has(cell))
+			if walkable.has(cell):
+				var speed := Terrain.speed_multiplier(Terrain.at(get_tree(), router.center_of(cell)))
+				router.set_cost(cell, 1.0 / maxf(speed, 0.1))
+	return router

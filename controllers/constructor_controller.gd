@@ -92,9 +92,9 @@ func finish_job() -> void:
 	machine.transition_to(&"standby")
 
 
-func order_move(destination: Vector2) -> void:
+func order_move(destination: Vector2, mode := MoveMode.Id.RUSH) -> void:
 	cancel_job()
-	super(destination)
+	super(destination, mode)
 
 
 func order_hold() -> void:

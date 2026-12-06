@@ -195,7 +195,7 @@ func _hunt(unit: Unit, squad: Squad) -> void:
 		if not (ai.target_locked and ai.target == prey):
 			ai.give_order(AttackOrder.new(prey))
 	elif (is_instance_valid(ai.target) and ai.target is Foundry) or unit.global_position.distance_to(squad.objective) > ARRIVE_RADIUS * 2.0:
-		ai.give_order(MoveOrder.new(squad.objective))  # don't drift into the enemy base
+		ai.give_order(MoveOrder.new(squad.objective, profile.raid_move_mode))  # don't drift into the enemy base
 
 
 func _send_home(squad: Squad) -> void:
@@ -407,9 +407,10 @@ func _launch_raid(units: Array[Unit]) -> void:
 func _form(kind: Squad.Kind, members: Array[Unit], objective: Vector2) -> void:
 	var squad := Squad.new(kind, members, objective)
 	squads.append(squad)
+	var mode := profile.wave_move_mode if kind == Squad.Kind.WAVE else profile.raid_move_mode
 	var slots := Formation.grid(objective, members.size(), FORMATION_SPACING)
 	for i in members.size():
-		members[i].controller.give_order(MoveOrder.new(slots[i]))
+		members[i].controller.give_order(MoveOrder.new(slots[i], mode))
 
 
 ## Available units that ended up far from the base (e.g. after a defense)

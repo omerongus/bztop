@@ -47,6 +47,11 @@ extends Resource
 @export var silo_min_distance := 700.0
 
 @export_group("Attack")
+## How waves advance on the enemy base: SWEEP clears what it meets on the
+## way; RUSH races there (see MoveMode).
+@export var wave_move_mode := MoveMode.Id.SWEEP
+## How raids reach their hunting ground (RUSH: get in fast, around slow terrain).
+@export var raid_move_mode := MoveMode.Id.RUSH
 ## No attack waves before this many seconds into the match (time to build up).
 @export var first_wave_delay := 75.0
 ## Combat units needed for the first wave.

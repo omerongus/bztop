@@ -12,6 +12,8 @@ extends Node
 ##                      or its roster button (E = drive + deploy there,
 ##                      H = deploy here).
 ##                      E move to cursor / attack the enemy under it
+##                      V switch the move mode (Rush / Sweep, see MoveMode);
+##                      hold Alt while ordering to use the other one once
 ##                      F follow me   H hold   G return to base
 ##                      Esc clear selection (pauses when nothing is selected)
 ##                      F1..F8 recall group   Ctrl+F1..F8 assign group
@@ -38,6 +40,12 @@ const PICK_MARGIN := 12.0
 const MARKER_TIME := 0.7
 ## Seconds between two clicks that make a double-click.
 const DOUBLE_CLICK_TIME := 0.35
+
+## Emitted when the player switches the move mode.
+signal move_mode_changed(mode: MoveMode.Id)
+
+## Mode of the player's move orders (V switches; Alt = the other one, once).
+var move_mode := MoveMode.Id.SWEEP
 
 ## Index into SELECT_RADII of the last Q tap.
 var _radius_step := 0
@@ -155,6 +163,16 @@ func _confirm_placement(keep_placing: bool) -> void:
 		placing = null
 
 
+func set_move_mode(mode: MoveMode.Id) -> void:
+	move_mode = mode
+	move_mode_changed.emit(mode)
+
+
+## The mode for an order given now: `move_mode`, or the other one while Alt is held.
+func order_mode() -> MoveMode.Id:
+	return MoveMode.other(move_mode) if Input.is_key_pressed(KEY_ALT) else move_mode
+
+
 ## Orders the selected units to `point` (attack what's there, or move).
 func order_at(point: Vector2) -> void:
 	var selection := SelectionManager.of(get_tree())
@@ -191,6 +209,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_select_near(selection)
 	elif event.is_action_pressed("order_here"):
 		_order_at(_mouse_ground(), selection)
+	elif event.is_action_pressed("move_mode_toggle"):
+		set_move_mode(MoveMode.other(move_mode))
 	elif event.is_action_pressed("order_follow"):
 		_order_follow(selection)
 	elif event.is_action_pressed("order_hold"):
@@ -300,10 +320,11 @@ func _order_at(point: Vector2, selection: SelectionManager) -> void:
 	# Closest unit takes the closest slot, so paths cross less.
 	units.sort_custom(func(a, b): return a.global_position.distance_squared_to(point) < b.global_position.distance_squared_to(point))
 	var slots := Formation.grid(point, units.size(), FORMATION_SPACING)
+	var mode := order_mode()
 	for i in units.size():
-		_give(units[i], MoveOrder.new(slots[i]))
+		_give(units[i], MoveOrder.new(slots[i], mode))
 	if not units.is_empty():
-		_mark(point, Color(0.4, 1, 0.5))
+		_mark(point, MoveMode.color(mode))
 
 
 func _order_follow(selection: SelectionManager) -> void:
