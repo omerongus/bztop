@@ -1,0 +1,88 @@
+@tool
+class_name ProductionQueue
+extends Node
+## A building's build queue. Orders are paid when queued, built one at a time
+## in order, and refunded in full when cancelled.
+
+## Emitted whenever the queue's contents change (queued, cancelled, finished).
+signal queue_changed
+## Emitted when the order at the front finishes; the owner spawns the result.
+signal item_finished(item: BuildableData)
+
+## Most orders that can wait in the queue (including the one in production).
+@export var max_size := 5
+
+## Team that pays for the orders.
+var team: Team.Id = Team.Id.BLUE
+## Bank the orders are paid from. Found in the tree when not set (tests set it).
+var economy: Economy
+## Pending orders; items[0] is in production.
+var items: Array[BuildableData] = []
+## Seconds of work done on items[0].
+var progress := 0.0
+
+
+## Why the last enqueue() failed: "", "full", "scrap" or "invalid".
+var last_error := ""
+
+
+## Queues and pays for `item`. Returns false (and sets last_error) when it can't.
+func enqueue(item: BuildableData) -> bool:
+	last_error = ""
+	if item == null or item.scene == null:
+		last_error = "invalid"
+	elif items.size() >= max_size:
+		last_error = "full"
+	elif _economy() == null or not _economy().spend(team, item.cost):
+		last_error = "scrap"
+	if last_error != "":
+		return false
+	items.append(item)
+	queue_changed.emit()
+	return true
+
+
+## Removes the most recently queued order and refunds it. Returns it, or null.
+func cancel_last() -> BuildableData:
+	if items.is_empty():
+		return null
+	var item: BuildableData = items.pop_back()
+	if items.is_empty():
+		progress = 0.0
+	if _economy():
+		_economy().deposit(team, item.cost)
+	queue_changed.emit()
+	return item
+
+
+func current() -> BuildableData:
+	return items[0] if not items.is_empty() else null
+
+
+## Progress of the order in production, 0..1.
+func current_ratio() -> float:
+	var item := current()
+	return clampf(progress / item.build_time, 0.0, 1.0) if item and item.build_time > 0.0 else 0.0
+
+
+func tick(delta: float) -> void:
+	if items.is_empty():
+		return
+	progress += delta
+	if progress >= items[0].build_time:
+		var done: BuildableData = items.pop_front()
+		progress = 0.0
+		queue_changed.emit()
+		item_finished.emit(done)
+
+
+func _physics_process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	tick(delta)
+
+
+func _economy() -> Economy:
+	if economy == null and is_inside_tree():
+		economy = Economy.of(get_tree())
+	return economy

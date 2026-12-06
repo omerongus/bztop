@@ -1,7 +1,8 @@
 class_name Foundry
 extends StaticBody2D
-## A team's main base building: Harvesters unload scrap here. It will build
-## units in iteration 5; losing it loses the match in iteration 7.
+## A team's main base building: Harvesters unload scrap here, it builds units
+## from scrap (ProductionQueue) and repairs/rearms nearby allies (ServiceAura).
+## Losing it will lose the match (iteration 7).
 
 ## Group of every Foundry (see Foundry.nearest()).
 const GROUP := "foundry"
@@ -15,7 +16,21 @@ const GROUP := "foundry"
 ## Harvesters closer than this (px, from the centre) can unload.
 @export var deposit_radius := 110.0
 
+## What this Foundry can build, in menu/hotkey order.
+@export var buildables: Array[BuildableData] = []
+## AI profile for built units whose BuildableData has none.
+@export var default_ai_profile: AIProfile
+## Where finished units appear, relative to the Foundry's centre.
+@export var exit_offset := Vector2(110, 0)
+## Where finished units gather afterwards (their AI "home"), relative to the centre.
+@export var rally_offset := Vector2(240, 0)
+## Units spread randomly within this radius (px) around the rally point.
+@export var rally_spread := 90.0
+
+## Hit points; the Foundry is destroyed at 0.
 @onready var health: HealthComponent = $Health
+## Build queue for this Foundry.
+@onready var production: ProductionQueue = $Production
 
 
 ## The closest Foundry of `team` to `pos`, or null if the team has none.
@@ -40,6 +55,26 @@ func _ready() -> void:
 	add_child(shape)
 	health.setup(max_health)
 	health.died.connect(_on_died)
+	production.team = team
+	production.item_finished.connect(_on_item_built)
+
+
+## Queues buildables[index]. Returns false when the index is invalid, the
+## queue is full or the team can't afford it (see production.last_error).
+func build(index: int) -> bool:
+	if index < 0 or index >= buildables.size():
+		return false
+	return production.enqueue(buildables[index])
+
+
+func _on_item_built(item: BuildableData) -> void:
+	var profile := item.ai_profile if item.ai_profile else default_ai_profile
+	var unit := UnitFactory.spawn(item.scene, team, global_position + exit_offset,
+		SpawnLayers.units(get_tree()), UnitFactory.ControllerKind.AI, profile)
+	var ai := unit.controller as UnitAIController
+	if ai:
+		var spread := Vector2.from_angle(randf() * TAU) * randf() * rally_spread
+		ai.home = global_position + rally_offset + spread
 
 
 ## Credits the cargo of a unit standing next to the Foundry. Returns the amount unloaded.

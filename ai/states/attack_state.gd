@@ -30,6 +30,11 @@ func physics_update(delta: float) -> void:
 		machine.transition_to(&"chase")
 		return
 
+	if ai.profile.holds_position:
+		ai.aim_at_target()
+		ai.fire_if_aimed()
+		return
+
 	strafe_timer -= delta
 	var blocked := ai.unit.get_slide_collision_count() > 0 and ai.unit.velocity.length() < STUCK_SPEED
 	if strafe_timer <= 0.0 or (blocked and strafe_timer < ai.profile.strafe_interval_min * 0.5):
