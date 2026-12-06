@@ -9,6 +9,8 @@ const FRIENDLY_FIRE := "gameplay/rules/friendly_fire"
 ## 1 = scrap is conserved (default); below 1 fights destroy scrap, above 1
 ## fights create it.
 const SALVAGE_MULTIPLIER := "gameplay/rules/salvage_multiplier"
+## Project setting key: whether the fog of war hides what a team can't see.
+const FOG_OF_WAR := "gameplay/rules/fog_of_war"
 ## Values the pause menu cycles through.
 const SALVAGE_STEPS: Array[float] = [0.0, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
 
@@ -19,6 +21,14 @@ static func friendly_fire() -> bool:
 
 static func set_friendly_fire(enabled: bool) -> void:
 	ProjectSettings.set_setting(FRIENDLY_FIRE, enabled)
+
+
+static func fog_of_war() -> bool:
+	return ProjectSettings.get_setting(FOG_OF_WAR, true)
+
+
+static func set_fog_of_war(enabled: bool) -> void:
+	ProjectSettings.set_setting(FOG_OF_WAR, enabled)
 
 
 static func salvage_multiplier() -> float:

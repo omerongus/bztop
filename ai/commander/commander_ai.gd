@@ -348,7 +348,8 @@ func _enemy_harvester_positions() -> Array[Vector2]:
 	var result: Array[Vector2] = []
 	for node in get_tree().get_nodes_in_group(Unit.ALL_GROUP):
 		var unit := node as Unit
-		if unit and unit.team != team and _is_harvester(unit):
+		if unit and unit.team != team and _is_harvester(unit) \
+				and Visibility.team_sees(get_tree(), team, unit.global_position):
 			result.append(unit.global_position)
 	return result
 
@@ -406,7 +407,8 @@ func _enemies_near(center: Vector2, radius: float) -> Array[Unit]:
 	for node in get_tree().get_nodes_in_group(Unit.ALL_GROUP):
 		var unit := node as Unit
 		if unit and unit.team != team and unit.team != Team.Id.NEUTRAL and not unit.is_queued_for_deletion() \
-				and unit.global_position.distance_to(center) <= radius:
+				and unit.global_position.distance_to(center) <= radius \
+				and Visibility.team_sees(get_tree(), team, unit.global_position):  # fog of war: no peeking
 			result.append(unit)
 	return result
 

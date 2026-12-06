@@ -15,3 +15,4 @@ turret_turn_speed = 6.0
 radius = 18.0
 max_health = 100.0
 scrap_value = 50
+vision_radius = 600.0

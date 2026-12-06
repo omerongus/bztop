@@ -19,3 +19,4 @@ ammo_regen = 0.0
 scrap_value = 40
 hull_shape = 1
 top_part = 1
+vision_radius = 400.0

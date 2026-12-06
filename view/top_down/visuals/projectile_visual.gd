@@ -11,6 +11,10 @@ func _ready() -> void:
 	z_index = 2  # over units and buildings
 
 
+func _process(_delta: float) -> void:
+	visible = Visibility.player_sees(get_tree(), projectile.global_position)  # fog of war
+
+
 func _draw() -> void:
 	var data := projectile.data
 	var length := clampf(data.projectile_speed * 0.02, 8.0, 40.0)

@@ -36,6 +36,11 @@ extends Resource
 ## Ammo regained per second, everywhere on the map (service bays come later).
 @export var ammo_regen := 4.0
 
+@export_group("Vision")
+## How far (px) this unit reveals the fog of war for its team (scaled by the
+## ground it stands on). AI targeting uses AIProfile perception instead.
+@export var vision_radius := 550.0
+
 @export_group("Economy")
 ## What this unit is worth in scrap: its build cost (kept equal; a test checks
 ## it). A wreck drops this times the salvage multiplier rule (GameRules), plus

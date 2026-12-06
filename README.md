@@ -20,7 +20,7 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/map_01.tscn`). De
 | Order at cursor: move there / attack the enemy unit or building under it | E |
 | Follow me / Hold position / Return to base | F / H / G |
 | Clear selection | Esc |
-| Pause menu (resume, restart, friendly fire, quit) | P, or Esc with nothing selected |
+| Pause menu (resume, restart, rules, fog of war, tips, quit) | P, or Esc with nothing selected |
 | Recall / assign control group | F1–F8 / Ctrl+F1–F8 |
 | **HUD (mouse)**: clicking a panel never fires your weapons | |
 | Build / cancel an order | Click a build button / click an order in the queue |
@@ -85,6 +85,7 @@ The mode is the project setting `gameplay/view/mode` (`WorldView.Mode`: TOP_DOWN
 | High ground | 85% | −3° | shot range +20%, AI sight +25% |
 | Lake | impassable | | shots and sight pass over |
 | Mountains | impassable | | blocks shots and sight |
+- Fog of war (`systems/visibility.gd`, `systems/fog_grid.gd`; rule `gameplay/rules/fog_of_war`, default **on**, toggle in the pause menu): `Visibility` keeps one `FogGrid` per team (50 px cells: unseen / explored / visible), refreshed about 4 times a second per team from every unit's `UnitStats.vision_radius` (times the ground's sight multiplier, so high ground sees further) and every Foundry's `vision_radius`. Sight is ray-cast and stops at rocks and mountains. Gameplay side: the Red commander only reacts to Blue units its team can see, and you can't select or target enemies hidden in the fog. Unit AI keeps its own cone perception (`ai/vision.gd`). Presentation side: `TopDownView` hides hidden enemy units, shots, explosions and scrap, draws the fog (`FogVisual`, from a `FogTexture` that the minimap shares) and keeps an enemy Foundry shown once found.
 - `tests/`: `McpTestSuite` suites (files need `@tool`), run with godot-ai `test_run`.
 
 ## Conventions

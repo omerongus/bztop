@@ -18,6 +18,8 @@ const GROUP := "foundry"
 @export var size := Vector2(120, 120)
 ## Harvesters closer than this (px, from the centre) can unload.
 @export var deposit_radius := 110.0
+## How far (px) the Foundry reveals the fog of war for its team.
+@export var vision_radius := 650.0
 
 ## What this Foundry can build, in menu/hotkey order.
 @export var buildables: Array[BuildableData] = []
