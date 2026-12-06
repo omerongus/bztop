@@ -26,8 +26,9 @@ const REPATH_INTERVAL := 0.25
 const REPATH_DISTANCE := 32.0
 ## Group of buildings that AI units may target (see Foundry).
 const BUILDING_GROUP := "buildings"
-## Units returning to base spread randomly within this radius (px) of the rally point.
-const RALLY_SPREAD := 90.0
+## Units returning to base spread randomly within this radius (px) of the
+## Foundry's service point.
+const RALLY_SPREAD := 50.0
 ## Distance (px) from the scan point used to steer the turret while sweeping.
 const SCAN_AIM_DISTANCE := 200.0
 
@@ -213,13 +214,13 @@ func order_hold() -> void:
 	machine.transition_to(guard_state())
 
 
-## Go back to the Foundry rally point (repair and rearm) and guard it.
+## Go next to the Foundry (inside its repair/rearm aura) and guard there.
 func order_return() -> void:
 	var foundry := Foundry.nearest(unit.get_tree(), unit.team, unit.global_position)
 	if foundry == null:
 		return
 	var spread := Vector2.from_angle(randf() * TAU) * randf() * RALLY_SPREAD
-	order_move(foundry.global_position + foundry.rally_offset + spread)
+	order_move(foundry.service_point() + spread)
 
 
 func _clear_order_state() -> void:

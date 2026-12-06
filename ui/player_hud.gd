@@ -42,6 +42,8 @@ func _command_line() -> String:
 		var size := selection.get_group(number).size()
 		if size > 0:
 			parts.append("F%d:%d" % [number, size])
+	if Engine.time_scale != 1.0:
+		parts.append("[SPEED x%d]" % int(Engine.time_scale))
 	if Input.is_action_pressed("command_mode"):
 		parts.append("[COMMAND MODE]")
 	return "   ".join(parts)

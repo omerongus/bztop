@@ -1,6 +1,9 @@
 extends CanvasLayer
 ## F12 debug overlay. Shows tuning-relevant numbers for the player's unit.
 
+## Game speeds cycled by the `time_scale` action (F11), for testing.
+const SPEEDS: Array[float] = [1.0, 2.0, 4.0]
+
 ## Text output.
 @onready var label: Label = $Label
 ## The player's unit being inspected.
@@ -15,6 +18,14 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("debug_toggle"):
 		visible = not visible
+	elif event.is_action_pressed("time_scale"):
+		var next := (SPEEDS.find(Engine.time_scale) + 1) % SPEEDS.size()
+		Engine.time_scale = SPEEDS[next]
+		EventBus.alert_raised.emit("Game speed x%d" % int(Engine.time_scale), Vector2.INF, false)
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0  # don't leak a test speed into a restarted match
 
 
 func _process(_delta: float) -> void:
@@ -30,4 +41,7 @@ func _process(_delta: float) -> void:
 	if economy:
 		lines.append("scrap  blue %d   red %d" % [economy.get_scrap(Team.Id.BLUE), economy.get_scrap(Team.Id.RED)])
 	lines.append("scrap pieces on map %d" % get_tree().get_node_count_in_group(ScrapPickup.GROUP))
+	lines.append("game speed x%d  [F11]" % int(Engine.time_scale))
+	for node in get_tree().get_nodes_in_group(CommanderAI.GROUP):
+		lines.append((node as CommanderAI).describe())
 	label.text = "\n".join(lines)

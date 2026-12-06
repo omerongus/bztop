@@ -19,6 +19,8 @@ func _ready() -> void:
 	($Economy as Economy).starting_scrap = starting_scrap
 	($Selection as SelectionManager).team = player_team
 	($MatchController as MatchController).player_team = player_team
+	($AlertMonitor as AlertMonitor).team = player_team
+	$Minimap.map_bounds = map_bounds
 	var camera := $Camera as Camera2D
 	var area := map_bounds.grow(camera_margin)
 	camera.limit_left = int(area.position.x)

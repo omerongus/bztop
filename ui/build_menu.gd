@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Placeholder build menu for the player's Foundry: hotkeys 1..N queue the
-## Foundry's buildables, X cancels the last order. Works from anywhere on the map.
+## Foundry's buildables, X cancels the last order, R moves the rally point to
+## the cursor. Works from anywhere on the map.
 
 ## Seconds a feedback message (e.g. "not enough scrap") stays visible.
 const MESSAGE_TIME := 1.5
@@ -22,6 +23,12 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	var foundry := _foundry()
 	if foundry == null:
+		return
+	if event.is_action_pressed("set_rally"):
+		var camera := get_viewport().get_camera_2d()
+		if camera:
+			foundry.set_rally_point(camera.get_global_mouse_position())
+			_say("Rally point set")
 		return
 	if event.is_action_pressed("build_cancel"):
 		var item := foundry.production.cancel_last()
@@ -45,7 +52,8 @@ func _process(delta: float) -> void:
 		label.text = "FOUNDRY DESTROYED"
 		return
 	var economy := Economy.of(get_tree())
-	var lines := ["FOUNDRY   [1-%d] build   [X] cancel" % foundry.buildables.size()]
+	var lines := ["FOUNDRY   [1-%d] build   [X] cancel   [R] rally" % foundry.buildables.size(),
+		"HP %d / %d" % [ceili(foundry.health.current), int(foundry.health.max_health)]]
 	for i in foundry.buildables.size():
 		var item := foundry.buildables[i]
 		var affordable := economy and economy.can_afford(team, item.cost)

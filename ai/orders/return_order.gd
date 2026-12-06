@@ -1,7 +1,7 @@
 class_name ReturnOrder
 extends Order
-## Go back to base: combat units regroup at the Foundry rally point (where
-## they are repaired and rearmed); Harvesters go unload and resume work.
+## Go back to base: combat units park next to the Foundry (inside its
+## repair/rearm aura); Harvesters go unload and resume work.
 ## Each controller decides how (UnitAIController.order_return()).
 
 

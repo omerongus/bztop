@@ -14,6 +14,7 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/map_01.tscn`). De
 | Fire cannon / machine gun | LMB / RMB |
 | Build at your Foundry (Harvester / Light Tank / Heavy Tank / Sentry) | 1 / 2 / 3 / 4 |
 | Cancel last build order (full refund) | X |
+| Move your Foundry's rally point (where new units gather) to the cursor | R |
 | **Commanding (any time)** | |
 | Select your combat units near you (tap again: wider, then all) | Q |
 | Order at cursor: move there / attack the enemy unit or building under it | E |
@@ -24,7 +25,8 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/map_01.tscn`). De
 | **Command mode (hold Ctrl)**: weapons off | |
 | Select unit / box select (Shift adds) | LMB click / drag |
 | Order at cursor (move / attack) | RMB |
-| Debug overlay (HUD + AI states, orders, paths) | F12 |
+| Debug overlay (HUD + AI states, orders, paths, Red commander status) | F12 |
+| Game speed x1 / x2 / x4 (testing) | F11 |
 
 ## Architecture
 - `core/`: `EventBus` (only autoload, Observer), `Team`, `Layers`.
@@ -45,7 +47,8 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/map_01.tscn`). De
 - `effects/`: placeholder `Explosion`.
 - Feedback flows through signals: `HealthComponent.damaged/died`, `WeaponComponent.fired`, and `EventBus.player_unit_changed` / `camera_shake_requested` for the camera and HUD.
 - `world/`: `Block` (self-building obstacle), ground grid, `camera_rig` (smoothing + mouse look-ahead), `nav_region` (bakes the navmesh at startup from the walls/rocks under it).
-- Commander AI (`ai/commander/`): `CommanderAI` plays one team with the same tools as the player (Foundry `build_item()` + Orders). Each `think_interval` it defends its Foundry, builds (Harvesters while scrap remains, Sentries posted in front of the base, then Light/Heavy tanks) and, after `first_wave_delay`, sends growing attack waves at the enemy Foundry. Tuning: `CommanderProfile` (`data/ai/commander_normal.tres`). AI units target enemy units first and enemy buildings when no unit is in sight.
+- Commander AI (`ai/commander/`): `CommanderAI` plays one team with the same tools as the player (Foundry `build_item()` + Orders). Each `think_interval` it sends badly damaged units home for repair, defends its Foundry and harvesters, builds (Harvesters while scrap remains, Sentries posted in front of the base, then Light/Heavy tanks), and runs `Squad`s: growing attack waves (gather in front of the enemy base → fight nearby units, otherwise hit the Foundry → go home when broken) and small raids on the scrap the enemy harvests. Idle units regroup at the rally point. Tuning: `CommanderProfile` (`data/ai/commander_normal.tres`). AI units target enemy units first and enemy buildings when no unit is in sight.
+- Alerts: `AlertMonitor` (rules: base/harvester under attack, base critical, harvester lost, unit ready; throttled) raises `EventBus.alert_raised`; `AlertFeed` and the `Minimap` (pings) display them.
 - Match: `MatchController` (a team loses with its last Foundry, `EventBus.match_ended`), `ui/pause_menu.gd`, `ui/game_over_screen.gd` (placeholder menus built in code by `MenuPanel`).
 - `world/match_systems.tscn`: everything a map needs besides terrain (Economy, Selection, MatchController, unit/projectile layers, input, camera with map limits, HUDs, menus). A map = ground + `Nav` (walls, obstacles, bases) + scrap fields + spawns + commander(s) + one MatchSystems instance.
 - `world/map_01.tscn`: 4000×2400, point-symmetric; contested scrap north/south of the centre, home fields near each base, ridges forming chokepoints.
@@ -68,4 +71,4 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/map_01.tscn`). De
 5. ✅ Production: Foundry build queue, build menu
 6. ✅ Commanding: selection + orders (Command pattern), control groups
 7. ✅ Commander AI + win/lose on `map_01`
-8. Gameplay polish pass, then assets
+8. Gameplay polish pass, then assets (HUD/UI plan: issue #15)

@@ -28,7 +28,7 @@ extends Resource
 ## Back off hard if the target gets closer than this.
 @export var min_distance := 190.0
 ## Also fire the secondary weapon when the target is within this distance.
-@export var secondary_range := 420.0
+@export var secondary_range := 340.0
 ## Random aim offset (± degrees) against a standing target, re-rolled every
 ## perception update. 0 = perfect aim.
 @export var aim_error_deg := 6.0
