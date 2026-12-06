@@ -150,11 +150,15 @@ func _draw_map() -> void:
 			_canvas.draw_circle(point, 2.0, Team.color_of(unit.team).lightened(0.2))
 		if selected.has(unit):
 			_canvas.draw_arc(point, 4.0, 0.0, TAU, 12, Color(0.4, 1, 0.4), 1.0)
-	var camera := get_viewport().get_camera_2d()
-	if camera:
-		var view_size := get_viewport().get_visible_rect().size / camera.zoom
-		var view := Rect2(_to_map(camera.get_screen_center_position() - view_size * 0.5), view_size * to_map_scale)
-		_canvas.draw_rect(view.intersection(area), Color(1, 1, 1, 0.5), false, 1.0)
+	var view := WorldView.of(get_tree())
+	if view:
+		# What the camera shows, as a ground polygon (a rectangle top-down, a
+		# trapezoid or diamond in other views).
+		var frame := PackedVector2Array()
+		for corner in view.visible_ground_area():
+			frame.append(_to_map(corner).clamp(Vector2.ZERO, _canvas.size))
+		frame.append(frame[0])
+		_canvas.draw_polyline(frame, Color(1, 1, 1, 0.5), 1.0)
 	for ping in _pings:
 		var t: float = ping.age / PING_TIME
 		var color := Color(1, 0.35, 0.3) if ping.urgent else Color(0.6, 0.85, 1)

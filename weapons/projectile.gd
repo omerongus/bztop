@@ -29,7 +29,10 @@ func setup(p_data: WeaponData, p_team: Team.Id, p_shooter: Node2D, origin: Vecto
 	global_position = origin
 	rotation = direction.angle()
 	max_range = data.projectile_range
-	z_index = 2  # over units (z 1) and buildings
+
+
+func _ready() -> void:
+	WorldView.attach(self, WorldView.KIND_PROJECTILE)
 
 
 func _physics_process(delta: float) -> void:
@@ -71,13 +74,6 @@ func _on_hit(hit: Dictionary) -> void:
 	var health := HealthComponent.of(hit.collider as Node)
 	if health:
 		health.take_damage(data.damage, shooter if is_instance_valid(shooter) else null)
-	Explosion.spawn(get_tree(), hit.position, data.impact_radius, data.projectile_color, 0.2)
+	WorldView.effect(get_tree(), WorldView.EFFECT_EXPLOSION, hit.position,
+		{radius = data.impact_radius, color = data.projectile_color, duration = 0.2})
 	queue_free()
-
-
-func _draw() -> void:
-	var length := clampf(data.projectile_speed * 0.02, 8.0, 40.0)
-	# Tinted toward the shooter's team colour: tells who's firing and keeps
-	# tracers apart from (yellow) scrap.
-	var color := data.projectile_color.lerp(Team.color_of(team).lightened(0.3), 0.7)
-	draw_line(Vector2(-length, 0), Vector2.ZERO, color, data.projectile_width)

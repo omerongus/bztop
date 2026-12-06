@@ -8,10 +8,16 @@ extends Node2D
 ## UnitStats.scrap_value). A positive regrow_interval is available for special
 ## maps or modes.
 
+## Emitted when a property the view shows changes (editor feedback).
+signal changed
+
 ## Pieces placed at match start (and the cap when regrowing is on).
 @export var max_pieces := 12
 ## Pieces are scattered within this radius (px) of the field's centre.
-@export var radius := 140.0
+@export var radius := 140.0:
+	set(value):
+		radius = value
+		changed.emit()
 ## Seconds between regrown pieces. 0 = never regrows (default: scrap is finite).
 @export var regrow_interval := 0.0
 ## Scrap value of each piece.
@@ -24,6 +30,7 @@ var _regrow_timer := 0.0
 
 
 func _ready() -> void:
+	WorldView.attach(self, WorldView.KIND_SCRAP_FIELD)  # first child: drawn under the pieces
 	if Engine.is_editor_hint():
 		return
 	for i in max_pieces:
@@ -49,13 +56,3 @@ func _grow() -> void:
 	piece.position = Vector2.from_angle(randf() * TAU) * sqrt(randf()) * radius
 	add_child(piece)
 	_pieces.append(piece)
-
-
-func _draw() -> void:
-	# Faint ground marking so fields are readable without assets.
-	draw_circle(Vector2.ZERO, radius + 20.0, Color(0.6, 0.55, 0.4, 0.08))
-	draw_arc(Vector2.ZERO, radius + 20.0, 0.0, TAU, 48, Color(0.6, 0.55, 0.4, 0.25), 1.5)
-	if not Engine.is_editor_hint():
-		var font := ThemeDB.fallback_font
-		var width := font.get_string_size("SCRAP FIELD", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-		draw_string(font, Vector2(-width * 0.5, -radius - 26.0), "SCRAP FIELD", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.8, 0.72, 0.5, 0.45))

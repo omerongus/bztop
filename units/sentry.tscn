@@ -5,6 +5,3 @@
 
 [node name="Sentry" instance=ExtResource("1_base")]
 stats = ExtResource("2_stats")
-
-[node name="Hull" parent="."]
-boxy = true

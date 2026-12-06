@@ -17,3 +17,5 @@ max_health = 150.0
 max_ammo = 0.0
 ammo_regen = 0.0
 scrap_value = 40
+hull_shape = 1
+top_part = 1

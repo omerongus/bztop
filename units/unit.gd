@@ -30,7 +30,8 @@ const ALL_GROUP := "units"
 @onready var ammo: AmmoComponent = get_node_or_null("Ammo")
 ## Scrap collection (optional): tanks bank it directly, Harvesters carry it.
 @onready var cargo: CargoComponent = get_node_or_null("Cargo")
-## Hull visual; rotates toward the movement direction.
+## Hull pivot: its rotation is the heading of the body on the ground (the
+## view draws the hull from it).
 @onready var hull: Node2D = $Hull
 ## Turret pivot; rotates toward the aim point and carries the weapons.
 @onready var turret: Node2D = $Turret
@@ -45,13 +46,10 @@ const ALL_GROUP := "units"
 var controller: Controller
 ## Ground under the unit (null = open ground); updated every physics frame.
 var terrain: TerrainType
-## Running hit-flash animation, killed when a new hit arrives.
-var _flash_tween: Tween
 
 
 func _ready() -> void:
 	add_to_group(ALL_GROUP)
-	z_index = 1  # above buildings (e.g. a harvester unloading at the Foundry)
 	collision_mask |= Layers.WATER  # units can't drive into lakes
 	motor.stats = stats
 	health.setup(stats.max_health)
@@ -66,6 +64,7 @@ func _ready() -> void:
 		if child is Controller:
 			set_controller(child)
 			break
+	WorldView.attach(self, WorldView.KIND_UNIT)
 	EventBus.unit_spawned.emit(self)
 
 
@@ -133,18 +132,13 @@ func _on_weapon_fired(weapon: WeaponComponent, direction: Vector2) -> void:
 
 
 func _on_damaged(_amount: float, _source: Node) -> void:
-	if _flash_tween:
-		_flash_tween.kill()
-	modulate = Color(3, 3, 3)
-	_flash_tween = create_tween()
-	_flash_tween.tween_property(self, "modulate", Color.WHITE, 0.12)
-	if is_player_controlled():
-		EventBus.camera_shake_requested.emit(6.0, global_position)
+	pass  # hit feedback is drawn by the view (see the unit's visual)
 
 
 func _on_died() -> void:
 	_drop_wreck_scrap()
-	Explosion.spawn(get_tree(), global_position, stats.radius * 3.0, Team.color_of(team).lightened(0.4), 0.6)
+	WorldView.effect(get_tree(), WorldView.EFFECT_EXPLOSION, global_position,
+		{radius = stats.radius * 3.0, color = Team.color_of(team).lightened(0.4), duration = 0.6})
 	EventBus.camera_shake_requested.emit(14.0, global_position)
 	destroyed.emit(self)
 	EventBus.unit_destroyed.emit(self)

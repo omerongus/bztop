@@ -42,3 +42,12 @@ extends Resource
 ## any carried cargo. At the default x1 scrap is conserved: destroying units is
 ## how a team gets scrap once the fields run dry.
 @export var scrap_value := 20
+
+## Hull silhouette, independent of how it is drawn (every view mode reads it).
+enum HullShape { WEDGE, BOX }
+## What sits on top of the hull.
+enum TopPart { TURRET, HOPPER, NONE }
+
+@export_group("Look")
+@export var hull_shape := HullShape.WEDGE
+@export var top_part := TopPart.TURRET

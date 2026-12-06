@@ -40,7 +40,7 @@ func _ready() -> void:
 	shape.shape = circle
 	add_child(shape)
 	body_entered.connect(_on_body_entered)
-	rotation = randf() * TAU
+	WorldView.attach(self, WorldView.KIND_SCRAP)
 
 
 ## True when nobody else is heading for this piece.
@@ -56,9 +56,3 @@ func _on_body_entered(body: Node2D) -> void:
 	if cargo and team != null and cargo.try_collect(value, team):
 		_collected = true
 		queue_free()
-
-
-func _draw() -> void:
-	var c := Color(0.75, 0.7, 0.55)
-	draw_colored_polygon(PackedVector2Array([Vector2(-7, -4), Vector2(2, -8), Vector2(8, 0), Vector2(1, 7), Vector2(-6, 4)]), c.darkened(0.3))
-	draw_polyline(PackedVector2Array([Vector2(-7, -4), Vector2(2, -8), Vector2(8, 0), Vector2(1, 7), Vector2(-6, 4), Vector2(-7, -4)]), c, 1.5)

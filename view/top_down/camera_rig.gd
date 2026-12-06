@@ -1,6 +1,8 @@
+class_name CameraRig
 extends Camera2D
-## Follows the player's unit with smoothing, looks ahead toward the mouse
-## cursor, and shakes on request (EventBus.camera_shake_requested).
+## Top-down view camera (owned by TopDownView). Follows the player's unit
+## with smoothing, looks ahead toward the mouse cursor, and shakes on request
+## (EventBus.camera_shake_requested).
 
 ## How quickly the camera catches up with its target. Higher = snappier.
 @export var follow_speed := 8.0

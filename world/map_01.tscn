@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://world/ground_grid.gd" id="1_grid"]
+[ext_resource type="Script" path="res://world/ground.gd" id="1_grid"]
 [ext_resource type="Script" path="res://world/block.gd" id="2_block"]
 [ext_resource type="Script" path="res://world/nav_region.gd" id="3_nav"]
 [ext_resource type="PackedScene" path="res://buildings/foundry.tscn" id="4_foundry"]
