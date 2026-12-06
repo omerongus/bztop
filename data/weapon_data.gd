@@ -24,6 +24,9 @@ extends Resource
 ## Size of the impact effect in px (visual; lobbed shells use splash_radius).
 @export var impact_radius := 14.0
 
+## Sniper: a hit on a crewed vehicle whose hull is at or below this fraction
+## kills its crew, leaving it empty (half of it for armored vehicles). 0 = never.
+@export_range(0.0, 1.0) var snipe_below := 0.0
 ## Damage multiplier against armored targets (UnitStats.armored): above 1
 ## for anti-armor weapons (rockets), below 1 for small arms.
 @export var armor_multiplier := 1.0

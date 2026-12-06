@@ -33,7 +33,7 @@ func _init(p_kind: Kind, p_members: Array[Unit], p_objective: Vector2) -> void:
 func prune() -> void:
 	var alive: Array[Unit] = []
 	for unit in members:
-		if is_instance_valid(unit) and not unit.is_queued_for_deletion():
+		if is_instance_valid(unit) and not unit.is_queued_for_deletion() and unit.controller is UnitAIController:  # sniped or stolen units leave
 			alive.append(unit)
 	members = alive
 

@@ -13,6 +13,8 @@ const PLAYER_GROUP := "player_unit"
 const WRECK_PIECE_VALUE := 5
 ## Group containing every live unit (used by AI perception).
 const ALL_GROUP := "units"
+## A vehicle at least this fast (px/s) that hits an enemy pilot runs it over.
+const RUN_OVER_SPEED := 90.0
 
 ## Tuning for this unit type (speed, health, ammo...).
 @export var stats: UnitStats
@@ -134,7 +136,10 @@ func _physics_process(delta: float) -> void:
 
 	_apply_terrain()
 	velocity = motor.step(velocity, move_dir, boost, delta) if is_mobile() else Vector2.ZERO  # structures don't drift
+	var speed := velocity.length()
 	move_and_slide()
+	if speed >= RUN_OVER_SPEED and not stats.on_foot:
+		_run_over_pilots()
 
 	if move_dir != Vector2.ZERO:
 		hull.rotation = wrapf(rotate_toward(hull.rotation, move_dir.angle(), stats.hull_turn_speed * delta), -PI, PI)
@@ -146,6 +151,14 @@ func _physics_process(delta: float) -> void:
 			primary.try_fire(ammo, team, self, aim)
 		if controller.fire_secondary and secondary:
 			secondary.try_fire(ammo, team, self, aim)
+
+
+## Kills the enemy pilots this vehicle just drove into.
+func _run_over_pilots() -> void:
+	for i in get_slide_collision_count():
+		var other := get_slide_collision(i).get_collider() as Unit
+		if other and other.stats.on_foot and other.team != team:
+			other.health.take_damage(other.health.max_health * 10.0, self)
 
 
 ## Applies the ground under the unit to its speed and weapons.

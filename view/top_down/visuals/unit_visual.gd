@@ -71,7 +71,7 @@ func _draw() -> void:
 	var drop := unit.get_node_or_null("DropOff") as DropOff
 	if drop and drop.enabled and unit.team == Visibility.player_team(get_tree()):
 		draw_arc(Vector2.ZERO, drop.radius, 0.0, TAU, 32, Color(color, 0.25), 1.0)  # unload ring (Scrap Silo)
-	if _is_empty() and unit.team == Visibility.player_team(get_tree()):
+	if _is_empty():
 		var font := ThemeDB.fallback_font
 		var width := font.get_string_size("EMPTY", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 		draw_string(font, Vector2(-width * 0.5, r + 16.0), "EMPTY", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.85, 0.85, 0.85, 0.8))
