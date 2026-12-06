@@ -1,0 +1,40 @@
+# SCRAPFRONT (working title)
+
+Top-down hovertank action-RTS in Godot 4.7 (2D, GDScript). Original IP: own names, units and lore.
+
+## Run
+Open the project in Godot 4.7 and press F5 (main scene: `world/test_arena.tscn`).
+
+## Controls
+| Action | Input |
+|---|---|
+| Move (screen directions) | W A S D |
+| Aim turret | Mouse |
+| Boost | Shift |
+| Fire primary / secondary | LMB / RMB (from iteration 2) |
+| Debug overlay | F3 |
+
+## Architecture
+- `core/`: `EventBus` (only autoload, Observer), `Team`, `Layers`.
+- `components/`: composable unit parts. `HoverMotor` is a pure movement model (`step()`).
+- `controllers/`: Strategy pattern. A `Controller` fills an intent (move/aim/fire/boost); `PlayerController` reads input, and the AI controller comes later. Any `Unit` can be driven by either.
+- `units/`: `Unit` (CharacterBody2D) wires components to its controller. Placeholder `_draw()` visuals.
+- `data/`: `UnitStats` resources (`.tres`). **Tune here, not in code.**
+- `world/`: `Block` (self-building obstacle), ground grid, `camera_rig` (smoothing + mouse look-ahead).
+- `tests/`: `McpTestSuite` suites (files need `@tool`), run with godot-ai `test_run`.
+
+## Tuning the feel (`data/units/light_tank.tres`)
+- `acceleration`: lower = more slide when changing direction.
+- `glide_drag`: lower = longer glide after releasing keys.
+- `boost_multiplier`, `max_speed`, `turret_turn_speed`.
+- The camera look-ahead is set on the `Camera` node in the arena (`look_ahead`, `max_look_ahead`, `follow_speed`).
+
+## Roadmap (MVP)
+1. ✅ Feel prototype: hover movement, turret aim, camera, test arena
+2. Combat: weapons, projectiles, health, respawn
+3. Enemy tank AI (FSM + navigation)
+4. Economy: scrap, Harvester, Foundry deposit
+5. Production: Foundry build queue, build menu
+6. Commanding: selection + orders (Command pattern)
+7. Commander AI + win/lose on `map_01`
+8. Gameplay polish pass, then assets
