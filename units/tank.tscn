@@ -11,6 +11,7 @@
 [ext_resource type="Resource" path="res://weapons/data/cannon.tres" id="9_cannon"]
 [ext_resource type="Resource" path="res://weapons/data/machine_gun.tres" id="10_mg"]
 [ext_resource type="Script" path="res://units/visuals/health_bar.gd" id="11_bar"]
+[ext_resource type="Script" path="res://components/cargo_component.gd" id="12_cargo"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
 radius = 18.0
@@ -33,6 +34,10 @@ script = ExtResource("6_health")
 
 [node name="Ammo" type="Node" parent="."]
 script = ExtResource("7_ammo")
+
+[node name="Cargo" type="Node" parent="."]
+script = ExtResource("12_cargo")
+direct_deposit = true
 
 [node name="Hull" type="Node2D" parent="."]
 script = ExtResource("4_hull")

@@ -10,8 +10,15 @@
 [ext_resource type="Script" path="res://world/nav_region.gd" id="8_nav"]
 [ext_resource type="Resource" path="res://data/ai/default_ai.tres" id="9_ai"]
 [ext_resource type="Script" path="res://ui/debug_world_overlay.gd" id="10_overlay"]
+[ext_resource type="Script" path="res://economy/economy.gd" id="11_economy"]
+[ext_resource type="PackedScene" path="res://buildings/foundry.tscn" id="12_foundry"]
+[ext_resource type="Script" path="res://economy/scrap_field.gd" id="13_field"]
+[ext_resource type="PackedScene" path="res://units/harvester.tscn" id="14_harvester"]
 
 [node name="TestArena" type="Node2D"]
+
+[node name="Economy" type="Node" parent="."]
+script = ExtResource("11_economy")
 
 [node name="Ground" type="Node2D" parent="."]
 script = ExtResource("1_grid")
@@ -63,9 +70,41 @@ position = Vector2(-900, 550)
 script = ExtResource("2_block")
 size = Vector2(300, 80)
 
+[node name="Bases" type="Node2D" parent="Nav"]
+
+[node name="BlueFoundry" parent="Nav/Bases" instance=ExtResource("12_foundry")]
+position = Vector2(-1300, 0)
+
+[node name="RedFoundry" parent="Nav/Bases" instance=ExtResource("12_foundry")]
+position = Vector2(1300, 0)
+team = 2
+
+[node name="Scrap" type="Node2D" parent="."]
+
+[node name="FieldNorth" type="Node2D" parent="Scrap"]
+position = Vector2(0, -650)
+script = ExtResource("13_field")
+
+[node name="FieldSouth" type="Node2D" parent="Scrap"]
+position = Vector2(0, 650)
+script = ExtResource("13_field")
+
+[node name="FieldBlue" type="Node2D" parent="Scrap"]
+position = Vector2(-650, 250)
+script = ExtResource("13_field")
+max_pieces = 8
+radius = 110.0
+
+[node name="FieldRed" type="Node2D" parent="Scrap"]
+position = Vector2(650, -250)
+script = ExtResource("13_field")
+max_pieces = 8
+radius = 110.0
+
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="PlayerSpawn" type="Marker2D" parent="Spawns"]
+position = Vector2(-1100, 0)
 script = ExtResource("4_respawner")
 unit_scene = ExtResource("3_tank")
 controller_kind = 1
@@ -87,6 +126,23 @@ team = 2
 controller_kind = 2
 ai_profile = ExtResource("9_ai")
 respawn_delay = 6.0
+
+[node name="BlueHarvesterSpawn" type="Marker2D" parent="Spawns"]
+position = Vector2(-1150, 200)
+script = ExtResource("4_respawner")
+unit_scene = ExtResource("14_harvester")
+controller_kind = 2
+ai_profile = ExtResource("9_ai")
+respawn_delay = 10.0
+
+[node name="RedHarvesterSpawn" type="Marker2D" parent="Spawns"]
+position = Vector2(1150, -200)
+script = ExtResource("4_respawner")
+unit_scene = ExtResource("14_harvester")
+team = 2
+controller_kind = 2
+ai_profile = ExtResource("9_ai")
+respawn_delay = 10.0
 
 [node name="Units" type="Node2D" parent="." groups=["unit_layer"]]
 

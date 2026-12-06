@@ -9,8 +9,8 @@ extends Controller
 ## and always needs line of sight. When it loses sight of its target it goes to
 ## the last known position and forgets the target after `memory_duration`.
 
-## State id -> script. The machine starts in &"idle".
-const STATES := {
+## Combat state id -> script. Subclasses provide their own set via _state_scripts().
+const COMBAT_STATES := {
 	&"idle": preload("res://ai/states/idle_state.gd"),
 	&"chase": preload("res://ai/states/chase_state.gd"),
 	&"attack": preload("res://ai/states/attack_state.gd"),
@@ -58,11 +58,14 @@ var _aim_error := 0.0
 var _scan_angle := 0.0
 
 
-static func create(p_profile: AIProfile) -> UnitAIController:
-	var controller := UnitAIController.new()
-	controller.name = "AIController"
-	controller.profile = p_profile
-	return controller
+## States this controller runs (id -> script). Override in specialised controllers.
+func _state_scripts() -> Dictionary:
+	return COMBAT_STATES
+
+
+## State the machine starts in. Override together with _state_scripts().
+func _initial_state() -> StringName:
+	return &"idle"
 
 
 func attach(p_unit: Node2D) -> void:
@@ -74,10 +77,11 @@ func attach(p_unit: Node2D) -> void:
 	machine = StateMachine.new()
 	machine.name = "StateMachine"
 	add_child(machine)
-	for id in STATES:
-		var state := machine.add_state(id, STATES[id].new()) as AIState
+	var scripts := _state_scripts()
+	for id in scripts:
+		var state := machine.add_state(id, scripts[id].new()) as AIState
 		state.ai = self
-	machine.start(&"idle")
+	machine.start(_initial_state())
 	if not unit.health.damaged.is_connected(_on_damaged):
 		unit.health.damaged.connect(_on_damaged)
 

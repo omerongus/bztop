@@ -16,13 +16,18 @@ const ALL_GROUP := "units"
 @export var stats: UnitStats
 ## Owning team; decides color, enemies and friendly fire.
 @export var team: Team.Id = Team.Id.BLUE
+## Controller script used when this unit is AI-driven (must extend UnitAIController).
+## Empty = the generic combat AI.
+@export var ai_controller_script: Script
 
 ## Turns movement intent into velocity.
 @onready var motor: HoverMotor = $HoverMotor
 ## Hit points; the unit dies when they reach 0.
 @onready var health: HealthComponent = $Health
-## Shared ammo pool for all weapons.
-@onready var ammo: AmmoComponent = $Ammo
+## Shared ammo pool for all weapons (optional: unarmed units have none).
+@onready var ammo: AmmoComponent = get_node_or_null("Ammo")
+## Scrap collection (optional): tanks bank it directly, Harvesters carry it.
+@onready var cargo: CargoComponent = get_node_or_null("Cargo")
 ## Hull visual; rotates toward the movement direction.
 @onready var hull: Node2D = $Hull
 ## Turret pivot; rotates toward the aim point and carries the weapons.
@@ -44,7 +49,8 @@ func _ready() -> void:
 	add_to_group(ALL_GROUP)
 	motor.stats = stats
 	health.setup(stats.max_health)
-	ammo.setup(stats.max_ammo, stats.ammo_regen)
+	if ammo:
+		ammo.setup(stats.max_ammo, stats.ammo_regen)
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
 	for weapon in [primary, secondary]:
@@ -120,8 +126,18 @@ func _on_damaged(_amount: float, _source: Node) -> void:
 
 
 func _on_died() -> void:
+	_drop_wreck_scrap()
 	Explosion.spawn(get_tree(), global_position, stats.radius * 3.0, Team.color_of(team).lightened(0.4), 0.6)
 	EventBus.camera_shake_requested.emit(14.0, global_position)
 	destroyed.emit(self)
 	EventBus.unit_destroyed.emit(self)
 	queue_free()
+
+
+## Leaves scrap where the unit died: its salvage value plus any carried cargo.
+func _drop_wreck_scrap() -> void:
+	var total := stats.scrap_value + (cargo.unload() if cargo else 0)
+	var piece_value := 5
+	for i in ceili(float(total) / piece_value):
+		var offset := Vector2.from_angle(randf() * TAU) * randf_range(0.0, stats.radius * 2.0)
+		ScrapPickup.spawn(get_tree(), global_position + offset, piece_value)

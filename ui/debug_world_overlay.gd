@@ -38,6 +38,11 @@ func _draw() -> void:
 			draw_line(pos, ai.aim_point, Color(color, 0.25), 1.0)
 			if not ai.target_visible:
 				draw_circle(ai.last_known_position, 8.0, Color(color, 0.6), false, 1.5)
+		if unit.cargo and not unit.cargo.direct_deposit:
+			label += " [%d/%d]" % [unit.cargo.amount, unit.cargo.capacity]
+			var harvester := ai as HarvesterController
+			if harvester and is_instance_valid(harvester.scrap_target):
+				draw_line(pos, harvester.scrap_target.global_position, Color(0.8, 0.75, 0.55, 0.4), 1.0)
 		draw_string(font, pos + Vector2(-40, 46), label, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, color)
 		if unit.nav_agent and not unit.nav_agent.is_navigation_finished():
 			var path := unit.nav_agent.get_current_navigation_path()
