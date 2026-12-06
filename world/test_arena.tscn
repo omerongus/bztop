@@ -3,9 +3,10 @@
 [ext_resource type="Script" path="res://world/ground_grid.gd" id="1_grid"]
 [ext_resource type="Script" path="res://world/block.gd" id="2_block"]
 [ext_resource type="PackedScene" path="res://units/tank.tscn" id="3_tank"]
-[ext_resource type="Script" path="res://controllers/player_controller.gd" id="4_player"]
+[ext_resource type="Script" path="res://systems/respawner.gd" id="4_respawner"]
 [ext_resource type="Script" path="res://world/camera_rig.gd" id="5_cam"]
 [ext_resource type="Script" path="res://ui/debug_hud.gd" id="6_hud"]
+[ext_resource type="Script" path="res://ui/player_hud.gd" id="7_phud"]
 
 [node name="TestArena" type="Node2D"]
 
@@ -56,27 +57,50 @@ position = Vector2(-900, 550)
 script = ExtResource("2_block")
 size = Vector2(300, 80)
 
-[node name="Units" type="Node2D" parent="."]
+[node name="Spawns" type="Node2D" parent="."]
 
-[node name="PlayerTank" parent="Units" instance=ExtResource("3_tank")]
+[node name="PlayerSpawn" type="Marker2D" parent="Spawns"]
+script = ExtResource("4_respawner")
+unit_scene = ExtResource("3_tank")
+player_controlled = true
 
-[node name="PlayerController" type="Node" parent="Units/PlayerTank"]
-script = ExtResource("4_player")
-
-[node name="DummyRed" parent="Units" instance=ExtResource("3_tank")]
+[node name="DummySpawnA" type="Marker2D" parent="Spawns"]
 position = Vector2(500, -150)
+script = ExtResource("4_respawner")
+unit_scene = ExtResource("3_tank")
 team = 2
+
+[node name="DummySpawnB" type="Marker2D" parent="Spawns"]
+position = Vector2(-250, 450)
+script = ExtResource("4_respawner")
+unit_scene = ExtResource("3_tank")
+team = 2
+
+[node name="Units" type="Node2D" parent="." groups=["unit_layer"]]
+
+[node name="Projectiles" type="Node2D" parent="." groups=["projectile_layer"]]
 
 [node name="Camera" type="Camera2D" parent="."]
 script = ExtResource("5_cam")
-target_path = NodePath("../Units/PlayerTank")
+
+[node name="PlayerHud" type="CanvasLayer" parent="."]
+script = ExtResource("7_phud")
+
+[node name="Label" type="Label" parent="PlayerHud"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -40.0
+offset_right = 600.0
+offset_bottom = -12.0
+grow_vertical = 0
 
 [node name="DebugHud" type="CanvasLayer" parent="."]
 script = ExtResource("6_hud")
-unit_path = NodePath("../Units/PlayerTank")
 
 [node name="Label" type="Label" parent="DebugHud"]
 offset_left = 12.0
 offset_top = 12.0
 offset_right = 400.0
-offset_bottom = 120.0
+offset_bottom = 140.0

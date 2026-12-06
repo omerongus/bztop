@@ -1,14 +1,13 @@
 extends CanvasLayer
-## F3 debug overlay. Shows tuning-relevant numbers for the watched unit.
-
-@export var unit_path: NodePath
+## F3 debug overlay. Shows tuning-relevant numbers for the player's unit.
 
 @onready var label: Label = $Label
 var unit: Unit
 
 
 func _ready() -> void:
-	unit = get_node_or_null(unit_path) as Unit
+	EventBus.player_unit_changed.connect(func(u: Node): unit = u as Unit)
+	unit = get_tree().get_first_node_in_group(Unit.PLAYER_GROUP) as Unit
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -17,12 +16,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
-	if not visible or not is_instance_valid(unit):
+	if not visible:
 		return
-	label.text = "FPS %d\nspeed %.0f / %.0f px/s\nvelocity %s\nboost %s" % [
-		Engine.get_frames_per_second(),
-		unit.velocity.length(),
-		unit.stats.max_speed,
-		unit.velocity.round(),
-		unit.controller.boost if unit.controller else false,
-	]
+	var lines := ["FPS %d" % Engine.get_frames_per_second()]
+	if is_instance_valid(unit):
+		lines.append("speed %.0f / %.0f px/s" % [unit.velocity.length(), unit.stats.max_speed])
+		lines.append("velocity %s" % unit.velocity.round())
+		lines.append("boost %s" % (unit.controller.boost if unit.controller else false))
+	lines.append("projectiles %d" % get_tree().get_first_node_in_group(SpawnLayers.PROJECTILES).get_child_count())
+	label.text = "\n".join(lines)

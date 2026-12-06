@@ -5,6 +5,12 @@
 [ext_resource type="Script" path="res://components/hover_motor.gd" id="3_motor"]
 [ext_resource type="Script" path="res://units/visuals/hull_visual.gd" id="4_hull"]
 [ext_resource type="Script" path="res://units/visuals/turret_visual.gd" id="5_turret"]
+[ext_resource type="Script" path="res://components/health_component.gd" id="6_health"]
+[ext_resource type="Script" path="res://components/ammo_component.gd" id="7_ammo"]
+[ext_resource type="Script" path="res://components/weapon_component.gd" id="8_weapon"]
+[ext_resource type="Resource" path="res://weapons/data/cannon.tres" id="9_cannon"]
+[ext_resource type="Resource" path="res://weapons/data/machine_gun.tres" id="10_mg"]
+[ext_resource type="Script" path="res://units/visuals/health_bar.gd" id="11_bar"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
 radius = 18.0
@@ -22,8 +28,28 @@ shape = SubResource("CircleShape2D_body")
 [node name="HoverMotor" type="Node" parent="."]
 script = ExtResource("3_motor")
 
+[node name="Health" type="Node" parent="."]
+script = ExtResource("6_health")
+
+[node name="Ammo" type="Node" parent="."]
+script = ExtResource("7_ammo")
+
 [node name="Hull" type="Node2D" parent="."]
 script = ExtResource("4_hull")
 
 [node name="Turret" type="Node2D" parent="."]
 script = ExtResource("5_turret")
+
+[node name="PrimaryWeapon" type="Node2D" parent="Turret"]
+position = Vector2(28, 0)
+script = ExtResource("8_weapon")
+data = ExtResource("9_cannon")
+
+[node name="SecondaryWeapon" type="Node2D" parent="Turret"]
+position = Vector2(28, 0)
+script = ExtResource("8_weapon")
+data = ExtResource("10_mg")
+
+[node name="HealthBar" type="Node2D" parent="."]
+position = Vector2(0, -34)
+script = ExtResource("11_bar")

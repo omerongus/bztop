@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://data/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Cannon"
+damage = 30.0
+fire_interval = 0.8
+ammo_cost = 10.0
+projectile_speed = 900.0
+projectile_range = 900.0
+projectile_color = Color(1, 0.85, 0.4, 1)
+projectile_width = 5.0
+impact_radius = 26.0
+recoil = 70.0
+fire_shake = 4.0

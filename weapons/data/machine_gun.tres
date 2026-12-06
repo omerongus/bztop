@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://data/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Machine Gun"
+damage = 4.0
+fire_interval = 0.08
+ammo_cost = 1.0
+spread_deg = 4.0
+projectile_speed = 1400.0
+projectile_range = 650.0
+projectile_color = Color(1, 1, 0.7, 1)
+projectile_width = 2.0
+impact_radius = 8.0
+recoil = 4.0
+fire_shake = 0.5

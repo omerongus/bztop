@@ -1,0 +1,65 @@
+class_name Projectile
+extends Node2D
+## Ray-cast projectile: each physics step casts from the previous to the next
+## position, so fast shots never tunnel. Ignores units of its own team.
+
+const MAX_PASS_THROUGH := 4
+
+var data: WeaponData
+var team: Team.Id
+var shooter: Node2D
+var direction := Vector2.RIGHT
+var traveled := 0.0
+
+
+func setup(p_data: WeaponData, p_team: Team.Id, p_shooter: Node2D, origin: Vector2, p_direction: Vector2) -> void:
+	data = p_data
+	team = p_team
+	shooter = p_shooter
+	direction = p_direction.normalized()
+	global_position = origin
+	rotation = direction.angle()
+
+
+func _physics_process(delta: float) -> void:
+	var step := data.projectile_speed * delta
+	var from := global_position
+	var to := from + direction * step
+	var hit := _cast(from, to)
+	if not hit.is_empty():
+		_on_hit(hit)
+		return
+	global_position = to
+	traveled += step
+	if traveled >= data.projectile_range:
+		queue_free()
+
+
+func _cast(from: Vector2, to: Vector2) -> Dictionary:
+	var space := get_world_2d().direct_space_state
+	var query := PhysicsRayQueryParameters2D.create(from, to, Layers.WORLD | Layers.UNITS)
+	var exclude: Array[RID] = []
+	for i in MAX_PASS_THROUGH:
+		query.exclude = exclude
+		var result := space.intersect_ray(query)
+		if result.is_empty():
+			return {}
+		var collider: Object = result.collider
+		if collider is Unit and (collider as Unit).team == team:
+			exclude.append(result.rid)
+			continue
+		return result
+	return {}
+
+
+func _on_hit(hit: Dictionary) -> void:
+	var health := HealthComponent.of(hit.collider as Node)
+	if health:
+		health.take_damage(data.damage, shooter if is_instance_valid(shooter) else null)
+	Explosion.spawn(get_tree(), hit.position, data.impact_radius, data.projectile_color, 0.2)
+	queue_free()
+
+
+func _draw() -> void:
+	var length := clampf(data.projectile_speed * 0.02, 8.0, 40.0)
+	draw_line(Vector2(-length, 0), Vector2.ZERO, data.projectile_color, data.projectile_width)

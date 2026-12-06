@@ -14,3 +14,7 @@ extends Resource
 @export_group("Body")
 @export var radius := 18.0
 @export var max_health := 100.0
+
+@export_group("Ammo")
+@export var max_ammo := 200.0
+@export var ammo_regen := 4.0           ## per second, everywhere (service bays come later)

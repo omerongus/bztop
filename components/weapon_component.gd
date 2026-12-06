@@ -1,0 +1,51 @@
+@tool
+class_name WeaponComponent
+extends Node2D
+## A weapon mounted on a turret. Place it at the muzzle; it fires along its
+## global +X. Handles cooldown, ammo cost, spread and spawning projectiles.
+
+signal fired(weapon: WeaponComponent, direction: Vector2)
+
+const PROJECTILE_SCENE := preload("res://weapons/projectile.tscn")
+
+@export var data: WeaponData
+var cooldown := 0.0
+
+
+func can_fire(ammo: AmmoComponent) -> bool:
+	return data != null and cooldown <= 0.0 and (ammo == null or ammo.has(data.ammo_cost))
+
+
+## Fires if possible. Returns true when a shot was fired.
+func try_fire(ammo: AmmoComponent, team: Team.Id, shooter: Node2D) -> bool:
+	if not can_fire(ammo):
+		return false
+	if ammo:
+		ammo.try_consume(data.ammo_cost)
+	cooldown = data.fire_interval
+	var spread := deg_to_rad(randf_range(-data.spread_deg, data.spread_deg))
+	var direction := Vector2.RIGHT.rotated(global_rotation + spread)
+	_spawn_projectile(direction, team, shooter)
+	fired.emit(self, direction)
+	return true
+
+
+func tick(delta: float) -> void:
+	cooldown = maxf(cooldown - delta, 0.0)
+
+
+func _physics_process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	tick(delta)
+
+
+func _spawn_projectile(direction: Vector2, team: Team.Id, shooter: Node2D) -> void:
+	if not is_inside_tree():
+		return  # e.g. unit tests: logic only
+	var layer := SpawnLayers.projectiles(get_tree())
+	if layer == null:
+		return
+	var projectile := PROJECTILE_SCENE.instantiate() as Projectile
+	projectile.setup(data, team, shooter, global_position, direction)
+	layer.add_child(projectile)
