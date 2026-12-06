@@ -6,7 +6,6 @@
 [ext_resource type="Script" path="res://systems/respawner.gd" id="4_respawner"]
 [ext_resource type="Script" path="res://world/camera_rig.gd" id="5_cam"]
 [ext_resource type="Script" path="res://ui/debug_hud.gd" id="6_hud"]
-[ext_resource type="Script" path="res://ui/player_hud.gd" id="7_phud"]
 [ext_resource type="Script" path="res://world/nav_region.gd" id="8_nav"]
 [ext_resource type="Resource" path="res://data/ai/default_ai.tres" id="9_ai"]
 [ext_resource type="Script" path="res://ui/debug_world_overlay.gd" id="10_overlay"]
@@ -14,9 +13,9 @@
 [ext_resource type="PackedScene" path="res://buildings/foundry.tscn" id="12_foundry"]
 [ext_resource type="Script" path="res://economy/scrap_field.gd" id="13_field"]
 [ext_resource type="PackedScene" path="res://units/harvester.tscn" id="14_harvester"]
-[ext_resource type="Script" path="res://ui/build_menu.gd" id="15_build"]
 [ext_resource type="Script" path="res://systems/selection_manager.gd" id="16_select"]
 [ext_resource type="Script" path="res://ui/command_input.gd" id="17_cmd"]
+[ext_resource type="Script" path="res://ui/hud/hud.gd" id="90_hud"]
 
 [node name="TestArena" type="Node2D"]
 
@@ -170,37 +169,14 @@ script = ExtResource("10_overlay")
 [node name="Camera" type="Camera2D" parent="."]
 script = ExtResource("5_cam")
 
-[node name="PlayerHud" type="CanvasLayer" parent="."]
-script = ExtResource("7_phud")
-
-[node name="Label" type="Label" parent="PlayerHud"]
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = -64.0
-offset_right = 600.0
-offset_bottom = -12.0
-grow_vertical = 0
-
-[node name="BuildMenu" type="CanvasLayer" parent="."]
-script = ExtResource("15_build")
-
-[node name="Label" type="Label" parent="BuildMenu"]
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -340.0
-offset_top = 12.0
-offset_right = -12.0
-offset_bottom = 200.0
-grow_horizontal = 0
-
 [node name="DebugHud" type="CanvasLayer" parent="."]
 script = ExtResource("6_hud")
 
 [node name="Label" type="Label" parent="DebugHud"]
 offset_left = 12.0
-offset_top = 12.0
+offset_top = 44.0
 offset_right = 400.0
 offset_bottom = 140.0
+
+[node name="Hud" type="CanvasLayer" parent="."]
+script = ExtResource("90_hud")

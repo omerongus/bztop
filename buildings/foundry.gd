@@ -64,6 +64,7 @@ func _ready() -> void:
 	health.died.connect(_on_died)
 	production.team = team
 	production.item_finished.connect(_on_item_built)
+	production.queue_changed.connect(queue_redraw)  # production bar appears/disappears
 	health.damaged.connect(func(_a, _s): queue_redraw())
 	health.healed.connect(func(_a): queue_redraw())
 

@@ -19,11 +19,18 @@ extends Marker2D
 ## Respawn after death. Off = a one-off starting unit.
 @export var respawn := true
 
+## Group of the Respawner that spawns the player's tank (the HUD reads its countdown).
+const PLAYER_GROUP := "player_respawner"
+
 ## The currently alive unit, or null while waiting to respawn.
 var unit: Unit
+## Running respawn countdown, or null.
+var _timer: SceneTreeTimer
 
 
 func _ready() -> void:
+	if controller_kind == UnitFactory.ControllerKind.PLAYER:
+		add_to_group(PLAYER_GROUP)
 	if enabled:
 		spawn.call_deferred()
 
@@ -38,5 +45,12 @@ func _on_unit_destroyed(_unit: Unit) -> void:
 	unit = null
 	if not respawn:
 		return
-	await get_tree().create_timer(respawn_delay).timeout
+	_timer = get_tree().create_timer(respawn_delay)
+	await _timer.timeout
+	_timer = null
 	spawn()
+
+
+## Seconds until the unit respawns (0 when it is alive or won't respawn).
+func time_left() -> float:
+	return _timer.time_left if _timer else 0.0

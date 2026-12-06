@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Placeholder minimap (bottom-right): obstacles, scrap, Foundries, units,
-## the camera's view and pings at alert positions. Reads everything from
+## the camera's view and pings at alert positions. Right-click orders the
+## selected units there (move, or attack what's there). Reads everything from
 ## groups, so it needs no wiring beyond the map bounds.
 
 ## Minimap width in px (height follows the map's aspect ratio).
@@ -22,8 +23,10 @@ var _pings: Array[Dictionary] = []
 func _ready() -> void:
 	layer = 15
 	_canvas = Control.new()
-	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_canvas.mouse_filter = Control.MOUSE_FILTER_STOP
+	_canvas.add_to_group(Hud.BLOCKING_GROUP)
 	_canvas.draw.connect(_draw_map)
+	_canvas.gui_input.connect(_on_gui_input)
 	add_child(_canvas)
 	EventBus.alert_raised.connect(_on_alert)
 	_layout()
@@ -47,6 +50,17 @@ func _process(delta: float) -> void:
 		ping.age += delta
 	_pings = _pings.filter(func(p): return p.age < PING_TIME)
 	_canvas.queue_redraw()
+
+
+func _on_gui_input(event: InputEvent) -> void:
+	var click := event as InputEventMouseButton
+	if click and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT:
+		var world := map_bounds.position + click.position / _canvas.size * map_bounds.size
+		var command_input := get_tree().get_first_node_in_group("command_input")
+		if command_input:
+			command_input.order_at(world)
+			_pings.append({"position": world, "age": 0.0, "urgent": false})
+		_canvas.accept_event()
 
 
 ## World position -> minimap position.

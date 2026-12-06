@@ -4,6 +4,8 @@
 
 [resource]
 script = ExtResource("1")
+display_name = "Sentry"
+short_name = "S"
 max_speed = 75.0
 boost_multiplier = 1.0
 acceleration = 300.0

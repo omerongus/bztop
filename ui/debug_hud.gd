@@ -1,5 +1,6 @@
 extends CanvasLayer
-## F12 debug overlay. Shows tuning-relevant numbers for the player's unit.
+## F12 debug overlay (hidden by default). Shows tuning-relevant numbers for
+## the player's unit, scrap per team, game speed and commander status.
 
 ## Game speeds cycled by the `time_scale` action (F11), for testing.
 const SPEEDS: Array[float] = [1.0, 2.0, 4.0]
@@ -11,6 +12,7 @@ var unit: Unit
 
 
 func _ready() -> void:
+	visible = false  # F12; the HUD covers the essentials
 	EventBus.player_unit_changed.connect(func(u: Node): unit = u as Unit)
 	unit = get_tree().get_first_node_in_group(Unit.PLAYER_GROUP) as Unit
 

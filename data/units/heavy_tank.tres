@@ -4,6 +4,8 @@
 
 [resource]
 script = ExtResource("1")
+display_name = "Heavy Tank"
+short_name = "HT"
 max_speed = 190.0
 boost_multiplier = 1.4
 acceleration = 650.0

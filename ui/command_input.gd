@@ -42,8 +42,20 @@ var _press_world := Vector2.ZERO
 var _markers: Array[Dictionary] = []
 
 
+## Group of the CommandInput (the minimap gives orders through it).
+const GROUP := "command_input"
+
+
 func _ready() -> void:
 	z_index = 90
+	add_to_group(GROUP)
+
+
+## Orders the selected units to `point` (attack what's there, or move).
+func order_at(point: Vector2) -> void:
+	var selection := SelectionManager.of(get_tree())
+	if selection:
+		_order_at(point, selection)
 
 
 func _process(delta: float) -> void:

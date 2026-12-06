@@ -87,3 +87,24 @@ func test_cancel_keeps_progress_of_front_order() -> void:
 	queue.tick(0.5)
 	queue.cancel_last()
 	assert_true(is_equal_approx(queue.progress, 0.5), "front order keeps its progress")
+
+
+func test_cancel_at_middle_keeps_progress() -> void:
+	queue.enqueue(scout)
+	queue.enqueue(tank)
+	queue.enqueue(scout)
+	queue.tick(0.5)
+	assert_eq(queue.cancel_at(1), tank)
+	assert_eq(economy.get_scrap(Team.Id.BLUE), 60, "refunded the tank")
+	assert_eq(queue.items, [scout, scout] as Array[BuildableData])
+	assert_eq(queue.progress, 0.5, "front order keeps its progress")
+
+
+func test_cancel_at_front_resets_progress() -> void:
+	queue.enqueue(tank)
+	queue.enqueue(scout)
+	queue.tick(1.0)
+	assert_eq(queue.cancel_at(0), tank)
+	assert_eq(queue.progress, 0.0)
+	assert_eq(queue.current(), scout)
+	assert_eq(queue.cancel_at(5), null, "bad index")
