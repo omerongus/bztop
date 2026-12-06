@@ -14,4 +14,4 @@ hull_turn_speed = 8.0
 turret_turn_speed = 6.0
 radius = 18.0
 max_health = 100.0
-scrap_value = 45
+scrap_value = 50

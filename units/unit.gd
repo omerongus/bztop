@@ -9,6 +9,8 @@ signal destroyed(unit: Unit)
 
 ## Group containing the unit the player currently controls.
 const PLAYER_GROUP := "player_unit"
+## Scrap per piece a wreck drops (the last piece holds the remainder).
+const WRECK_PIECE_VALUE := 5
 ## Group containing every live unit (used by AI perception).
 const ALL_GROUP := "units"
 
@@ -148,10 +150,12 @@ func _on_died() -> void:
 	queue_free()
 
 
-## Leaves scrap where the unit died: its salvage value plus any carried cargo.
+## Leaves scrap where the unit died: its value times the salvage rule, plus
+## any carried cargo, in pieces of up to WRECK_PIECE_VALUE.
 func _drop_wreck_scrap() -> void:
-	var total := stats.scrap_value + (cargo.unload() if cargo else 0)
-	var piece_value := 5
-	for i in ceili(float(total) / piece_value):
+	var total := GameRules.wreck_scrap(stats.scrap_value, GameRules.salvage_multiplier(), cargo.unload() if cargo else 0)
+	while total > 0:
+		var piece := mini(total, WRECK_PIECE_VALUE)
+		total -= piece
 		var offset := Vector2.from_angle(randf() * TAU) * randf_range(0.0, stats.radius * 2.0)
-		ScrapPickup.spawn(get_tree(), global_position + offset, piece_value)
+		ScrapPickup.spawn(get_tree(), global_position + offset, piece)
