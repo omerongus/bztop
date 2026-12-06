@@ -418,12 +418,13 @@ func fire_if_aimed() -> void:
 	fire_secondary = distance_to_target() <= profile.secondary_range
 
 
-## True when the first thing along the shot line is not an ally or a wall.
+## True when the first thing along the shot line is the target or another
+## enemy (unit or building), i.e. not an ally or a wall.
 func _line_of_fire_clear() -> bool:
 	var query := PhysicsRayQueryParameters2D.create(unit.turret.global_position, target.global_position,
 		Layers.WORLD | Layers.UNITS, [unit.get_rid()])
 	var hit := unit.get_world_2d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return true
-	var other := hit.collider as Unit
+	var other := hit.collider as Node2D
 	return other != null and (other == target or is_enemy(other))
