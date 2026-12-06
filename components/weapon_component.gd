@@ -24,8 +24,9 @@ func can_fire(ammo: AmmoComponent) -> bool:
 	return data != null and cooldown <= 0.0 and (ammo == null or ammo.has(data.ammo_cost))
 
 
-## Fires if possible. Returns true when a shot was fired.
-func try_fire(ammo: AmmoComponent, team: Team.Id, shooter: Node2D) -> bool:
+## Fires if possible. Returns true when a shot was fired. `target_point` is
+## where lobbed shells land (clamped to the weapon's range band).
+func try_fire(ammo: AmmoComponent, team: Team.Id, shooter: Node2D, target_point := Vector2.INF) -> bool:
 	if not can_fire(ammo):
 		return false
 	if ammo:
@@ -34,7 +35,7 @@ func try_fire(ammo: AmmoComponent, team: Team.Id, shooter: Node2D) -> bool:
 	var spread_deg := maxf(data.spread_deg + extra_spread_deg, 0.0)
 	var spread := deg_to_rad(randf_range(-spread_deg, spread_deg))
 	var direction := Vector2.RIGHT.rotated(global_rotation + spread)
-	_spawn_projectile(direction, team, shooter)
+	_spawn_projectile(direction, team, shooter, target_point)
 	fired.emit(self, direction)
 	return true
 
@@ -49,7 +50,15 @@ func _physics_process(delta: float) -> void:
 	tick(delta)
 
 
-func _spawn_projectile(direction: Vector2, team: Team.Id, shooter: Node2D) -> void:
+## Distance a lobbed shell aimed at `target_point` flies.
+func lob_distance(target_point: Vector2) -> float:
+	var max_range := data.projectile_range * range_multiplier
+	if target_point == Vector2.INF:
+		return max_range
+	return clampf(global_position.distance_to(target_point), data.min_range, max_range)
+
+
+func _spawn_projectile(direction: Vector2, team: Team.Id, shooter: Node2D, target_point: Vector2) -> void:
 	if not is_inside_tree():
 		return  # e.g. unit tests: logic only
 	var layer := SpawnLayers.projectiles(get_tree())
@@ -57,5 +66,5 @@ func _spawn_projectile(direction: Vector2, team: Team.Id, shooter: Node2D) -> vo
 		return
 	var projectile := PROJECTILE_SCENE.instantiate() as Projectile
 	projectile.setup(data, team, shooter, global_position, direction)
-	projectile.max_range = data.projectile_range * range_multiplier
+	projectile.max_range = lob_distance(target_point) if data.lobbed else data.projectile_range * range_multiplier
 	layer.add_child(projectile)

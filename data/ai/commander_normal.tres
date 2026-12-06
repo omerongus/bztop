@@ -5,6 +5,10 @@
 [ext_resource type="Resource" path="res://data/buildables/light_tank.tres" id="3"]
 [ext_resource type="Resource" path="res://data/buildables/heavy_tank.tres" id="4"]
 [ext_resource type="Resource" path="res://data/buildables/sentry.tres" id="5"]
+[ext_resource type="Resource" path="res://data/buildables/artillery.tres" id="6"]
+[ext_resource type="Resource" path="res://data/buildables/constructor.tres" id="7"]
+[ext_resource type="Resource" path="res://data/buildables/gun_tower.tres" id="8"]
+[ext_resource type="Resource" path="res://data/buildables/scrap_silo.tres" id="9"]
 
 [resource]
 script = ExtResource("1")
@@ -12,3 +16,7 @@ harvester_item = ExtResource("2")
 light_item = ExtResource("3")
 heavy_item = ExtResource("4")
 sentry_item = ExtResource("5")
+artillery_item = ExtResource("6")
+constructor_item = ExtResource("7")
+tower_item = ExtResource("8")
+silo_item = ExtResource("9")

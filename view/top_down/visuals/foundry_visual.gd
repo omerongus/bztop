@@ -1,8 +1,10 @@
 class_name FoundryVisual
 extends Node2D
-## Top-down Foundry: team-coloured block, health bar and name under it,
-## production bar above it, the unload (deposit) ring, the repair ring of its
-## ServiceAura, and the rally flag of the player's own Foundry.
+## Top-down Foundry. Packed: a long, heavy vehicle turned by its hull.
+## Deploying / packing: the building unfolds from it (footprint outline and
+## progress). Deployed: team-coloured block, production bar above it, the
+## unload (deposit) ring, the repair ring of its ServiceAura and the rally flag
+## of the player's own Foundry. Always: health bar and name under it.
 
 ## Height of the health and production bars in px.
 const BAR_HEIGHT := 6.0
@@ -14,9 +16,16 @@ func _ready() -> void:
 	foundry = get_parent() as Foundry
 
 
+## Size of the packed vehicle (length along the hull, width).
+const PACKED_SIZE := Vector2(96, 64)
+
+
 func _process(_delta: float) -> void:
-	# Fog of war: an enemy Foundry shows once found (buildings don't move).
-	visible = foundry.is_players() or Visibility.player_explored(get_tree(), foundry.global_position)
+	# Fog of war: a deployed enemy Foundry stays shown once found; a packed
+	# one only while seen (it moves).
+	var tree := get_tree()
+	visible = foundry.is_players() or Visibility.player_sees(tree, foundry.global_position) \
+		or (foundry.is_deployed() and Visibility.player_explored(tree, foundry.global_position))
 	if visible:
 		queue_redraw()  # health, production and rally change often enough
 
@@ -28,16 +37,28 @@ func _draw() -> void:
 	var size := foundry.size
 	var mine := foundry.is_players()
 	var font := ThemeDB.fallback_font
-	var r := Rect2(-size * 0.5, size)
-	draw_rect(r, color.darkened(0.55))
-	draw_rect(r, color, false, 3.0)
-	draw_rect(r.grow(-size.x * 0.3), color.darkened(0.2))
-	draw_arc(Vector2.ZERO, foundry.deposit_radius, 0.0, TAU, 48, Color(color, 0.2), 1.0)
-	if mine:
-		_centered(font, Vector2(0, -foundry.deposit_radius - 4.0), "UNLOAD SCRAP", 11, Color(color, 0.45))
-	_draw_service_ring(font)
+	var ratio_deployed := foundry.deploy_ratio()
+	if foundry.mode == Foundry.Mode.PACKED:
+		_draw_vehicle(color)
+	else:
+		# Unfolding: the block grows from the vehicle's size to the footprint.
+		var grown := Vector2(PACKED_SIZE.x, PACKED_SIZE.y).lerp(size, ratio_deployed)
+		var r := Rect2(-grown * 0.5, grown)
+		draw_rect(r, color.darkened(0.55))
+		draw_rect(r, color, false, 3.0)
+		draw_rect(r.grow(-grown.x * 0.3), color.darkened(0.2))
+		if not foundry.is_deployed():
+			_draw_dashed_rect(Rect2(-size * 0.5, size), Color(color, 0.7))
+			var label := BuildPanel.status_text(foundry).to_upper()
+			_centered(font, Vector2(0, -size.y * 0.5 - 10.0), label, 12, color.lightened(0.4))
+	if foundry.is_deployed():
+		draw_arc(Vector2.ZERO, foundry.drop_off.radius, 0.0, TAU, 48, Color(color, 0.2), 1.0)
+		if mine:
+			_centered(font, Vector2(0, -foundry.drop_off.radius - 4.0), "UNLOAD SCRAP", 11, Color(color, 0.45))
+		_draw_service_ring(font)
 	# Health bar and name under the building.
-	var bar := Rect2(-size.x * 0.5, size.y * 0.5 + 8.0, size.x, BAR_HEIGHT)
+	var bottom := lerpf(PACKED_SIZE.x * 0.5, size.y * 0.5, ratio_deployed)  # under the vehicle or the block
+	var bar := Rect2(-size.x * 0.5, bottom + 8.0, size.x, BAR_HEIGHT)
 	draw_rect(bar, Color(0, 0, 0, 0.6))
 	var ratio := foundry.health.ratio()
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), Color(1, 0.3, 0.2).lerp(Color(0.3, 1, 0.4), ratio))
@@ -45,19 +66,44 @@ func _draw() -> void:
 		"YOUR FOUNDRY" if mine else "ENEMY FOUNDRY", 13, color.lightened(0.35))
 	# Production progress above the building.
 	var item := foundry.production.current()
-	if item:
+	if item and foundry.is_deployed():
 		var top := Rect2(-size.x * 0.5, -size.y * 0.5 - 8.0 - BAR_HEIGHT, size.x, BAR_HEIGHT)
 		draw_rect(top, Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(top.position, Vector2(top.size.x * foundry.production.current_ratio(), top.size.y)), color.lightened(0.3))
 		draw_string(font, top.position + Vector2(0, -4), "Building " + item.display_name,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
-	if mine:
+	if mine and foundry.is_deployed():
 		var exit := foundry.exit_offset
 		var rally := foundry.rally_offset
 		draw_dashed_line(exit, rally, Color(color, 0.5), 1.5, 8.0)
 		draw_line(rally, rally + Vector2(0, -26), color.lightened(0.4), 2.0)
 		draw_colored_polygon(PackedVector2Array([rally + Vector2(0, -26), rally + Vector2(14, -21),
 			rally + Vector2(0, -16)]), color.lightened(0.4))
+
+
+## The packed Foundry: a long, heavy hauler with the folded building on its back.
+func _draw_vehicle(color: Color) -> void:
+	var angle := foundry.hull.rotation
+	var half := PACKED_SIZE * 0.5
+	var corners := PackedVector2Array()
+	for c in [Vector2(half.x, -half.y * 0.7), Vector2(half.x, half.y * 0.7), Vector2(-half.x, half.y), Vector2(-half.x, -half.y)]:
+		corners.append(c.rotated(angle))
+	draw_colored_polygon(corners, color.darkened(0.5))
+	corners.append(corners[0])
+	draw_polyline(corners, color, 3.0)
+	# Folded building on the back, and a cab at the front.
+	var block := PackedVector2Array()
+	for c in [Vector2(-half.x * 0.8, -half.y * 0.6), Vector2(half.x * 0.3, -half.y * 0.6),
+			Vector2(half.x * 0.3, half.y * 0.6), Vector2(-half.x * 0.8, half.y * 0.6)]:
+		block.append(c.rotated(angle))
+	draw_colored_polygon(block, color.darkened(0.2))
+	draw_circle(Vector2(half.x * 0.62, 0).rotated(angle), half.y * 0.32, color.lightened(0.2))
+
+
+func _draw_dashed_rect(rect: Rect2, color: Color) -> void:
+	var points := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y), rect.position]
+	for i in 4:
+		draw_dashed_line(points[i], points[i + 1], color, 1.5, 10.0)
 
 
 func _draw_service_ring(font: Font) -> void:

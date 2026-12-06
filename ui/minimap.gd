@@ -163,8 +163,8 @@ func _draw_map() -> void:
 	var selected: Array = selection.get_selected() if selection else []
 	for node in tree.get_nodes_in_group(Unit.ALL_GROUP):
 		var unit := node as Unit
-		if unit == null or not Visibility.player_sees_node(tree, unit):
-			continue
+		if unit == null or unit is Foundry or not Visibility.player_sees_node(tree, unit):
+			continue  # Foundries are drawn above
 		var point := _to_map(unit.global_position)
 		if unit.is_in_group(Unit.PLAYER_GROUP):
 			_canvas.draw_circle(point, 3.5, Color.WHITE)

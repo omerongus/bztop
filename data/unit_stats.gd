@@ -49,9 +49,9 @@ extends Resource
 @export var scrap_value := 20
 
 ## Hull silhouette, independent of how it is drawn (every view mode reads it).
-enum HullShape { WEDGE, BOX }
+enum HullShape { WEDGE, BOX, PAD }
 ## What sits on top of the hull.
-enum TopPart { TURRET, HOPPER, NONE }
+enum TopPart { TURRET, HOPPER, NONE, ARTILLERY, CRANE }
 
 @export_group("Look")
 @export var hull_shape := HullShape.WEDGE

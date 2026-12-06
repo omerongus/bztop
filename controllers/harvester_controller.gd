@@ -1,7 +1,7 @@
 class_name HarvesterController
 extends UnitAIController
 ## Harvester AI: find scrap → drive over it → when full (or nothing left),
-## carry it home and unload at the nearest Foundry → repeat.
+## carry it home and unload at the nearest Foundry or Scrap Silo → repeat.
 ## Runs home when shot at while working. Pieces are "claimed" so harvesters
 ## spread out.
 ##
@@ -51,9 +51,12 @@ func cargo() -> CargoComponent:
 	return unit.cargo
 
 
-## The Foundry this harvester unloads at, or null if its team has none left.
-func home_foundry() -> Foundry:
-	return Foundry.nearest(unit.get_tree(), unit.team, unit.global_position)
+## Where this harvester unloads: the nearest Foundry or Silo that accepts
+## scrap now, else the nearest one that will (a packed Foundry: wait there).
+## Null when the team has none.
+func home_drop_off() -> DropOff:
+	var drop := DropOff.nearest(unit.get_tree(), unit.team, unit.global_position)
+	return drop if drop else DropOff.nearest(unit.get_tree(), unit.team, unit.global_position, true)
 
 
 ## Claims the nearest piece nobody else is heading for that still fits in the cargo.

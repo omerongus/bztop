@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="UnitStats" format=3]
+
+[ext_resource type="Script" path="res://data/unit_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Foundry"
+short_name = "FD"
+max_speed = 85.0
+boost_multiplier = 1.0
+acceleration = 160.0
+glide_drag = 3.0
+hull_turn_speed = 1.6
+turret_turn_speed = 1.0
+radius = 42.0
+max_health = 1500.0
+max_ammo = 0.0
+ammo_regen = 0.0
+vision_radius = 650.0
+scrap_value = 0
+hull_shape = 1
+top_part = 2

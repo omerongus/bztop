@@ -3,6 +3,8 @@ extends Node2D
 ## Ray-cast projectile: each physics step casts from the previous to the next
 ## position, so fast shots never tunnel. Never hits its shooter; hits allies
 ## only when friendly fire is on (GameRules).
+## Lobbed shells (WeaponData.lobbed) don't collide in flight: they land after
+## `max_range` px and damage everything within the splash radius.
 
 ## Max units a shot may pass through per step (shooter/allies when friendly fire is off).
 const MAX_PASS_THROUGH := 4
@@ -35,8 +37,24 @@ func _ready() -> void:
 	WorldView.attach(self, WorldView.KIND_PROJECTILE)
 
 
+## Height above the ground (px) of a lobbed shell: a parabola over its flight.
+## 0 for direct-fire shots. For views; the simulation stays on the plane.
+func altitude() -> float:
+	if not data.lobbed or max_range <= 0.0:
+		return 0.0
+	var t := clampf(traveled / max_range, 0.0, 1.0)
+	return 4.0 * data.arc_height * max_range * t * (1.0 - t)
+
+
 func _physics_process(delta: float) -> void:
 	var step := data.projectile_speed * delta
+	if data.lobbed:
+		step = minf(step, max_range - traveled)
+		global_position += direction * step
+		traveled += step
+		if traveled >= max_range - 0.01:
+			_land()
+		return
 	var from := global_position
 	var to := from + direction * step
 	var hit := _cast(from, to)
@@ -68,6 +86,42 @@ func _cast(from: Vector2, to: Vector2) -> Dictionary:
 				continue
 		return result
 	return {}
+
+
+## Lobbed shell landing: splash damage, falling to half at the edge.
+func _land() -> void:
+	var friendly_fire := GameRules.friendly_fire()
+	var hit := {}
+	for group in [Unit.ALL_GROUP, UnitAIController.BUILDING_GROUP]:
+		for node in get_tree().get_nodes_in_group(group):
+			var target := node as Node2D
+			if target == null or hit.has(target) or target.is_queued_for_deletion():
+				continue
+			hit[target] = true
+			var target_team = target.get("team")
+			var is_shooter := is_instance_valid(shooter) and target == shooter
+			if target_team != null and not GameRules.can_hit(team, target_team, is_shooter, friendly_fire):
+				continue
+			var distance := maxf(global_position.distance_to(target.global_position) - _body_radius(target), 0.0)
+			if distance > data.splash_radius:
+				continue
+			var health := HealthComponent.of(target)
+			if health:
+				var falloff := 1.0 - 0.5 * distance / maxf(data.splash_radius, 1.0)
+				health.take_damage(data.damage * falloff, shooter if is_instance_valid(shooter) else null)
+	WorldView.effect(get_tree(), WorldView.EFFECT_EXPLOSION, global_position,
+		{radius = data.splash_radius, color = data.projectile_color, duration = 0.45})
+	EventBus.camera_shake_requested.emit(5.0, global_position)
+	queue_free()
+
+
+## Rough size of what a splash may catch (units: body radius; Foundry: half its block).
+static func _body_radius(target: Node2D) -> float:
+	if target is Foundry and (target as Foundry).is_deployed():
+		return (target as Foundry).size.x * 0.5
+	if target is Unit:
+		return (target as Unit).stats.radius
+	return 0.0
 
 
 func _on_hit(hit: Dictionary) -> void:

@@ -8,11 +8,16 @@ extends Node
 ##
 ## Hotkeys (any time):  Q select combat units near you (tap again: wider,
 ##                      then everything). Harvesters are selected by
-##                      click/box or control groups.
+##                      click/box or control groups; the Foundry by click
+##                      or its roster button (E = drive + deploy there,
+##                      H = deploy here).
 ##                      E move to cursor / attack the enemy under it
 ##                      F follow me   H hold   G return to base
 ##                      Esc clear selection (pauses when nothing is selected)
 ##                      F1..F8 recall group   Ctrl+F1..F8 assign group
+## Constructors:        Z / C place a Gun Tower / Scrap Silo at the cursor
+##                      (LMB or E confirms, Shift keeps placing, RMB / Esc
+##                      cancels; weapons hold fire meanwhile).
 ## Command mode (hold Ctrl): weapons off, LMB click/drag selects
 ##                      (Shift adds; double-click = that type on screen),
 ##                      RMB = move/attack at cursor.
@@ -51,6 +56,13 @@ var _last_click_time := -10.0
 ## Fading markers for issued orders: {pos: Vector2 (ground), color: Color,
 ## t: float seconds left}. Drawn by the view.
 var markers: Array[Dictionary] = []
+## Structure being placed with the cursor for the selected Constructor(s)
+## (null = not placing). The view draws it at `placement_point`.
+var placing: BuildableData
+## Ground point under the cursor while placing.
+var placement_point := Vector2.ZERO
+## Why the structure can't go at placement_point ("" = it can).
+var placement_problem := ""
 
 
 ## Group of the CommandInput (the minimap gives orders through it).
@@ -73,6 +85,76 @@ static func of(tree: SceneTree) -> CommandInput:
 	return tree.get_first_node_in_group(GROUP) as CommandInput if tree else null
 
 
+## Whether the player is placing a structure (weapons hold fire meanwhile).
+static func is_placing(tree: SceneTree) -> bool:
+	var input := of(tree)
+	return input != null and input.placing != null
+
+
+## Starts placing `item` for the selected Constructors (LMB / E places it,
+## Shift keeps placing, RMB / Esc stops).
+func begin_placement(item: BuildableData) -> void:
+	if selected_constructors().is_empty():
+		return
+	placing = item
+	_update_placement()
+
+
+func cancel_placement() -> void:
+	placing = null
+
+
+## Constructors in the selection.
+func selected_constructors() -> Array[Unit]:
+	var result: Array[Unit] = []
+	var selection := SelectionManager.of(get_tree())
+	if selection:
+		for node in selection.get_selected():
+			var unit := node as Unit
+			if unit and unit.controller is ConstructorController:
+				result.append(unit)
+	return result
+
+
+func _update_placement() -> void:
+	var builders := selected_constructors()
+	if builders.is_empty():
+		placing = null
+		return
+	placement_point = _mouse_ground()
+	placement_problem = Builder.site_problem(builders[0], placing, placement_point)
+	if placement_problem == "" and not Visibility.player_explored(get_tree(), placement_point):
+		placement_problem = "unexplored ground"
+	var economy := Economy.of(get_tree())
+	if placement_problem == "" and economy and not economy.can_afford(_player_team(), placing.cost):
+		placement_problem = "not enough scrap"
+
+
+## Gives the BuildOrder to the free selected Constructor closest to the site.
+func _confirm_placement(keep_placing: bool) -> void:
+	_update_placement()
+	if placing == null:
+		return
+	if placement_problem != "":
+		EventBus.alert_raised.emit("Can't build here: " + placement_problem, Vector2.INF, true)
+		return
+	var builders := selected_constructors()
+	builders.sort_custom(func(a: Unit, b: Unit):
+		var a_busy := (a.controller as ConstructorController).job != null
+		var b_busy := (b.controller as ConstructorController).job != null
+		if a_busy != b_busy:
+			return b_busy
+		return a.global_position.distance_squared_to(placement_point) < b.global_position.distance_squared_to(placement_point))
+	var ai := builders[0].controller as ConstructorController
+	ai.give_order(BuildOrder.new(placing, placement_point))
+	if ai.job == placing and ai.site == placement_point:
+		_mark(placement_point, Color(0.95, 0.8, 0.3))
+	else:
+		EventBus.alert_raised.emit("Can't build here: " + ai.last_error, Vector2.INF, true)
+	if not keep_placing:
+		placing = null
+
+
 ## Orders the selected units to `point` (attack what's there, or move).
 func order_at(point: Vector2) -> void:
 	var selection := SelectionManager.of(get_tree())
@@ -86,6 +168,8 @@ func _process(delta: float) -> void:
 	markers.assign(markers.filter(func(m): return m.t > 0.0))
 	if not Input.is_action_pressed("command_mode"):
 		_pressing = false
+	if placing:
+		_update_placement()
 	_box.queue_redraw()
 
 
@@ -93,6 +177,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	var selection := SelectionManager.of(get_tree())
 	if selection == null:
 		return
+	if placing and _handle_placement_input(event):
+		get_viewport().set_input_as_handled()
+		return
+	for number in range(1, 3):
+		if event.is_action_pressed("construct_%d" % number):
+			_start_construct(number - 1)
+			return
 	if event is InputEventMouseButton and Input.is_action_pressed("command_mode"):
 		_handle_command_mouse(event, selection)
 		return
@@ -117,6 +208,28 @@ func _unhandled_input(event: InputEvent) -> void:
 				else:
 					selection.recall_group(number)
 				return
+
+
+## Placement mode input. Returns true when the event was used.
+func _handle_placement_input(event: InputEvent) -> bool:
+	var mouse := event as InputEventMouseButton
+	if (mouse and mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT) or event.is_action_pressed("order_here"):
+		_confirm_placement(Input.is_key_pressed(KEY_SHIFT))
+		return true
+	if (mouse and mouse.pressed and mouse.button_index == MOUSE_BUTTON_RIGHT) or event.is_action_pressed("clear_selection"):
+		cancel_placement()
+		return true
+	return false
+
+
+## Z / C: place the selected Constructor's first / second structure.
+func _start_construct(index: int) -> void:
+	var builders := selected_constructors()
+	if builders.is_empty():
+		return
+	var builder := Builder.of(builders[0])
+	if builder and index < builder.structures.size():
+		begin_placement(builder.structures[index])
 
 
 # --- Selection --------------------------------------------------------------
@@ -149,8 +262,10 @@ func _handle_command_mouse(event: InputEventMouseButton, selection: SelectionMan
 				_last_clicked = clicked
 				_last_click_time = now
 			else:
+				# The Foundry is only selected on purpose (click it or its roster
+				# button), so a box over the army never drags the base along.
 				_select_on_screen(Rect2(_press_screen, Vector2.ZERO).expand(_mouse_screen()), selection, event.shift_pressed,
-					func(_n): return true)
+					func(n): return not n is Foundry)
 	elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 		_order_at(_mouse_ground(), selection)
 
@@ -214,10 +329,11 @@ func _give(node: Node2D, order: Order) -> void:
 
 # --- Helpers ----------------------------------------------------------------
 
-## Armed units (Q selects only these, so harvesters aren't pulled off work).
+## Armed, mobile units (Q selects only these, so harvesters, constructors and
+## gun towers aren't pulled along).
 func _is_combat_unit(node: Node2D) -> bool:
 	var unit := node as Unit
-	return unit != null and (unit.primary != null or unit.secondary != null)
+	return unit != null and unit.is_armed() and unit.is_mobile()
 
 
 ## The unit under `point`: one of ours (`own_team`) or an enemy.

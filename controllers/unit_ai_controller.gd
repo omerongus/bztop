@@ -157,10 +157,10 @@ func order_label() -> String:
 	return ""
 
 
-## Whether the player/commander can give this unit orders. Specialised AIs
-## (e.g. Harvesters) may opt out.
+## Whether the player/commander can give this unit orders. Structures that
+## can't move (Gun Towers) don't; specialised AIs may opt out too.
 func accepts_orders() -> bool:
-	return true
+	return unit.is_mobile()
 
 
 func give_order(new_order: Order) -> void:
@@ -313,17 +313,20 @@ func _mark_seen() -> void:
 
 ## Nearest visible enemy unit; if there is none, the nearest visible enemy
 ## building (so units at an enemy base attack it once its defenders are gone).
+## A Foundry is both a unit and a building: it counts as a building here.
 func _nearest_visible_enemy() -> Node2D:
-	var best := _nearest_visible_in(Unit.ALL_GROUP)
+	var best := _nearest_visible_in(Unit.ALL_GROUP, BUILDING_GROUP)
 	return best if best else _nearest_visible_in(BUILDING_GROUP)
 
 
-func _nearest_visible_in(group: String) -> Node2D:
+## Nearest visible enemy in `group`, skipping members of `skip_group`.
+func _nearest_visible_in(group: String, skip_group := "") -> Node2D:
 	var best: Node2D = null
 	var best_dist := INF
 	for node in unit.get_tree().get_nodes_in_group(group):
 		var other := node as Node2D
-		if other == null or not is_enemy(other) or other.is_queued_for_deletion():
+		if other == null or not is_enemy(other) or other.is_queued_for_deletion() \
+				or (skip_group != "" and other.is_in_group(skip_group)):
 			continue
 		var dist := unit.global_position.distance_to(other.global_position)
 		if dist < best_dist and can_see(other):

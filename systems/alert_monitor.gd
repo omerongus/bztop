@@ -7,7 +7,9 @@ extends Node
 ## (AlertFeed, Minimap pings).
 
 ## Minimum seconds between two alerts of the same kind.
-const COOLDOWNS := {&"base": 10.0, &"harvester": 8.0, &"lost": 2.0, &"unspent": 45.0}
+const COOLDOWNS := {&"base": 10.0, &"harvester": 8.0, &"lost": 2.0, &"unspent": 45.0, &"packed": 40.0}
+## "Foundry packed" is raised after it sits packed and still this many seconds.
+const PACKED_SECONDS := 20.0
 ## "Unspent scrap" is raised when at least this much scrap sits in the bank...
 const UNSPENT_SCRAP := 100
 ## ...with nothing in production for this many seconds.
@@ -26,6 +28,8 @@ var _last := {}
 var _critical := {}
 ## Seconds the player has had UNSPENT_SCRAP or more with an idle Foundry.
 var _idle_rich := 0.0
+## Seconds the player's Foundry has been packed and standing still.
+var _packed_idle := 0.0
 
 
 func _ready() -> void:
@@ -37,6 +41,19 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_clock += delta
 	_check_unspent(delta)
+	_check_packed(delta)
+
+
+## Reminds the player that a packed Foundry builds nothing.
+func _check_packed(delta: float) -> void:
+	var foundry := Foundry.of_team(get_tree(), team)
+	if foundry == null or foundry.mode != Foundry.Mode.PACKED or foundry.velocity.length() > 10.0:
+		_packed_idle = 0.0
+		return
+	_packed_idle += delta
+	if _packed_idle >= PACKED_SECONDS:
+		_packed_idle = 0.0
+		_raise(&"packed", "Foundry is packed: select it and press H to deploy", foundry.global_position, true)
 
 
 ## Reminds the player to spend a scrap pile while the Foundry sits idle.
@@ -45,13 +62,13 @@ func _check_unspent(delta: float) -> void:
 	var foundry := Foundry.of_team(get_tree(), team)
 	if economy == null or foundry == null:
 		return
-	if economy.get_scrap(team) >= UNSPENT_SCRAP and foundry.production.items.is_empty():
+	if economy.get_scrap(team) >= UNSPENT_SCRAP and foundry.production.items.is_empty() and foundry.is_deployed():
 		_idle_rich += delta
 	else:
 		_idle_rich = 0.0
 	if _idle_rich >= UNSPENT_SECONDS:
 		_idle_rich = 0.0
-		_raise(&"unspent", "%d scrap unspent: build at your Foundry (1-4)" % economy.get_scrap(team), foundry.global_position, false)
+		_raise(&"unspent", "%d scrap unspent: build at your Foundry (number keys)" % economy.get_scrap(team), foundry.global_position, false)
 
 
 func _watch_foundries() -> void:
@@ -62,6 +79,9 @@ func _watch_foundries() -> void:
 		foundry.health.damaged.connect(func(_amount, source): _on_foundry_damaged(foundry, source))
 		foundry.production.item_finished.connect(func(item: BuildableData):
 			_raise(&"built", "%s ready" % item.display_name, foundry.global_position + foundry.rally_offset, false))
+		foundry.mode_changed.connect(func(mode: Foundry.Mode):
+			if mode == Foundry.Mode.DEPLOYED:
+				_raise(&"deployed", "Foundry deployed: building, repairs and scrap unloading online", foundry.global_position, false))
 
 
 func _on_foundry_damaged(foundry: Foundry, source: Node) -> void:

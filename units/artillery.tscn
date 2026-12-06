@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://units/tank.tscn" id="1_base"]
+[ext_resource type="Resource" path="res://data/units/artillery.tres" id="2_stats"]
+[ext_resource type="Resource" path="res://weapons/data/artillery_shell.tres" id="3_shell"]
+[ext_resource type="Script" path="res://controllers/artillery_controller.gd" id="4_ctrl"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_art"]
+radius = 20.0
+
+[node name="Artillery" instance=ExtResource("1_base")]
+stats = ExtResource("2_stats")
+ai_controller_script = ExtResource("4_ctrl")
+
+[node name="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_art")
+
+[node name="Cargo" parent="."]
+capacity = 10
+
+[node name="PrimaryWeapon" parent="Turret"]
+position = Vector2(36, 0)
+data = ExtResource("3_shell")
+
+[node name="SecondaryWeapon" parent="Turret"]
+data = null

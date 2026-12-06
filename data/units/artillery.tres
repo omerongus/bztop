@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="UnitStats" format=3]
+
+[ext_resource type="Script" path="res://data/unit_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Artillery"
+short_name = "AR"
+max_speed = 160.0
+boost_multiplier = 1.2
+acceleration = 380.0
+glide_drag = 2.5
+hull_turn_speed = 4.0
+turret_turn_speed = 1.8
+radius = 20.0
+max_health = 70.0
+max_ammo = 60.0
+ammo_regen = 1.5
+vision_radius = 380.0
+scrap_value = 70
+hull_shape = 1
+top_part = 3

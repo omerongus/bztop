@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AIProfile" format=3]
+
+[ext_resource type="Script" path="res://ai/ai_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+sight_range = 1100.0
+view_angle_deg = 200.0
+awareness_radius = 220.0
+reaction_time = 0.6
+attack_range = 1050.0
+preferred_distance = 850.0
+min_distance = 320.0
+secondary_range = 0.0
+aim_error_deg = 2.0
+moving_target_error_deg = 4.0
+fire_angle_tolerance_deg = 4.0
+leash_radius = 900.0
+retreat_health_ratio = 0.35

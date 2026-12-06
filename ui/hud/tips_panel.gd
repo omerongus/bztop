@@ -12,11 +12,14 @@ const TIMEOUT := 22.0
 ## Seconds a tip stays at least, so it can be read.
 const MIN_TIME := 5.0
 
-## The tips, in order: text plus the name of the check that completes it.
+## The tips, in order: text, the name of the check that completes it, and
+## optionally `true` when the tip waits for it (no timeout).
 const TIPS := [
 	["You are BLUE. Protect YOUR FOUNDRY (west) and destroy the ENEMY FOUNDRY (east) to win.", &""],
+	["Your Foundry starts PACKED and builds nothing until deployed. Select it (Ctrl+click it, or its button in the army roster below), then H deploys it here, or E drives it to the cursor and deploys there.", &"_deployed", true],
 	["Scrap is money. Drive your tank over yellow scrap (it holds 15) and unload it next to your Foundry.", &"_delivered"],
-	["Build from anywhere: 1 Harvester (gathers scrap by itself) · 2 Light Tank · 3 Heavy · 4 Sentry.", &"_built"],
+	["Build from anywhere: 1 Harvester (gathers scrap by itself) · 2 Light Tank · 3 Heavy · 4 Sentry · 5 Artillery · 6 Constructor.", &"_built"],
+	["Artillery shells anything your team can see, over walls: keep a tank or tower in front as its eyes. Constructors build Gun Towers (Z) and Scrap Silos (C, unload points near the fields).", &""],
 	["Command: Q selects units near you (tap again for more), then E sends them to the cursor.", &"_selected"],
 	["Scrap fields run out (ON MAP, top bar). Then destroyed units are the scrap: wrecks drop their cost.", &""],
 ]
@@ -56,7 +59,8 @@ func _process(delta: float) -> void:
 	_shown += delta  # scaled by game speed; stops while paused
 	var check: StringName = TIPS[_index][1]
 	var done_by_player: bool = check != &"" and call(check)
-	if _shown >= TIMEOUT or (done_by_player and _shown >= MIN_TIME):
+	var waits: bool = TIPS[_index].size() > 2 and TIPS[_index][2]
+	if (_shown >= TIMEOUT and not waits) or (done_by_player and _shown >= MIN_TIME):
 		_show(_index + 1)
 	visible = _index < TIPS.size()
 
@@ -76,6 +80,11 @@ func _delivered() -> bool:
 	# Scrap rose while the tank's hold is empty again: something was unloaded.
 	return economy != null and tank != null and tank.cargo != null and tank.cargo.amount == 0 \
 			and economy.get_scrap(Hud.player_team(get_tree())) > _scrap_at_start
+
+
+func _deployed() -> bool:
+	var foundry := Foundry.of_team(get_tree(), Hud.player_team(get_tree()))
+	return foundry == null or foundry.mode != Foundry.Mode.PACKED
 
 
 func _built() -> bool:

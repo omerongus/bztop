@@ -9,9 +9,13 @@ extends Node2D
 @export var repair_per_second := 6.0
 ## Ammo restored per second to each unit inside.
 @export var rearm_per_second := 25.0
+## Off = no repairs (e.g. while the Foundry is packed).
+var enabled := true
 
 
 func _physics_process(delta: float) -> void:
+	if not enabled:
+		return
 	var team = get_parent().get("team")
 	if team == null:
 		return

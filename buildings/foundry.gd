@@ -1,25 +1,34 @@
 class_name Foundry
-extends StaticBody2D
-## A team's main base building: Harvesters unload scrap here, it builds units
-## from scrap (ProductionQueue) and repairs/rearms nearby allies (ServiceAura).
-## Losing it will lose the match (iteration 7).
+extends Unit
+## A team's mobile base. It is a slow vehicle (a Unit, so it is selected and
+## ordered like any other) that deploys into a base building:
+##   PACKED     drives; builds, repairs and takes scrap: nothing.
+##   DEPLOYING  stopped, unfolding for `deploy_time` (clears its footprint).
+##   DEPLOYED   a building: scrap is unloaded here (DropOff), it builds units
+##              from scrap (ProductionQueue) and repairs/rearms nearby allies
+##              (ServiceAura).
+##   PACKING    folding up for `pack_time`, then PACKED.
+## Maps start it PACKED (see `start_deployed`): picking where to deploy is the
+## opening decision. Orders (FoundryController): Move = pack, drive, deploy on
+## arrival; Hold = deploy here. Losing the last Foundry loses the match.
 
 ## Emitted when a unit rolls out of this Foundry (after its controller is attached).
 signal unit_built(unit: Unit)
+## Emitted when the Foundry changes Mode.
+signal mode_changed(mode: Mode)
 
 ## Group of every Foundry (see Foundry.nearest()).
 const GROUP := "foundry"
+enum Mode { PACKED, DEPLOYING, DEPLOYED, PACKING }
 
-## Owning team.
-@export var team: Team.Id = Team.Id.BLUE
-## Health when fully repaired.
-@export var max_health := 1500.0
-## Width and height of the building in px.
+## Width and height of the deployed building in px (its footprint).
 @export var size := Vector2(120, 120)
-## Harvesters closer than this (px, from the centre) can unload.
-@export var deposit_radius := 110.0
-## How far (px) the Foundry reveals the fog of war for its team.
-@export var vision_radius := 650.0
+## Seconds to unfold into a building.
+@export var deploy_time := 5.0
+## Seconds to fold back into a vehicle.
+@export var pack_time := 3.0
+## Start the match deployed (test scenes). Maps leave it off.
+@export var start_deployed := false
 
 ## What this Foundry can build, in menu/hotkey order.
 @export var buildables: Array[BuildableData] = []
@@ -32,10 +41,25 @@ const GROUP := "foundry"
 ## Units spread randomly within this radius (px) around the rally point.
 @export var rally_spread := 90.0
 
-## Hit points; the Foundry is destroyed at 0.
-@onready var health: HealthComponent = $Health
-## Build queue for this Foundry.
+## Build queue for this Foundry (runs only while deployed).
 @onready var production: ProductionQueue = $Production
+## Repair/rearm ring (active only while deployed).
+@onready var aura: ServiceAura = $ServiceAura
+## Scrap unloading point (active only while deployed).
+@onready var drop_off: DropOff = $DropOff
+@onready var _body: CollisionShape2D = $CollisionShape2D
+
+## Current Mode.
+var mode := Mode.PACKED
+## Progress 0..1 of DEPLOYING or PACKING.
+var mode_progress := 0.0
+## Why the last deploy request was refused ("" = it wasn't).
+var deploy_error := ""
+## True while a finished deploy waits for units to leave the footprint.
+var clearing_site := false
+
+var _packed_shape: Shape2D
+var _deployed_shape: RectangleShape2D
 
 
 ## The closest Foundry of `team` to `pos`, or null if the team has none.
@@ -49,44 +73,146 @@ static func nearest(tree: SceneTree, team: Team.Id, pos: Vector2) -> Foundry:
 	return best
 
 
+## The Foundry of `team`, or null.
+static func of_team(tree: SceneTree, team: Team.Id) -> Foundry:
+	for node in tree.get_nodes_in_group(GROUP):
+		if (node as Foundry).team == team and not node.is_queued_for_deletion():
+			return node
+	return null
+
+
 func _ready() -> void:
 	add_to_group(GROUP)
-	add_to_group(UnitAIController.BUILDING_GROUP)  # AI units may target it
-	collision_layer = Layers.WORLD
-	collision_mask = 0
-	var shape := CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = size
-	shape.shape = rect
-	add_child(shape)
-	health.setup(max_health)
-	health.died.connect(_on_died)
+	add_to_group(UnitAIController.BUILDING_GROUP)  # AI units target it after the units around it
+	_packed_shape = _body.shape
+	_deployed_shape = RectangleShape2D.new()
+	_deployed_shape.size = size
+	super()
 	production.team = team
 	production.item_finished.connect(_on_item_built)
-	WorldView.attach(self, WorldView.KIND_FOUNDRY)
+	_set_mode(Mode.DEPLOYED if start_deployed else Mode.PACKED)
 
 
-func _physics_process(_delta: float) -> void:
-	_unload_nearby()
+func view_kind() -> StringName:
+	return WorldView.KIND_FOUNDRY
 
 
-## Any allied unit carrying scrap next to the Foundry unloads it.
-func _unload_nearby() -> void:
+func can_drive() -> bool:
+	return mode == Mode.PACKED
+
+
+func is_deployed() -> bool:
+	return mode == Mode.DEPLOYED
+
+
+## 0 = packed vehicle, 1 = deployed building (in between while (un)folding).
+func deploy_ratio() -> float:
+	match mode:
+		Mode.DEPLOYED:
+			return 1.0
+		Mode.DEPLOYING:
+			return mode_progress
+		Mode.PACKING:
+			return 1.0 - mode_progress
+	return 0.0
+
+
+## Starts deploying where the Foundry stands. Returns false (see
+## `deploy_error`) when the ground there doesn't allow it.
+func request_deploy() -> bool:
+	if mode == Mode.DEPLOYING or mode == Mode.DEPLOYED:
+		return true
+	deploy_error = deploy_problem(global_position)
+	if deploy_error != "":
+		return false
+	velocity = Vector2.ZERO
+	_set_mode(Mode.DEPLOYING)
+	return true
+
+
+## Starts folding up (or cancels a deploy in progress).
+func request_pack() -> void:
+	if mode == Mode.DEPLOYED:
+		_set_mode(Mode.PACKING)
+	elif mode == Mode.DEPLOYING:
+		_set_mode(Mode.PACKED)
+
+
+## Why the Foundry can't deploy at `point` ("" = it can): its footprint must
+## be on open ground, clear of walls, rocks, water and other buildings.
+func deploy_problem(point: Vector2) -> String:
+	return Placement.problem(self, point, _deployed_shape, [get_rid()])
+
+
+## Ground outline the navigation mesh avoids while deployed (NavRegion).
+func nav_outline() -> PackedVector2Array:
+	var r := Rect2(global_position - size * 0.5, size)
+	return PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+
+
+func _physics_process(delta: float) -> void:
+	super(delta)
+	match mode:
+		Mode.DEPLOYING:
+			mode_progress = minf(mode_progress + delta / deploy_time, 1.0)
+			_clear_site()
+			if mode_progress >= 1.0:
+				clearing_site = _units_on_site().size() > 0
+				if not clearing_site:
+					_set_mode(Mode.DEPLOYED)
+		Mode.PACKING:
+			mode_progress += delta / pack_time
+			if mode_progress >= 1.0:
+				_set_mode(Mode.PACKED)
+
+
+func _set_mode(new_mode: Mode) -> void:
+	var was_deployed := mode == Mode.DEPLOYED
+	mode = new_mode
+	mode_progress = 0.0
+	clearing_site = false
+	var deployed := mode == Mode.DEPLOYED
+	production.paused = not deployed
+	aura.enabled = deployed
+	drop_off.enabled = deployed
+	_body.set_deferred(&"shape", _deployed_shape if deployed else _packed_shape)
+	if deployed:
+		collision_layer = Layers.UNITS | Layers.WORLD  # blocks shots and sight like a building
+		add_to_group(NavRegion.OBSTACLE_GROUP)
+	else:
+		collision_layer = Layers.UNITS
+		remove_from_group(NavRegion.OBSTACLE_GROUP)
+	if deployed != was_deployed and is_inside_tree():
+		NavRegion.request_rebake(get_tree())
+	mode_changed.emit(mode)
+
+
+## Units (other than this Foundry) overlapping the deployed footprint.
+func _units_on_site() -> Array[Unit]:
+	var result: Array[Unit] = []
+	var rect := Rect2(global_position - size * 0.5, size)
 	for node in get_tree().get_nodes_in_group(Unit.ALL_GROUP):
 		var unit := node as Unit
-		if unit == null or unit.team != team or unit.cargo == null or unit.cargo.amount <= 0 \
-				or unit.global_position.distance_to(global_position) > deposit_radius:
+		if unit and unit != self and rect.grow(unit.stats.radius).has_point(unit.global_position):
+			result.append(unit)
+	return result
+
+
+## Asks allied AI units standing on the footprint to drive off it.
+func _clear_site() -> void:
+	for unit in _units_on_site():
+		var ai := unit.controller as UnitAIController
+		if unit.team != team or ai == null or not ai.accepts_orders() or ai.state_id() == &"move":
 			continue
-		var amount := accept_cargo(unit.cargo)
-		if amount > 0 and unit.is_in_group(Unit.PLAYER_GROUP):
-			EventBus.alert_raised.emit("+%d scrap delivered" % amount, Vector2.INF, false)
+		var away := (unit.global_position - global_position)
+		if away.length() < 1.0:
+			away = Vector2.RIGHT
+		ai.give_order(MoveOrder.new(global_position + away.normalized() * (size.length() * 0.5 + unit.stats.radius + 30.0)))
 
 
 ## Where units go to be repaired and rearmed: inside the ServiceAura, on the exit side.
 func service_point() -> Vector2:
-	var aura := get_node_or_null("ServiceAura") as ServiceAura
-	var radius := aura.radius if aura else 150.0
-	return global_position + exit_offset.normalized() * radius * 0.6
+	return global_position + exit_offset.normalized() * aura.radius * 0.6
 
 
 ## Moves the rally point (where new units gather) to `point` (global).
@@ -96,6 +222,7 @@ func set_rally_point(point: Vector2) -> void:
 
 ## Queues buildables[index]. Returns false when the index is invalid, the
 ## queue is full or the team can't afford it (see production.last_error).
+## Orders can be queued while packed; they are built once deployed.
 func build(index: int) -> bool:
 	if index < 0 or index >= buildables.size():
 		return false
@@ -119,35 +246,19 @@ func _on_item_built(item: BuildableData) -> void:
 	unit_built.emit(unit)
 
 
-## Credits the cargo of a unit standing next to the Foundry. Returns the amount unloaded.
-func accept_cargo(cargo: CargoComponent) -> int:
-	var economy := Economy.of(get_tree())
-	if economy == null:
-		return 0
-	var amount := cargo.unload()
-	economy.deposit(team, amount)
-	return amount
-
-
 func _on_died() -> void:
-	WorldView.effect(get_tree(), WorldView.EFFECT_EXPLOSION, global_position,
-		{radius = size.x, color = Team.color_of(team).lightened(0.4), duration = 1.0})
-	EventBus.camera_shake_requested.emit(20.0, global_position)
+	if mode == Mode.DEPLOYED:
+		remove_from_group(NavRegion.OBSTACLE_GROUP)
+		NavRegion.request_rebake(get_tree())
 	EventBus.building_destroyed.emit(self)
-	queue_free()
+	super()
 
 
-## Whether `point` is on the building (used to click it as an attack target).
+## Whether `point` is on the Foundry (used to click it as an attack target).
 func contains_point(point: Vector2) -> bool:
+	if mode == Mode.PACKED:
+		return point.distance_to(global_position) <= stats.radius
 	return Rect2(global_position - size * 0.5, size).has_point(point)
-
-
-## The Foundry of `team`, or null.
-static func of_team(tree: SceneTree, team: Team.Id) -> Foundry:
-	for node in tree.get_nodes_in_group(GROUP):
-		if (node as Foundry).team == team and not node.is_queued_for_deletion():
-			return node
-	return null
 
 
 ## Whether this Foundry belongs to the human player.

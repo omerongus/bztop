@@ -70,9 +70,11 @@ size = Vector2(300, 80)
 [node name="Bases" type="Node2D" parent="Nav"]
 
 [node name="BlueFoundry" parent="Nav/Bases" instance=ExtResource("12_foundry")]
+start_deployed = true
 position = Vector2(-1300, 0)
 
 [node name="RedFoundry" parent="Nav/Bases" instance=ExtResource("12_foundry")]
+start_deployed = true
 position = Vector2(1300, 0)
 team = 2
 exit_offset = Vector2(-110, 0)
