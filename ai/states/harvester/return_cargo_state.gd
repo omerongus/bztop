@@ -16,4 +16,4 @@ func physics_update(_delta: float) -> void:
 			drop.accept(harvester.cargo())
 			machine.transition_to(&"seek")
 		return  # e.g. the Foundry is still packed: wait next to it
-	ai.move_dir = (ai.navigate_to(drop.global_position) + ai.separation() * 0.5).limit_length(1.0)
+	ai.move_dir = (ai.navigate_to(drop.global_position, true) + ai.separation() * 0.5).limit_length(1.0)

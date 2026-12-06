@@ -24,6 +24,11 @@ const REPATH_INTERVAL := 0.25
 ## was computed (e.g. a moving target), recompute immediately instead of
 ## waiting for REPATH_INTERVAL.
 const REPATH_DISTANCE := 32.0
+## Seconds between re-plans of a fastest route (it also re-plans when the
+## goal moves): units get pushed off it, and obstacles appear.
+const ROUTE_REPLAN_INTERVAL := 1.5
+## Distance (px) at which a fastest-route waypoint counts as passed.
+const ROUTE_WAYPOINT_REACHED := 36.0
 ## Group of buildings that AI units may target (see Foundry).
 const BUILDING_GROUP := "buildings"
 ## Units returning to base spread randomly within this radius (px) of the
@@ -55,6 +60,11 @@ var has_retreated := false
 var order: Order
 ## Destination of the current MoveOrder.
 var move_goal := Vector2.ZERO
+## How the current MoveOrder is carried out (see MoveMode).
+var move_mode := MoveMode.Id.RUSH
+## True until the current MoveOrder's goal is reached (a SWEEP move resumes
+## after each fight on the way).
+var move_active := false
 ## Unit being escorted (FollowOrder); `home` tracks it every frame.
 var leader: Node2D
 ## This unit's slot relative to `leader`.
@@ -72,6 +82,12 @@ var _time_since_seen := 0.0
 var _repath_timer := 0.0
 ## Goal the current navigation path was computed for.
 var _nav_goal := Vector2.INF
+## Fastest route being followed by navigate_to(goal, true), its goal, the
+## index of the next waypoint and the countdown to the next re-plan.
+var _route := PackedVector2Array()
+var _route_goal := Vector2.INF
+var _route_index := 0
+var _route_timer := 0.0
 ## Current aim offset as a fraction (-1..1) of the current spread, re-rolled
 ## each perception update. Scaled by AimMath.aim_spread_deg() when aiming.
 var _aim_error := 0.0
@@ -152,8 +168,8 @@ func order_label() -> String:
 		return "follow"
 	if hold_override:
 		return "hold"
-	if machine and machine.current_id == &"move":
-		return "move"
+	if move_active:
+		return MoveMode.label(move_mode).to_lower()
 	return ""
 
 
@@ -185,11 +201,40 @@ func holds_position() -> bool:
 	return profile.holds_position or hold_override
 
 
-func order_move(destination: Vector2) -> void:
+func order_move(destination: Vector2, mode := MoveMode.Id.RUSH) -> void:
 	_clear_order_state()
 	forget_target()
-	move_goal = destination
+	move_goal = reachable_point(destination)
+	move_mode = mode if can_sweep() else MoveMode.Id.RUSH
+	move_active = true
 	machine.transition_to(&"move")
+
+
+## The closest point to `point` on the navigation mesh (a goal inside a wall
+## or a lake could never be reached), or `point` itself without a mesh.
+func reachable_point(point: Vector2) -> Vector2:
+	var agent := unit.nav_agent
+	if agent == null:
+		return point
+	var map := agent.get_navigation_map()
+	if not map.is_valid() or NavigationServer2D.map_get_iteration_id(map) == 0:
+		return point
+	return NavigationServer2D.map_get_closest_point(map, point)
+
+
+## Whether this unit can fight its way along a SWEEP move (armed, with the
+## combat states). Others always rush.
+func can_sweep() -> bool:
+	return unit.is_armed() and machine.states.has(&"chase")
+
+
+## Called by the combat states when a fight is over: a SWEEP move that was
+## interrupted carries on toward its goal. Returns true when it does.
+func resume_move() -> bool:
+	if not move_active or has_target():
+		return false
+	machine.transition_to(&"move")
+	return true
 
 
 func order_attack(enemy: Node2D) -> void:
@@ -224,6 +269,7 @@ func order_return() -> void:
 
 
 func _clear_order_state() -> void:
+	move_active = false
 	leader = null
 	hold_override = false
 	target_locked = false
@@ -348,8 +394,14 @@ func _on_damaged(_amount: float, source: Node) -> void:
 
 # --- Movement ---------------------------------------------------------------
 
-## Direction toward `goal` following the navigation mesh (straight line as fallback).
-func navigate_to(goal: Vector2) -> Vector2:
+## Direction toward `goal`: along the shortest route (navigation mesh,
+## straight through slow terrain), or with `fastest` along the quickest route
+## around slow terrain (NavRegion.fast_route). Straight line as a fallback.
+func navigate_to(goal: Vector2, fastest := false) -> Vector2:
+	if fastest:
+		var dir := _follow_route(goal)
+		if dir != Vector2.ZERO:
+			return dir
 	var agent := unit.nav_agent
 	if agent == null:
 		return (goal - unit.global_position).normalized()
@@ -363,6 +415,31 @@ func navigate_to(goal: Vector2) -> Vector2:
 	if dir.length() < 4.0:
 		dir = goal - unit.global_position
 	return dir.normalized()
+
+
+## The fastest route currently followed (empty when none), from the next waypoint on.
+func current_route() -> PackedVector2Array:
+	if _route.is_empty() or _route_index >= _route.size():
+		return PackedVector2Array()
+	return _route.slice(_route_index)
+
+
+## Direction to the next waypoint of the fastest route to `goal`
+## (re-planned when the goal moves or every ROUTE_REPLAN_INTERVAL).
+## ZERO when there is no route (the caller falls back to the mesh).
+func _follow_route(goal: Vector2) -> Vector2:
+	_route_timer -= get_physics_process_delta_time()
+	if _route_timer <= 0.0 or _route_goal.distance_to(goal) > REPATH_DISTANCE:
+		_route = NavRegion.fast_route(unit.get_tree(), unit.global_position, goal)
+		_route_goal = goal
+		_route_index = 1
+		_route_timer = ROUTE_REPLAN_INTERVAL
+	var pos := unit.global_position
+	while _route_index < _route.size() - 1 and pos.distance_to(_route[_route_index]) < ROUTE_WAYPOINT_REACHED:
+		_route_index += 1
+	if _route_index >= _route.size() or pos.distance_to(_route[_route_index]) < ROUTE_WAYPOINT_REACHED:
+		return Vector2.ZERO  # route done (it may end short of an unreachable goal): use the mesh
+	return (_route[_route_index] - pos).normalized()
 
 
 ## Push away from nearby allies so squads don't clump into one blob.

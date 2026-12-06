@@ -1,7 +1,8 @@
 class_name CommandOverlayVisual
 extends Node2D
 ## Top-down feedback for CommandInput (owned by TopDownView): rings around
-## selected units, fading markers where orders were given, the structure
+## selected units and the route of their move orders (colour = MoveMode),
+## fading markers where orders were given, the structure
 ## being placed and the player's construction sites (with progress). The drag box
 ## is drawn by CommandInput itself, in screen space (view-independent).
 
@@ -24,6 +25,8 @@ func _draw() -> void:
 			var unit := node as Unit
 			var r := (unit.stats.radius if unit else 18.0) + 8.0
 			draw_arc(node.global_position, r, 0.0, TAU, 24, RING_COLOR, 2.0)
+			if unit:
+				_draw_route(unit)
 	_draw_construction_sites()
 	var input := CommandInput.of(get_tree())
 	if input == null:
@@ -44,6 +47,21 @@ func _draw() -> void:
 		var c: Color = marker.color
 		c.a = k
 		draw_arc(marker.pos, lerpf(26.0, 8.0, k), 0.0, TAU, 20, c, 2.0)
+
+
+## Where a selected unit is heading: its fastest route (RUSH) or a line to
+## the goal (SWEEP), dashed in the mode's colour.
+func _draw_route(unit: Unit) -> void:
+	var ai := unit.controller as UnitAIController
+	if ai == null or not ai.move_active:
+		return
+	var points := PackedVector2Array([unit.global_position])
+	var route := ai.current_route() if ai.move_mode == MoveMode.Id.RUSH else PackedVector2Array()
+	points.append_array(route if not route.is_empty() else PackedVector2Array([ai.move_goal]))
+	var color := Color(MoveMode.color(ai.move_mode), 0.55)
+	for i in points.size() - 1:
+		draw_dashed_line(points[i], points[i + 1], color, 1.5, 10.0)
+	draw_circle(points[points.size() - 1], 4.0, color)
 
 
 ## The player's Constructors' jobs: a dashed footprint and a progress arc.

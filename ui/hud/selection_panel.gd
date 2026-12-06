@@ -80,7 +80,10 @@ func _process(_delta: float) -> void:
 		_footer.text = "Q select near you · click a type above · Ctrl+drag box · then E to order"
 	else:
 		var more := "  (+%d)" % (count - MAX_ICONS) if count > MAX_ICONS else ""
-		_footer.text = "%d selected%s · E move/attack · F follow · H hold · G return · Esc clear" % [count, more]
+		var input := CommandInput.of(get_tree())
+		var mode := MoveMode.label(input.move_mode) if input else "?"
+		_footer.text = "%d selected%s · E move/attack · V mode: %s (Alt: other) · F follow · H hold · G return · Esc clear" \
+			% [count, more, mode]
 
 
 ## Rebuilds the per-type buttons when the army changes.

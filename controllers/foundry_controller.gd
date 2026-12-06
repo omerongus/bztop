@@ -35,9 +35,9 @@ func guard_state() -> StringName:
 	return &"standby"
 
 
-func order_move(destination: Vector2) -> void:
+func order_move(destination: Vector2, mode := MoveMode.Id.RUSH) -> void:
 	foundry().request_pack()
-	super(destination)
+	super(destination, mode)
 
 
 func order_hold() -> void:
