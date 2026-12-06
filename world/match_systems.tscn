@@ -12,6 +12,9 @@
 [ext_resource type="Script" path="res://ui/debug_hud.gd" id="10_dhud"]
 [ext_resource type="Script" path="res://ui/pause_menu.gd" id="11_pause"]
 [ext_resource type="Script" path="res://ui/game_over_screen.gd" id="12_over"]
+[ext_resource type="Script" path="res://systems/alert_monitor.gd" id="13_alerts"]
+[ext_resource type="Script" path="res://ui/alert_feed.gd" id="14_feed"]
+[ext_resource type="Script" path="res://ui/minimap.gd" id="15_minimap"]
 
 [node name="MatchSystems" type="Node2D"]
 script = ExtResource("1_root")
@@ -24,6 +27,9 @@ script = ExtResource("3_select")
 
 [node name="MatchController" type="Node" parent="."]
 script = ExtResource("4_match")
+
+[node name="AlertMonitor" type="Node" parent="."]
+script = ExtResource("13_alerts")
 
 [node name="Units" type="Node2D" parent="." groups=["unit_layer"]]
 
@@ -72,6 +78,12 @@ offset_left = 12.0
 offset_top = 12.0
 offset_right = 400.0
 offset_bottom = 160.0
+
+[node name="AlertFeed" type="CanvasLayer" parent="."]
+script = ExtResource("14_feed")
+
+[node name="Minimap" type="CanvasLayer" parent="."]
+script = ExtResource("15_minimap")
 
 [node name="PauseMenu" type="CanvasLayer" parent="."]
 script = ExtResource("11_pause")

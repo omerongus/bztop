@@ -1,5 +1,6 @@
 extends CanvasLayer
-## Minimal player HUD: hull, ammo and team scrap of the unit the player controls.
+## Minimal player HUD: hull, ammo, carried scrap and team scrap of the unit
+## the player controls.
 
 ## Text output.
 @onready var label: Label = $Label
@@ -27,8 +28,12 @@ func _process(_delta: float) -> void:
 		label.text = _command_line() + "\nDESTROYED — respawning…     " + scrap
 		return
 	var ammo_text := "AMMO %3d / %d" % [floori(unit.ammo.current), int(unit.ammo.max_ammo)] if unit.ammo else ""
-	label.text = "HULL %3d / %d     %s     %s" % [
-		ceili(unit.health.current), int(unit.health.max_health), ammo_text, scrap]
+	var cargo_text := ""
+	if unit.cargo:
+		cargo_text = "CARGO %d / %d%s" % [unit.cargo.amount, unit.cargo.capacity,
+			"  (full: unload at Foundry)" if unit.cargo.is_full() else ""]
+	label.text = "HULL %3d / %d     %s     %s     %s" % [
+		ceili(unit.health.current), int(unit.health.max_health), ammo_text, cargo_text, scrap]
 	label.text = _command_line() + "\n" + label.text
 
 
@@ -42,6 +47,8 @@ func _command_line() -> String:
 		var size := selection.get_group(number).size()
 		if size > 0:
 			parts.append("F%d:%d" % [number, size])
+	if Engine.time_scale != 1.0:
+		parts.append("[SPEED x%d]" % int(Engine.time_scale))
 	if Input.is_action_pressed("command_mode"):
 		parts.append("[COMMAND MODE]")
 	return "   ".join(parts)

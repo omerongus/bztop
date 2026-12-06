@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-max_speed = 230.0
+max_speed = 185.0
 boost_multiplier = 1.3
 acceleration = 650.0
 glide_drag = 2.0

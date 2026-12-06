@@ -13,7 +13,12 @@ extends StaticBody2D
 @export var color := Color(0.35, 0.33, 0.3)
 
 
+## Group of every Block (the minimap draws them).
+const GROUP := "blocks"
+
+
 func _ready() -> void:
+	add_to_group(GROUP)
 	collision_layer = Layers.WORLD
 	collision_mask = 0
 	_rebuild()

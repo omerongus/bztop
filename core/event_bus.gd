@@ -13,5 +13,8 @@ signal building_destroyed(building: Node)
 signal player_unit_changed(unit: Node)
 ## Emitted once when a team has lost its last Foundry and the match is over.
 signal match_ended(winner: Team.Id, loser: Team.Id)
+## A message for the player (see AlertMonitor). `position` is where it
+## happened (Vector2.INF = nowhere in particular); `urgent` alerts are red.
+signal alert_raised(text: String, position: Vector2, urgent: bool)
 ## Ask the camera to shake. Strength in px, attenuated by distance to `origin`.
 signal camera_shake_requested(strength: float, origin: Vector2)

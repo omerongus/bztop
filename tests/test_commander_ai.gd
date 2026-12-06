@@ -42,3 +42,27 @@ func test_wave_sizes_grow_and_cap() -> void:
 	assert_eq(CommanderAI.wave_size(p, 0), 3)
 	assert_eq(CommanderAI.wave_size(p, 2), 5)
 	assert_eq(CommanderAI.wave_size(p, 50), 8)
+
+
+func test_fraction_near() -> void:
+	var points: Array[Vector2] = [Vector2(0, 0), Vector2(10, 0), Vector2(500, 0), Vector2(20, 0)]
+	assert_eq(CommanderAI.fraction_near(points, Vector2.ZERO, 50.0), 0.75)
+	var none: Array[Vector2] = []
+	assert_eq(CommanderAI.fraction_near(none, Vector2.ZERO, 50.0), 0.0)
+
+
+func test_raid_point_skips_scrap_next_to_the_base() -> void:
+	var scrap: Array[Vector2] = [Vector2(100, 0), Vector2(600, 0), Vector2(900, 0)]
+	assert_eq(CommanderAI.pick_raid_point(scrap, Vector2.ZERO, 450.0), Vector2(600, 0))
+	assert_eq(CommanderAI.pick_raid_point(scrap, Vector2.ZERO, 5000.0), null, "nothing far enough")
+
+
+func test_squad_strength() -> void:
+	var members: Array[Unit] = []
+	var squad := Squad.new(Squad.Kind.RAID, members, Vector2.ZERO)
+	assert_eq(squad.strength(), 0.0, "empty squad")
+	squad.size_at_start = 4
+	assert_eq(squad.strength(), 0.0)
+	squad.set_phase(Squad.Phase.ENGAGE)
+	assert_eq(squad.phase_time, 0.0)
+	assert_eq(squad.describe(), "RAID 0/4 ENGAGE")

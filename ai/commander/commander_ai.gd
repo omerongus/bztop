@@ -3,10 +3,21 @@ extends Node
 ## Strategic AI for one team. Plays by the same rules as the player: it pays
 ## for units through its Foundry's ProductionQueue and commands them with the
 ## same Orders (Command pattern). Every `think_interval` it:
-##   1. defends: sends home units at enemies near its Foundry,
-##   2. produces: harvesters while there is scrap, sentries, then tanks,
-##   3. attacks: once enough idle combat units exist, sends them as a wave
-##      toward the enemy Foundry (waves grow over the match).
+##   1. repairs: sends badly damaged combat units back to the Foundry,
+##   2. defends: sends available units at enemies near its Foundry or harvesters,
+##   3. produces: harvesters while there is scrap, sentries, then tanks,
+##   4. attacks: forms Squads (see Squad): growing attack waves on the enemy
+##      Foundry and small raids on the enemy's harvesting area,
+##   5. runs its squads (gather → engage → return) and regroups idle units.
+
+## Group of every CommanderAI (the debug HUD lists them).
+const GROUP := "commander_ai"
+## Spacing (px) of the formation a squad gathers in.
+const FORMATION_SPACING := 80.0
+## A squad has "arrived" when this fraction of it is within ARRIVE_RADIUS.
+const ARRIVE_FRACTION := 0.7
+## Distance (px) to the objective that counts as arrived.
+const ARRIVE_RADIUS := 260.0
 
 ## Team this commander plays.
 @export var team: Team.Id = Team.Id.RED
@@ -15,22 +26,28 @@ extends Node
 
 ## This team's Foundry (null once destroyed: the commander then stops).
 var foundry: Foundry
-## Number of waves sent so far.
+## Number of attack waves sent so far.
 var wave_number := 0
 ## Combat units (Light/Heavy) built so far; drives the Heavy Tank rhythm.
 var combat_built := 0
 ## Seconds since the match started.
 var elapsed := 0.0
+## Squads currently on a task.
+var squads: Array[Squad] = []
 
 ## Countdown to the next decision.
 var _think_timer := 0.0
-## Units currently assigned to an attack wave (instance id -> true).
-var _wave_members := {}
+## Countdown to the next raid.
+var _raid_timer := 0.0
+## Units on their way to / being repaired (instance id -> true).
+var _repairing := {}
 ## Sentries posted so far (used to pick the next guard slot).
 var _sentries_posted := 0
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
+	_raid_timer = profile.raid_start
 	_bind_foundry.call_deferred()
 
 
@@ -42,6 +59,7 @@ func _bind_foundry() -> void:
 
 func _physics_process(delta: float) -> void:
 	elapsed += delta
+	_raid_timer -= delta
 	_think_timer -= delta
 	if _think_timer > 0.0:
 		return
@@ -49,9 +67,21 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(foundry) or foundry.is_queued_for_deletion():
 		return
 	var units := _own_units()
+	_run_squads()
+	_repair(units)
 	_defend(units)
 	_produce(units)
-	_attack(units)
+	_launch_wave(units)
+	_launch_raid(units)
+	_regroup(units)
+
+
+## One-line status for the debug HUD.
+func describe() -> String:
+	var parts := ["%s cmd  waves %d  repairing %d" % [Team.Id.keys()[team], wave_number, _repairing.size()]]
+	for squad in squads:
+		parts.append(squad.describe())
+	return "   ".join(parts)
 
 
 # --- Decisions (static so they can be unit-tested) -------------------------
@@ -72,17 +102,133 @@ static func wave_size(p: CommanderProfile, number: int) -> int:
 	return mini(p.first_wave_size + number * p.wave_growth, p.max_wave_size)
 
 
+## Fraction (0..1) of `positions` within `radius` of `point`.
+static func fraction_near(positions: Array[Vector2], point: Vector2, radius: float) -> float:
+	if positions.is_empty():
+		return 0.0
+	var near := positions.filter(func(p: Vector2): return p.distance_to(point) <= radius).size()
+	return near / float(positions.size())
+
+
+## Where to raid: the scrap closest to the enemy base but at least
+## `min_distance` from it (enemy harvesters work there; the base itself is
+## guarded). Returns null when there is no such scrap.
+static func pick_raid_point(scrap: Array[Vector2], enemy_base: Vector2, min_distance: float) -> Variant:
+	var best: Variant = null
+	for point in scrap:
+		var distance := point.distance_to(enemy_base)
+		if distance >= min_distance and (best == null or distance < (best as Vector2).distance_to(enemy_base)):
+			best = point
+	return best
+
+
 # --- Steps -----------------------------------------------------------------
 
+func _run_squads() -> void:
+	for squad in squads.duplicate():
+		squad.prune()
+		squad.phase_time += profile.think_interval
+		if squad.members.is_empty():
+			squads.erase(squad)
+			continue
+		match squad.phase:
+			Squad.Phase.GATHER:
+				var timeout := profile.gather_timeout
+				if fraction_near(squad.positions(), squad.objective, ARRIVE_RADIUS) >= ARRIVE_FRACTION \
+						or squad.phase_time > timeout:
+					squad.set_phase(Squad.Phase.ENGAGE)
+			Squad.Phase.ENGAGE:
+				_engage(squad)
+			Squad.Phase.RETURN:
+				if fraction_near(squad.positions(), _rally_point(), ARRIVE_RADIUS * 1.5) >= ARRIVE_FRACTION \
+						or squad.phase_time > profile.gather_timeout:
+					squads.erase(squad)  # home: members are available again
+
+
+func _engage(squad: Squad) -> void:
+	var retreat_below := profile.wave_retreat_strength if squad.kind == Squad.Kind.WAVE else profile.raid_retreat_strength
+	var raid_over := squad.kind == Squad.Kind.RAID and squad.phase_time > profile.raid_duration
+	var base := _enemy_foundry()
+	if squad.strength() < retreat_below or raid_over or (squad.kind == Squad.Kind.WAVE and base == null):
+		_send_home(squad)
+		return
+	for unit in squad.members:
+		var ai := unit.controller as UnitAIController
+		var enemies := _enemies_near(unit.global_position, profile.engage_radius)
+		if not enemies.is_empty():
+			# Fight the closest enemy unit first (unless already on one).
+			if not (ai.target_locked and enemies.has(ai.target)):
+				ai.give_order(AttackOrder.new(_closest(enemies, unit.global_position)))
+		elif squad.kind == Squad.Kind.WAVE:
+			if not (ai.target_locked and ai.target == base):
+				ai.give_order(AttackOrder.new(base))  # nothing in the way: hit the Foundry
+		else:
+			_hunt(unit, squad)
+
+
+## Raid member with no enemy unit close: go after the nearest enemy harvester
+## around the raid area. Raids never assault buildings (that's the waves' job).
+func _hunt(unit: Unit, squad: Squad) -> void:
+	var ai := unit.controller as UnitAIController
+	var prey: Unit = null
+	for enemy in _enemies_near(squad.objective, profile.raid_hunt_radius):
+		if enemy.controller is HarvesterController \
+				and (prey == null or enemy.global_position.distance_to(unit.global_position) < prey.global_position.distance_to(unit.global_position)):
+			prey = enemy
+	if prey:
+		if not (ai.target_locked and ai.target == prey):
+			ai.give_order(AttackOrder.new(prey))
+	elif ai.target is Foundry or unit.global_position.distance_to(squad.objective) > ARRIVE_RADIUS * 2.0:
+		ai.give_order(MoveOrder.new(squad.objective))  # don't drift into the enemy base
+
+
+func _send_home(squad: Squad) -> void:
+	squad.set_phase(Squad.Phase.RETURN)
+	var slots := Formation.grid(_rally_point(), squad.members.size(), FORMATION_SPACING)
+	for i in squad.members.size():
+		squad.members[i].controller.give_order(MoveOrder.new(slots[i]))
+
+
+func _repair(units: Array[Unit]) -> void:
+	for id in _repairing.keys():
+		if not is_instance_valid(instance_from_id(id)):
+			_repairing.erase(id)
+	for unit in units:
+		if not _is_combat(unit):
+			continue
+		var id := unit.get_instance_id()
+		var ratio := unit.health.ratio()
+		if _repairing.has(id):
+			if ratio >= profile.repaired_ratio:
+				_repairing.erase(id)
+			continue
+		if ratio < profile.repair_ratio:
+			for squad in squads:
+				squad.remove(unit)
+			_repairing[id] = true
+			var spread := Vector2.from_angle(randf() * TAU) * randf() * 50.0
+			unit.controller.give_order(MoveOrder.new(foundry.service_point() + spread))
+
+
 func _defend(units: Array[Unit]) -> void:
+	var responders := _available(units)
+	if responders.is_empty():
+		return
 	var threats := _enemies_near(foundry.global_position, profile.defense_radius)
 	if threats.is_empty():
-		return
-	for unit in _home_guard(units):
+		# Nothing at the base: protect harvesters with the closest few units.
+		for unit in units:
+			if _is_harvester(unit):
+				threats.append_array(_enemies_near(unit.global_position, profile.harvester_defense_radius))
+		if threats.is_empty():
+			return
+		var at := threats[0].global_position
+		responders.sort_custom(func(a: Unit, b: Unit): return a.global_position.distance_to(at) < b.global_position.distance_to(at))
+		responders = responders.slice(0, profile.harvester_responders)
+	for unit in responders:
 		var ai := unit.controller as UnitAIController
-		if ai.target_locked:
-			continue
-		ai.give_order(AttackOrder.new(_closest(threats, unit.global_position)))
+		if not ai.target_locked:
+			ai.give_order(AttackOrder.new(_closest(threats, unit.global_position)))
 
 
 func _produce(units: Array[Unit]) -> void:
@@ -102,22 +248,56 @@ func _produce(units: Array[Unit]) -> void:
 		foundry.build_item(item)  # fails while we can't afford it: we simply save up
 
 
-func _attack(units: Array[Unit]) -> void:
-	if elapsed < profile.first_wave_delay:
+func _launch_wave(units: Array[Unit]) -> void:
+	if elapsed < profile.first_wave_delay or _has_squad(Squad.Kind.WAVE):
 		return
 	var target := _enemy_foundry()
 	if target == null:
 		return
-	var reserve := _home_guard(units)
-	if reserve.size() < wave_size(profile, wave_number):
+	var reserve := _available(units)
+	var size := wave_size(profile, wave_number)
+	if reserve.size() - profile.home_guard < size:
 		return
 	var approach := (foundry.global_position - target.global_position).normalized()
 	var staging := target.global_position + approach * profile.assault_standoff
-	var slots := Formation.grid(staging, reserve.size(), 80.0)
-	for i in reserve.size():
-		reserve[i].controller.give_order(MoveOrder.new(slots[i]))
-		_wave_members[reserve[i].get_instance_id()] = true
+	_form(Squad.Kind.WAVE, _closest_n(reserve, staging, size), staging)
 	wave_number += 1
+
+
+func _launch_raid(units: Array[Unit]) -> void:
+	if _raid_timer > 0.0 or _has_squad(Squad.Kind.RAID):
+		return
+	var target := _enemy_foundry()
+	var reserve := _available(units)
+	if target == null or reserve.size() - profile.home_guard < profile.raid_size:
+		return
+	var scrap: Array[Vector2] = []
+	for node in get_tree().get_nodes_in_group(ScrapPickup.GROUP):
+		scrap.append((node as Node2D).global_position)
+	var point = pick_raid_point(scrap, target.global_position, profile.raid_min_base_distance)
+	if point == null:
+		return
+	_form(Squad.Kind.RAID, _closest_n(reserve, point, profile.raid_size), point)
+	_raid_timer = profile.raid_interval
+
+
+func _form(kind: Squad.Kind, members: Array[Unit], objective: Vector2) -> void:
+	var squad := Squad.new(kind, members, objective)
+	squads.append(squad)
+	var slots := Formation.grid(objective, members.size(), FORMATION_SPACING)
+	for i in members.size():
+		members[i].controller.give_order(MoveOrder.new(slots[i]))
+
+
+## Available units that ended up far from the base (e.g. after a defense)
+## walk back to the rally point.
+func _regroup(units: Array[Unit]) -> void:
+	var rally := _rally_point()
+	for unit in _available(units):
+		var ai := unit.controller as UnitAIController
+		if ai.state_id() == &"idle" and not ai.target_locked and ai.home.distance_to(rally) > profile.regroup_distance:
+			var spread := Vector2.from_angle(randf() * TAU) * randf() * foundry.rally_spread
+			ai.give_order(MoveOrder.new(rally + spread))
 
 
 func _on_unit_built(unit: Unit) -> void:
@@ -139,13 +319,31 @@ func _own_units() -> Array[Unit]:
 	return result
 
 
-## Combat units not out on a wave (the Foundry's defenders and next wave).
-func _home_guard(units: Array[Unit]) -> Array[Unit]:
+## Combat units free for a new task: not in a squad, not being repaired.
+func _available(units: Array[Unit]) -> Array[Unit]:
+	var busy := {}
+	for squad in squads:
+		for unit in squad.members:
+			busy[unit] = true
 	var result: Array[Unit] = []
 	for unit in units:
-		if _is_combat(unit) and not _wave_members.has(unit.get_instance_id()):
+		if _is_combat(unit) and not busy.has(unit) and not _repairing.has(unit.get_instance_id()):
 			result.append(unit)
 	return result
+
+
+func _has_squad(kind: Squad.Kind) -> bool:
+	return squads.any(func(s: Squad): return s.kind == kind)
+
+
+func _closest_n(units: Array[Unit], point: Vector2, count: int) -> Array[Unit]:
+	var sorted := units.duplicate()
+	sorted.sort_custom(func(a: Unit, b: Unit): return a.global_position.distance_to(point) < b.global_position.distance_to(point))
+	return sorted.slice(0, count)
+
+
+func _rally_point() -> Vector2:
+	return foundry.global_position + foundry.rally_offset
 
 
 func _is_harvester(unit: Unit) -> bool:

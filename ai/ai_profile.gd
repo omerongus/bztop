@@ -28,7 +28,7 @@ extends Resource
 ## Back off hard if the target gets closer than this.
 @export var min_distance := 190.0
 ## Also fire the secondary weapon when the target is within this distance.
-@export var secondary_range := 420.0
+@export var secondary_range := 340.0
 ## Random aim offset (± degrees) against a standing target, re-rolled every
 ## perception update. 0 = perfect aim.
 @export var aim_error_deg := 6.0
@@ -36,7 +36,7 @@ extends Resource
 ## its speed), so dodging and strafing pay off.
 @export var moving_target_error_deg := 6.0
 ## Target speed (px/s) at which moving_target_error_deg fully applies.
-@export var moving_target_reference_speed := 320.0
+@export var moving_target_reference_speed := 260.0
 ## Fire only when the turret points within this many degrees of the aim point.
 @export var fire_angle_tolerance_deg := 8.0
 ## Aim where a moving target will be when the shot arrives (see AimMath).

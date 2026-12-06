@@ -24,7 +24,7 @@ extends Resource
 
 @export_group("Attack")
 ## No attack waves before this many seconds into the match (time to build up).
-@export var first_wave_delay := 90.0
+@export var first_wave_delay := 75.0
 ## Combat units needed for the first wave.
 @export var first_wave_size := 3
 ## Each later wave needs this many more units than the previous one.
@@ -33,12 +33,50 @@ extends Resource
 @export var max_wave_size := 8
 ## Waves gather this far in front of the enemy Foundry, then fight their way in.
 @export var assault_standoff := 320.0
+## Seconds a squad may spend gathering (or returning) before it acts anyway.
+@export var gather_timeout := 35.0
+## A wave retreats home when fewer than this fraction of its units are left.
+@export var wave_retreat_strength := 0.34
+## Squad members attack enemy units within this distance (px) before
+## anything else; waves hit the Foundry when no enemy unit is that close.
+@export var engage_radius := 550.0
+## Combat units always kept at home (not sent on waves or raids).
+@export var home_guard := 1
+
+@export_group("Raids")
+## First raid after this many seconds.
+@export var raid_start := 55.0
+## Seconds between raids.
+@export var raid_interval := 50.0
+## Units per raid.
+@export var raid_size := 2
+## Seconds a raid stays in the target area before heading home.
+@export var raid_duration := 25.0
+## A raid heads home when fewer than this fraction of its units are left.
+@export var raid_retreat_strength := 0.5
+## Raids target scrap at least this far (px) from the enemy Foundry (its
+## defences), the closest such scrap being where enemy harvesters work.
+@export var raid_min_base_distance := 450.0
+## Raiders hunt enemy harvesters within this distance (px) of the raid area.
+@export var raid_hunt_radius := 800.0
 
 @export_group("Defense")
 ## Enemy units closer than this to the Foundry trigger a defense.
 @export var defense_radius := 700.0
 ## Sentries are posted this far from the Foundry, toward the map centre.
 @export var sentry_distance := 300.0
+## Enemies closer than this to one of our harvesters trigger a response.
+@export var harvester_defense_radius := 450.0
+## Units sent to protect a harvester.
+@export var harvester_responders := 2
+
+@export_group("Upkeep")
+## Combat units below this health ratio go back to the Foundry for repairs.
+@export var repair_ratio := 0.4
+## Repaired units are available again above this health ratio.
+@export var repaired_ratio := 0.9
+## Idle units farther than this (px) from the rally point walk back to it.
+@export var regroup_distance := 500.0
 
 @export_group("Timing")
 ## Seconds between commander decisions.

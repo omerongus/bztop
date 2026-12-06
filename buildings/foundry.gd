@@ -30,6 +30,9 @@ const GROUP := "foundry"
 ## Units spread randomly within this radius (px) around the rally point.
 @export var rally_spread := 90.0
 
+## Size of the health and production bars drawn under/above the building.
+const BAR_HEIGHT := 6.0
+
 ## Hit points; the Foundry is destroyed at 0.
 @onready var health: HealthComponent = $Health
 ## Build queue for this Foundry.
@@ -61,6 +64,42 @@ func _ready() -> void:
 	health.died.connect(_on_died)
 	production.team = team
 	production.item_finished.connect(_on_item_built)
+	health.damaged.connect(func(_a, _s): queue_redraw())
+	health.healed.connect(func(_a): queue_redraw())
+
+
+func _physics_process(_delta: float) -> void:
+	_unload_nearby()
+
+
+## Any allied unit carrying scrap next to the Foundry unloads it.
+func _unload_nearby() -> void:
+	for node in get_tree().get_nodes_in_group(Unit.ALL_GROUP):
+		var unit := node as Unit
+		if unit == null or unit.team != team or unit.cargo == null or unit.cargo.amount <= 0 \
+				or unit.global_position.distance_to(global_position) > deposit_radius:
+			continue
+		var amount := accept_cargo(unit.cargo)
+		if amount > 0 and unit.is_in_group(Unit.PLAYER_GROUP):
+			EventBus.alert_raised.emit("+%d scrap delivered" % amount, Vector2.INF, false)
+
+
+func _process(_delta: float) -> void:
+	if production.current() != null:
+		queue_redraw()  # production bar
+
+
+## Where units go to be repaired and rearmed: inside the ServiceAura, on the exit side.
+func service_point() -> Vector2:
+	var aura := get_node_or_null("ServiceAura") as ServiceAura
+	var radius := aura.radius if aura else 150.0
+	return global_position + exit_offset.normalized() * radius * 0.6
+
+
+## Moves the rally point (where new units gather) to `point` (global).
+func set_rally_point(point: Vector2) -> void:
+	rally_offset = point - global_position
+	queue_redraw()
 
 
 ## Queues buildables[index]. Returns false when the index is invalid, the
@@ -117,3 +156,27 @@ func _draw() -> void:
 	draw_rect(r, color, false, 3.0)
 	draw_rect(r.grow(-size.x * 0.3), color.darkened(0.2))
 	draw_arc(Vector2.ZERO, deposit_radius, 0.0, TAU, 48, Color(color, 0.2), 1.0)
+	# Health bar (always shown) under the building.
+	var bar := Rect2(-size.x * 0.5, size.y * 0.5 + 8.0, size.x, BAR_HEIGHT)
+	draw_rect(bar, Color(0, 0, 0, 0.6))
+	var ratio := health.ratio() if health else 1.0
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), Color(1, 0.3, 0.2).lerp(Color(0.3, 1, 0.4), ratio))
+	# Production progress above the building.
+	var item := production.current() if production else null
+	if item:
+		var top := Rect2(-size.x * 0.5, -size.y * 0.5 - 8.0 - BAR_HEIGHT, size.x, BAR_HEIGHT)
+		draw_rect(top, Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(top.position, Vector2(top.size.x * production.current_ratio(), top.size.y)), color.lightened(0.3))
+		draw_string(ThemeDB.fallback_font, top.position + Vector2(0, -4), item.display_name,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
+	# Rally point of the player's own Foundry.
+	if _is_players():
+		draw_dashed_line(exit_offset, rally_offset, Color(color, 0.5), 1.5, 8.0)
+		draw_line(rally_offset, rally_offset + Vector2(0, -26), color.lightened(0.4), 2.0)
+		draw_colored_polygon(PackedVector2Array([rally_offset + Vector2(0, -26),
+			rally_offset + Vector2(14, -21), rally_offset + Vector2(0, -16)]), color.lightened(0.4))
+
+
+func _is_players() -> bool:
+	var match_controller := MatchController.of(get_tree()) if is_inside_tree() else null
+	return match_controller == null or match_controller.player_team == team
