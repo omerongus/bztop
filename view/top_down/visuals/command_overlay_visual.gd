@@ -1,8 +1,11 @@
 class_name CommandOverlayVisual
 extends Node2D
 ## Top-down feedback for CommandInput (owned by TopDownView): rings around
-## selected units and the route of their move orders (colour = MoveMode),
-## fading markers where orders were given, the structure
+## selected units and their standing order (move route, colour = MoveMode;
+## a tether to the unit they follow or attack; a hold bracket), fading
+## markers where orders were given, order acknowledgements (a line from each
+## unit to what it was told to go to / follow / attack, the order's name,
+## a pulse on a followed or attacked unit; see Order.feedback), the structure
 ## being placed and the player's construction sites (with progress). The drag box
 ## is drawn by CommandInput itself, in screen space (view-independent).
 
@@ -26,7 +29,7 @@ func _draw() -> void:
 			var r := (unit.stats.radius if unit else 18.0) + 8.0
 			draw_arc(node.global_position, r, 0.0, TAU, 24, RING_COLOR, 2.0)
 			if unit:
-				_draw_route(unit)
+				_draw_standing_order(unit)
 	_draw_construction_sites()
 	var input := CommandInput.of(get_tree())
 	if input == null:
@@ -47,6 +50,91 @@ func _draw() -> void:
 		var c: Color = marker.color
 		c.a = k
 		draw_arc(marker.pos, lerpf(26.0, 8.0, k), 0.0, TAU, 20, c, 2.0)
+	_draw_acks(input)
+
+
+## A fresh order: a line from each unit to its target that fades out, a
+## bracket on units told to hold, a pulse on a followed / attacked unit and
+## the order's name once per target.
+func _draw_acks(input: CommandInput) -> void:
+	var font := ThemeDB.fallback_font
+	var labelled := {}
+	for ack in input.acks:
+		var unit: Node2D = ack.unit
+		var k: float = ack.t / CommandInput.ACK_TIME
+		var color: Color = ack.color
+		var target = ack.target
+		var target_pos: Variant = null
+		if target is Node2D and is_instance_valid(target):
+			target_pos = (target as Node2D).global_position
+		elif target is Vector2:
+			target_pos = target
+		var label_at: Vector2 = unit.global_position + Vector2(0, -_radius(unit) - 18.0)
+		if target_pos != null:
+			_draw_arrow(unit.global_position, target_pos, Color(color, 0.85 * k), _radius(unit))
+			var target_radius := 0.0
+			if target is Node2D:
+				target_radius = _radius(target)
+				draw_arc(target_pos, target_radius + 10.0 + (1.0 - k) * 30.0, 0.0, TAU, 32, Color(color, k), 2.5)
+			label_at = target_pos + Vector2(0, -target_radius - 22.0)
+		elif ack.pointed:
+			continue  # its target is gone
+		else:
+			_draw_bracket(unit.global_position, _radius(unit) + 6.0 + (1.0 - k) * 8.0, Color(color, k))
+		var key := "%s@%s" % [ack.label, (label_at / 160.0).round()]  # one name per group
+		if not labelled.has(key):
+			labelled[key] = true
+			_centered(font, label_at, ack.label, 13, Color(color, minf(1.0, k * 1.5)))
+
+
+## Line from `from` (leaving a unit of radius `skip`) to `to`, with a head at `to`.
+func _draw_arrow(from: Vector2, to: Vector2, color: Color, skip: float) -> void:
+	var dir := to - from
+	var length := dir.length()
+	if length < skip + 8.0:
+		return
+	dir /= length
+	draw_line(from + dir * skip, to, color, 2.0)
+	var side := dir.orthogonal() * 6.0
+	draw_colored_polygon(PackedVector2Array([to, to - dir * 12.0 + side, to - dir * 12.0 - side]), color)
+
+
+## Four corner marks around `center` (the "hold here" sign).
+func _draw_bracket(center: Vector2, half: float, color: Color) -> void:
+	var arm := half * 0.45
+	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var c: Vector2 = center + corner * half
+		draw_line(c, c - Vector2(corner.x, 0) * arm, color, 2.0)
+		draw_line(c, c - Vector2(0, corner.y) * arm, color, 2.0)
+
+
+## Body radius of a unit (or a deployed building), for spacing the marks.
+func _radius(node: Node2D) -> float:
+	if node is MobileBuilding and (node as MobileBuilding).is_deployed():
+		return (node as MobileBuilding).size.x * 0.5
+	var unit := node as Unit
+	return unit.stats.radius if unit and unit.stats else 18.0
+
+
+func _centered(font: Font, pos: Vector2, text: String, font_size: int, color: Color) -> void:
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	draw_string(font, pos - Vector2(width * 0.5, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+
+
+## What a selected unit is doing on orders: its move route, a tether to the
+## unit it follows or the target it was told to attack, or a hold bracket.
+func _draw_standing_order(unit: Unit) -> void:
+	var ai := unit.controller as UnitAIController
+	if ai == null:
+		return
+	if ai.move_active:
+		_draw_route(unit)
+	elif ai.leader and is_instance_valid(ai.leader):
+		draw_dashed_line(unit.global_position, ai.leader.global_position, Color(Order.FOLLOW_COLOR, 0.4), 1.5, 8.0)
+	elif ai.target_locked and ai.has_target():
+		draw_dashed_line(unit.global_position, ai.target_position(), Color(Order.ATTACK_COLOR, 0.5), 1.5, 8.0)
+	elif ai.hold_override:
+		_draw_bracket(unit.global_position, unit.stats.radius + 6.0, Color(Order.HOLD_COLOR, 0.6))
 
 
 ## Where a selected unit is heading: its fastest route (RUSH) or a line to

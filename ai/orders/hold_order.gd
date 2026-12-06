@@ -9,3 +9,7 @@ func apply(ai: UnitAIController) -> void:
 
 func describe() -> String:
 	return "hold"
+
+
+func feedback(_ai: UnitAIController) -> Dictionary:
+	return {label = "HOLD", color = Order.HOLD_COLOR, target = null}

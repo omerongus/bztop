@@ -21,3 +21,7 @@ func apply(ai: UnitAIController) -> void:
 
 func describe() -> String:
 	return "build"
+
+
+func feedback(_ai: UnitAIController) -> Dictionary:
+	return {label = "BUILD " + item.display_name.to_upper(), color = Order.BUILD_COLOR, target = site}

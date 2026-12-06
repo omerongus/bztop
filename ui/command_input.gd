@@ -38,6 +38,8 @@ const ESCORT_SPACING := 80.0
 const PICK_MARGIN := 12.0
 ## Seconds an order marker stays visible.
 const MARKER_TIME := 0.7
+## Seconds an order acknowledgement stays visible.
+const ACK_TIME := 1.2
 ## Seconds between two clicks that make a double-click.
 const DOUBLE_CLICK_TIME := 0.35
 
@@ -64,6 +66,12 @@ var _last_click_time := -10.0
 ## Fading markers for issued orders: {pos: Vector2 (ground), color: Color,
 ## t: float seconds left}. Drawn by the view.
 var markers: Array[Dictionary] = []
+## Order acknowledgements, one per unit that took an order (drawn by the
+## view as a fading line from the unit to what it was told to go to,
+## follow or attack, plus the order's name): {unit: Node2D, label: String,
+## color: Color, target: Node2D, Vector2 or null, t: float seconds left}.
+## See Order.feedback().
+var acks: Array[Dictionary] = []
 ## Structure being placed with the cursor for the selected Constructor(s)
 ## (null = not placing). The view draws it at `placement_point`.
 var placing: BuildableData
@@ -154,7 +162,10 @@ func _confirm_placement(keep_placing: bool) -> void:
 			return b_busy
 		return a.global_position.distance_squared_to(placement_point) < b.global_position.distance_squared_to(placement_point))
 	var ai := builders[0].controller as ConstructorController
-	ai.give_order(BuildOrder.new(placing, placement_point))
+	var build := BuildOrder.new(placing, placement_point)
+	ai.give_order(build)
+	if ai.job == placing:
+		_acknowledge(builders[0], ai, build)
 	if ai.job == placing and ai.site == placement_point:
 		_mark(placement_point, Color(0.95, 0.8, 0.3))
 	else:
@@ -184,6 +195,9 @@ func _process(delta: float) -> void:
 	for m in markers:
 		m.t -= delta
 	markers.assign(markers.filter(func(m): return m.t > 0.0))
+	for a in acks:
+		a.t -= delta
+	acks.assign(acks.filter(func(a): return a.t > 0.0 and is_instance_valid(a.unit)))
 	if not Input.is_action_pressed("command_mode"):
 		_pressing = false
 	if placing:
@@ -346,6 +360,17 @@ func _give(node: Node2D, order: Order) -> void:
 	var ai := (node as Unit).controller as UnitAIController if node is Unit else null
 	if ai and ai.accepts_orders():
 		ai.give_order(order)
+		_acknowledge(node, ai, order)
+
+
+## Records the feedback of `order`, just given to `node` (replaces the unit's previous one).
+func _acknowledge(node: Node2D, ai: UnitAIController, order: Order) -> void:
+	acks.assign(acks.filter(func(a): return a.unit != node))
+	var info := order.feedback(ai)
+	info.unit = node
+	info.t = ACK_TIME
+	info.pointed = info.target != null  # stays true if the target dies meanwhile
+	acks.append(info)
 
 
 # --- Helpers ----------------------------------------------------------------
