@@ -2,10 +2,11 @@
 class_name CargoComponent
 extends Node
 ## Lets a unit collect scrap pickups by driving over them.
-## - direct_deposit = true (combat tanks): scrap goes straight to the team's
-##   Economy, no capacity limit.
-## - direct_deposit = false (Harvesters): scrap is carried, up to `capacity`,
-##   and must be unloaded at a Foundry.
+## - direct_deposit = false (default): scrap is carried, up to `capacity`, and
+##   must be unloaded at a Foundry (any allied unit next to its Foundry
+##   unloads automatically). Harvesters carry 30, tanks a small 15.
+## - direct_deposit = true: scrap goes straight to the team's Economy, no
+##   capacity limit (not used by the current units; handy for testing).
 
 ## Emitted when the carried amount changes.
 signal changed(amount: int, capacity: int)

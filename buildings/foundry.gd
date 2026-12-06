@@ -68,6 +68,22 @@ func _ready() -> void:
 	health.healed.connect(func(_a): queue_redraw())
 
 
+func _physics_process(_delta: float) -> void:
+	_unload_nearby()
+
+
+## Any allied unit carrying scrap next to the Foundry unloads it.
+func _unload_nearby() -> void:
+	for node in get_tree().get_nodes_in_group(Unit.ALL_GROUP):
+		var unit := node as Unit
+		if unit == null or unit.team != team or unit.cargo == null or unit.cargo.amount <= 0 \
+				or unit.global_position.distance_to(global_position) > deposit_radius:
+			continue
+		var amount := accept_cargo(unit.cargo)
+		if amount > 0 and unit.is_in_group(Unit.PLAYER_GROUP):
+			EventBus.alert_raised.emit("+%d scrap delivered" % amount, Vector2.INF, false)
+
+
 func _process(_delta: float) -> void:
 	if production.current() != null:
 		queue_redraw()  # production bar

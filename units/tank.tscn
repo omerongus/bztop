@@ -37,7 +37,7 @@ script = ExtResource("7_ammo")
 
 [node name="Cargo" type="Node" parent="."]
 script = ExtResource("12_cargo")
-direct_deposit = true
+capacity = 15
 
 [node name="Hull" type="Node2D" parent="."]
 script = ExtResource("4_hull")

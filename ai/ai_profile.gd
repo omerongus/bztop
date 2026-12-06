@@ -36,7 +36,7 @@ extends Resource
 ## its speed), so dodging and strafing pay off.
 @export var moving_target_error_deg := 6.0
 ## Target speed (px/s) at which moving_target_error_deg fully applies.
-@export var moving_target_reference_speed := 320.0
+@export var moving_target_reference_speed := 260.0
 ## Fire only when the turret points within this many degrees of the aim point.
 @export var fire_angle_tolerance_deg := 8.0
 ## Aim where a moving target will be when the shot arrives (see AimMath).
