@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://components/cockpit.gd" id="99_cockpit"]
+
 [ext_resource type="Script" path="res://units/unit.gd" id="1_unit"]
 [ext_resource type="Resource" path="res://data/units/light_tank.tres" id="2_stats"]
 [ext_resource type="Script" path="res://components/hover_motor.gd" id="3_motor"]
@@ -54,3 +56,6 @@ data = ExtResource("10_mg")
 path_desired_distance = 24.0
 target_desired_distance = 24.0
 radius = 20.0
+
+[node name="Cockpit" type="Node" parent="."]
+script = ExtResource("99_cockpit")

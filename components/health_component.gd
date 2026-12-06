@@ -16,6 +16,8 @@ signal died
 var current := 100.0
 ## True once health reached 0; dead components ignore damage and healing.
 var is_dead := false
+## True while damage is ignored (see protect()).
+var invulnerable := false
 
 
 func setup(new_max: float) -> void:
@@ -24,9 +26,16 @@ func setup(new_max: float) -> void:
 	is_dead = false
 
 
+## Ignores all damage for `seconds` (game time), e.g. a pilot just ejected.
+func protect(seconds: float) -> void:
+	invulnerable = true
+	await get_tree().create_timer(seconds, false).timeout
+	invulnerable = false
+
+
 ## Returns the damage actually applied.
 func take_damage(amount: float, source: Node = null) -> float:
-	if is_dead or amount <= 0.0:
+	if is_dead or invulnerable or amount <= 0.0:
 		return 0.0
 	var applied := minf(amount, current)
 	current -= applied

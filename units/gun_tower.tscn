@@ -22,3 +22,6 @@ data = ExtResource("3_cannon")
 
 [node name="SecondaryWeapon" parent="Turret"]
 position = Vector2(30, 0)
+
+[node name="Cockpit" parent="."]
+enabled = false

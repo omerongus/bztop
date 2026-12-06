@@ -2,7 +2,15 @@ class_name PlayerController
 extends Controller
 ## Twin-stick input: WASD moves in screen space, the turret aims at the mouse.
 ## While command mode is held (Ctrl) the mouse buttons give orders, and over
-## the HUD they press buttons, so the weapons don't fire then.
+## the HUD they press buttons, so the weapons don't fire then. Space gets
+## out of the vehicle or into an empty one (Crew.hop): this controller then
+## drives the new body.
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("hop_out") and not event.is_echo() and get_parent() is Unit:
+		get_viewport().set_input_as_handled()
+		Crew.hop(get_parent() as Unit)
 
 
 func update_intent(unit: Node2D, _delta: float) -> void:

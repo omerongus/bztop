@@ -41,6 +41,8 @@ const ALL_GROUP := "units"
 @onready var secondary: WeaponComponent = get_node_or_null("Turret/SecondaryWeapon")
 ## Path-finding agent used by AI movement (optional).
 @onready var nav_agent: NavigationAgent2D = get_node_or_null("NavAgent")
+## Lets the player get out and back in (optional: vehicles only; see Crew).
+@onready var cockpit: Cockpit = _enabled_cockpit()
 
 ## Who drives this unit (player, AI, or null for an empty vehicle).
 var controller: Controller
@@ -66,6 +68,11 @@ func _ready() -> void:
 			break
 	WorldView.attach(self, view_kind())
 	EventBus.unit_spawned.emit(self)
+
+
+func _enabled_cockpit() -> Cockpit:
+	var node := get_node_or_null("Cockpit") as Cockpit
+	return node if node and node.enabled else null
 
 
 ## How the view presents this unit (WorldView.KIND_*). Override for special
@@ -166,6 +173,8 @@ func _on_died() -> void:
 	WorldView.effect(get_tree(), WorldView.EFFECT_EXPLOSION, global_position,
 		{radius = stats.radius * 3.0, color = Team.color_of(team).lightened(0.4), duration = 0.6})
 	EventBus.camera_shake_requested.emit(14.0, global_position)
+	if cockpit:
+		cockpit.eject(true)  # the player bails out of a destroyed vehicle
 	destroyed.emit(self)
 	EventBus.unit_destroyed.emit(self)
 	queue_free()

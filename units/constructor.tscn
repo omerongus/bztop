@@ -31,3 +31,6 @@ data = null
 [node name="Builder" type="Node" parent="."]
 script = ExtResource("4_builder")
 structures = Array[ExtResource("7_bd")]([ExtResource("5_tower"), ExtResource("6_silo"), ExtResource("8_tech")])
+
+[node name="Cockpit" parent="."]
+enabled = false

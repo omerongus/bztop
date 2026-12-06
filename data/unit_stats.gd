@@ -32,6 +32,9 @@ extends Resource
 ## Heavy plating: weapons deal WeaponData.armor_multiplier times their damage
 ## (rockets more, see WeaponData.damage_against).
 @export var armored := false
+## A person, not a vehicle: a pilot who got out (Crew). The view frames it
+## closer (and, later, in first person).
+@export var on_foot := false
 
 @export_group("Ammo")
 ## Capacity of the shared ammo pool.
@@ -52,9 +55,9 @@ extends Resource
 @export var scrap_value := 20
 
 ## Hull silhouette, independent of how it is drawn (every view mode reads it).
-enum HullShape { WEDGE, BOX, PAD }
+enum HullShape { WEDGE, BOX, PAD, PERSON }
 ## What sits on top of the hull.
-enum TopPart { TURRET, HOPPER, NONE, ARTILLERY, CRANE, ROCKETS, TWIN, DISH }
+enum TopPart { TURRET, HOPPER, NONE, ARTILLERY, CRANE, ROCKETS, TWIN, DISH, RIFLE }
 
 @export_group("Look")
 @export var hull_shape := HullShape.WEDGE

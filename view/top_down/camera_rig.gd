@@ -11,6 +11,12 @@ extends Camera2D
 @export_range(0.0, 0.9) var look_ahead := 0.35
 ## Maximum look-ahead shift in px.
 @export var max_look_ahead := 260.0
+## Zoom while the player is in a vehicle, and on foot (closer: a pilot is
+## small and slow; a first-person view will replace this framing later).
+@export var vehicle_zoom := 1.0
+@export var on_foot_zoom := 1.6
+## How quickly the zoom changes when the player gets in or out.
+@export var zoom_speed := 3.0
 @export_group("Shake")
 ## Strongest allowed shake, in px.
 @export var max_shake := 20.0
@@ -50,6 +56,9 @@ func _process(delta: float) -> void:
 	offset = Vector2.from_angle(randf() * TAU) * _shake if _shake > 0.0 else Vector2.ZERO
 	if not is_instance_valid(target):
 		return  # hold position while the player is dead
+	var on_foot := target is Unit and (target as Unit).stats.on_foot
+	var want := Vector2.ONE * (on_foot_zoom if on_foot else vehicle_zoom)
+	zoom = zoom.lerp(want, 1.0 - exp(-zoom_speed * delta))
 	# Cursor offset from screen centre, converted to world units. Using screen
 	# space avoids a feedback loop with the camera's own position.
 	var screen_offset := get_viewport().get_mouse_position() - get_viewport_rect().size * 0.5
