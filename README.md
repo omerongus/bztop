@@ -15,7 +15,7 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/test_arena.tscn`)
 | Build at your Foundry (Harvester / Light Tank / Heavy Tank / Sentry) | 1 / 2 / 3 / 4 |
 | Cancel last build order (full refund) | X |
 | **Commanding (any time)** | |
-| Select your units near you (tap again: wider, then all) | Q |
+| Select your combat units near you (tap again: wider, then all) | Q |
 | Order at cursor: move there / attack the enemy under it | E |
 | Follow me / Hold position / Return to base | F / H / G |
 | Clear selection | Esc |
@@ -38,7 +38,7 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/test_arena.tscn`)
 - `economy/`: `Economy` (per-team scrap bank, a node in the match scene, found via `Economy.of(tree)`), `ScrapPickup` (pieces on the ground, claimed by harvesters) and `ScrapField` (scrap areas). **Scrap is finite by design**: fields are stocked at match start and do not regrow (`regrow_interval` = 0 by default; a map may opt in). New scrap only enters the game from wrecks.
 - `buildings/`: `Foundry` (team base): Harvesters unload here; it builds units through its `ProductionQueue` (paid when queued, built in order, refunded on cancel) and repairs/rearms nearby allies with a `ServiceAura`. Built units are AI-driven and gather at the Foundry's rally point.
 - `data/buildables/*.tres`: what can be built (`BuildableData`: name, scene, cost, build time, AI profile). The Foundry's `buildables` list sets the menu order and hotkeys.
-- Commanding: `SelectionManager` (selection + control groups, no input code, unit-tested) and `ui/command_input.gd` (keys/mouse → selection and `Order`s). Orders (`ai/orders/`: Move, Attack, Follow, Hold, Return) are Command objects applied to a unit's `UnitAIController`, so the Commander AI can reuse them. `Formation` spreads group destinations. Units leash to their guard point/leader (`AIProfile.leash_radius`). Harvesters ignore orders for now.
+- Commanding: `SelectionManager` (selection + control groups, no input code, unit-tested) and `ui/command_input.gd` (keys/mouse → selection and `Order`s). Orders (`ai/orders/`: Move, Attack, Follow, Hold, Return) are Command objects applied to a unit's `UnitAIController`, so the Commander AI can reuse them. `Formation` spreads group destinations. Units leash to their guard point/leader (`AIProfile.leash_radius`). Each controller adapts orders through hooks (`after_move_state`, `guard_state`, `order_return`, `order_attack`): Harvesters move then harvest from there, park on Hold, escort on Follow, unload on Return and ignore Attack. Q selects armed units only; select Harvesters by click/box or control groups.
 - Units: Light Tank (`units/tank.tscn`), Heavy Tank and Sentry are inherited scenes of the tank with their own stats/weapons. Sentries use `data/ai/sentry_ai.tres` (`holds_position`: never chase, just turn and shoot).
 - Harvesters: `units/harvester.tscn` + `HarvesterController` (a `UnitAIController` with its own states `seek → return_cargo`). `CargoComponent` decides how scrap is collected: tanks bank it directly when driving over it, Harvesters carry up to their capacity. Destroyed units drop their `scrap_value` plus any cargo as scrap.
 - `effects/`: placeholder `Explosion`.

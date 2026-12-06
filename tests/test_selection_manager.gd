@@ -94,3 +94,11 @@ func test_destroyed_units_are_pruned() -> void:
 	b.free()
 	assert_eq(selection.get_selected(), [a])
 	assert_eq(selection.get_group(3), [a])
+
+
+func test_select_near_with_include_filter() -> void:
+	var a := _unit(Vector2(10, 0))
+	var b := _unit(Vector2(20, 0))
+	selection.select_near(Vector2.ZERO, 100.0, false, func(n): return n == a)
+	assert_eq(selection.get_selected(), [a], "filter excludes b")
+	assert_true(b != null)

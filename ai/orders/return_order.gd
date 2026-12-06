@@ -1,18 +1,12 @@
 class_name ReturnOrder
 extends Order
-## Go back to the team's Foundry rally point (where units are repaired and
-## rearmed) and guard it.
-
-## Units spread randomly within this radius (px) around the rally point.
-const SPREAD := 90.0
+## Go back to base: combat units regroup at the Foundry rally point (where
+## they are repaired and rearmed); Harvesters go unload and resume work.
+## Each controller decides how (UnitAIController.order_return()).
 
 
 func apply(ai: UnitAIController) -> void:
-	var foundry := Foundry.nearest(ai.unit.get_tree(), ai.unit.team, ai.unit.global_position)
-	if foundry == null:
-		return
-	var spread := Vector2.from_angle(randf() * TAU) * randf() * SPREAD
-	ai.order_move(foundry.global_position + foundry.rally_offset + spread)
+	ai.order_return()
 
 
 func describe() -> String:

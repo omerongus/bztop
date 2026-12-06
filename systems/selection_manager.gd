@@ -54,8 +54,10 @@ func get_group(number: int) -> Array[Node2D]:
 
 ## Selects every commandable unit within `radius` px of `center`
 ## (INF = the whole map). `additive` keeps the current selection.
-func select_near(center: Vector2, radius: float, additive := false) -> void:
-	_select(_candidates().filter(func(n): return n.global_position.distance_to(center) <= radius), additive)
+## `include` (optional) narrows it further, e.g. to combat units only.
+func select_near(center: Vector2, radius: float, additive := false, include := Callable()) -> void:
+	_select(_candidates().filter(func(n): return n.global_position.distance_to(center) <= radius \
+		and (not include.is_valid() or include.call(n))), additive)
 
 
 ## Selects every commandable unit inside the world rectangle `rect`.

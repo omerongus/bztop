@@ -3,7 +3,9 @@ extends Node2D
 ## Lives in the world (it draws selection rings, the drag box and order
 ## markers in world space).
 ##
-## Hotkeys (any time):  Q select near you (tap again: wider, then everything)
+## Hotkeys (any time):  Q select combat units near you (tap again: wider,
+##                      then everything). Harvesters are selected by
+##                      click/box or control groups.
 ##                      E move to cursor / attack the enemy under it
 ##                      F follow me   H hold   G return to base   Esc clear
 ##                      F1..F8 recall group   Ctrl+F1..F8 assign group
@@ -90,7 +92,7 @@ func _select_near(selection: SelectionManager) -> void:
 	else:
 		_radius_step = 0
 	_last_select_time = now
-	selection.select_near(_player_position(), SELECT_RADII[_radius_step])
+	selection.select_near(_player_position(), SELECT_RADII[_radius_step], false, _is_combat_unit)
 
 
 func _handle_command_mouse(event: InputEventMouseButton, selection: SelectionManager) -> void:
@@ -150,6 +152,12 @@ func _give(node: Node2D, order: Order) -> void:
 
 
 # --- Helpers ----------------------------------------------------------------
+
+## Armed units (Q selects only these, so harvesters aren't pulled off work).
+func _is_combat_unit(node: Node2D) -> bool:
+	var unit := node as Unit
+	return unit != null and (unit.primary != null or unit.secondary != null)
+
 
 ## The unit under `point`: one of ours (`own_team`) or an enemy.
 func _unit_at(point: Vector2, own_team: bool) -> Unit:

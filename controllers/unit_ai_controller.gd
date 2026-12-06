@@ -24,6 +24,8 @@ const REPATH_INTERVAL := 0.25
 ## was computed (e.g. a moving target), recompute immediately instead of
 ## waiting for REPATH_INTERVAL.
 const REPATH_DISTANCE := 32.0
+## Units returning to base spread randomly within this radius (px) of the rally point.
+const RALLY_SPREAD := 90.0
 ## Distance (px) from the scan point used to steer the turret while sweeping.
 const SCAN_AIM_DISTANCE := 200.0
 
@@ -162,6 +164,18 @@ func give_order(new_order: Order) -> void:
 	new_order.apply(self)
 
 
+## State entered when a MoveOrder arrives. Specialised AIs override it
+## (e.g. Harvesters go back to work).
+func after_move_state() -> StringName:
+	return &"idle"
+
+
+## State that carries out Follow and Hold orders (it must move the unit to
+## `home` when it's away from it).
+func guard_state() -> StringName:
+	return &"idle"
+
+
 ## True when the unit must not chase: a defensive profile or a HoldOrder.
 func holds_position() -> bool:
 	return profile.holds_position or hold_override
@@ -186,14 +200,23 @@ func order_follow(new_leader: Node2D, offset: Vector2) -> void:
 	leader = new_leader
 	follow_offset = offset
 	home = leader.global_position + offset
-	machine.transition_to(&"idle")
+	machine.transition_to(guard_state())
 
 
 func order_hold() -> void:
 	_clear_order_state()
 	hold_override = true
 	home = unit.global_position
-	machine.transition_to(&"idle")
+	machine.transition_to(guard_state())
+
+
+## Go back to the Foundry rally point (repair and rearm) and guard it.
+func order_return() -> void:
+	var foundry := Foundry.nearest(unit.get_tree(), unit.team, unit.global_position)
+	if foundry == null:
+		return
+	var spread := Vector2.from_angle(randf() * TAU) * randf() * RALLY_SPREAD
+	order_move(foundry.global_position + foundry.rally_offset + spread)
 
 
 func _clear_order_state() -> void:
