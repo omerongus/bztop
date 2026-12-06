@@ -41,13 +41,27 @@ func _draw() -> void:
 			draw_circle(Vector2.ZERO, 8.0, color.lightened(0.1))
 		UnitStats.TopPart.HOPPER:
 			_draw_hopper()
+		UnitStats.TopPart.ARTILLERY:  # long gun on a wide mount
+			draw_rect(Rect2(Vector2(0, -2.5), Vector2(36, 5)), color.lightened(0.35))
+			draw_rect(Rect2(Vector2(-9, -9), Vector2(18, 18)), color.lightened(0.1))
+		UnitStats.TopPart.CRANE:  # boom with a hook
+			draw_line(Vector2(-6, 0), Vector2(r + 10.0, 0), Color(0.95, 0.8, 0.3), 3.0)
+			draw_circle(Vector2(r + 10.0, 0), 3.5, Color(0.95, 0.8, 0.3))
+			draw_circle(Vector2.ZERO, 7.0, color.lightened(0.1))
 	draw_set_transform(Vector2.ZERO)
+	var drop := unit.get_node_or_null("DropOff") as DropOff
+	if drop and drop.enabled and unit.team == Visibility.player_team(get_tree()):
+		draw_arc(Vector2.ZERO, drop.radius, 0.0, TAU, 32, Color(color, 0.25), 1.0)  # unload ring (Scrap Silo)
 	_draw_health_bar(Vector2(0, -r - 16.0))
 
 
 func _draw_hull(r: float, color: Color) -> void:
 	var pts: PackedVector2Array
-	if unit.stats.hull_shape == UnitStats.HullShape.BOX:
+	if unit.stats.hull_shape == UnitStats.HullShape.PAD:  # octagonal base (structures)
+		pts = PackedVector2Array()
+		for i in 8:
+			pts.append(Vector2.from_angle(TAU * (i + 0.5) / 8.0) * r)
+	elif unit.stats.hull_shape == UnitStats.HullShape.BOX:
 		pts = PackedVector2Array([Vector2(r, -r * 0.7), Vector2(r, r * 0.7), Vector2(-r, r * 0.8), Vector2(-r, -r * 0.8)])
 	else:  # wedge pointing toward +X (forward)
 		pts = PackedVector2Array([Vector2(r * 1.2, 0), Vector2(-r * 0.6, -r), Vector2(-r, -r * 0.6),

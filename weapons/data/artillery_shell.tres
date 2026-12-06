@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://data/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Shell"
+damage = 45.0
+fire_interval = 3.5
+ammo_cost = 10.0
+spread_deg = 2.5
+projectile_speed = 420.0
+projectile_range = 1100.0
+projectile_color = Color(1, 0.6, 0.25, 1)
+projectile_width = 5.0
+impact_radius = 75.0
+lobbed = true
+min_range = 300.0
+splash_radius = 75.0
+arc_height = 0.3
+recoil = 60.0
+fire_shake = 6.0

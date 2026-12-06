@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://buildings/foundry.gd" id="1_foundry"]
 [ext_resource type="Script" path="res://components/health_component.gd" id="2_health"]
+[ext_resource type="Resource" path="res://data/units/foundry.tres" id="3_stats"]
 [ext_resource type="Script" path="res://buildings/production_queue.gd" id="4_queue"]
 [ext_resource type="Script" path="res://components/service_aura.gd" id="5_aura"]
 [ext_resource type="Resource" path="res://data/buildables/harvester.tres" id="6_b1"]
@@ -10,17 +11,52 @@
 [ext_resource type="Resource" path="res://data/buildables/sentry.tres" id="9_b4"]
 [ext_resource type="Resource" path="res://data/ai/default_ai.tres" id="10_ai"]
 [ext_resource type="Script" path="res://data/buildable_data.gd" id="11_bd"]
+[ext_resource type="Script" path="res://components/hover_motor.gd" id="12_motor"]
+[ext_resource type="Script" path="res://controllers/foundry_controller.gd" id="13_ctrl"]
+[ext_resource type="Script" path="res://components/drop_off.gd" id="16_drop"]
+[ext_resource type="Resource" path="res://data/buildables/artillery.tres" id="14_b5"]
+[ext_resource type="Resource" path="res://data/buildables/constructor.tres" id="15_b6"]
 
-[node name="Foundry" type="StaticBody2D"]
+[sub_resource type="CircleShape2D" id="CircleShape2D_packed"]
+radius = 42.0
+
+[node name="Foundry" type="CharacterBody2D"]
+collision_layer = 2
+collision_mask = 3
+motion_mode = 1
 script = ExtResource("1_foundry")
-buildables = Array[ExtResource("11_bd")]([ExtResource("6_b1"), ExtResource("7_b2"), ExtResource("8_b3"), ExtResource("9_b4")])
+stats = ExtResource("3_stats")
+ai_controller_script = ExtResource("13_ctrl")
+buildables = Array[ExtResource("11_bd")]([ExtResource("6_b1"), ExtResource("7_b2"), ExtResource("8_b3"), ExtResource("9_b4"), ExtResource("14_b5"), ExtResource("15_b6")])
 default_ai_profile = ExtResource("10_ai")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_packed")
+
+[node name="HoverMotor" type="Node" parent="."]
+script = ExtResource("12_motor")
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("2_health")
+
+[node name="Hull" type="Node2D" parent="."]
+
+[node name="Turret" type="Node2D" parent="."]
+
+[node name="NavAgent" type="NavigationAgent2D" parent="."]
+path_desired_distance = 30.0
+target_desired_distance = 30.0
+radius = 44.0
 
 [node name="Production" type="Node" parent="."]
 script = ExtResource("4_queue")
 
 [node name="ServiceAura" type="Node2D" parent="."]
 script = ExtResource("5_aura")
+
+[node name="DropOff" type="Node2D" parent="."]
+script = ExtResource("16_drop")
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("13_ctrl")
+profile = ExtResource("10_ai")

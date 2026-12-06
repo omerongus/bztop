@@ -10,6 +10,7 @@ func update_intent(unit: Node2D, _delta: float) -> void:
 	aim_point = WorldView.mouse_on_ground(unit)  # ground point under the cursor, in any view
 	boost = Input.is_action_pressed("boost")
 	# No firing in command mode or while clicking the HUD.
-	var commanding := Input.is_action_pressed("command_mode") or Hud.blocks_mouse(unit.get_viewport())
+	var commanding := Input.is_action_pressed("command_mode") or Hud.blocks_mouse(unit.get_viewport()) \
+		or CommandInput.is_placing(unit.get_tree())
 	fire_primary = not commanding and Input.is_action_pressed("fire_primary")
 	fire_secondary = not commanding and Input.is_action_pressed("fire_secondary")

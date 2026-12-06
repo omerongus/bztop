@@ -14,3 +14,6 @@ extends Resource
 @export var build_time := 10.0
 ## Behaviour profile for the AI that drives the unit. Empty = the Foundry's default.
 @export var ai_profile: AIProfile
+## Structures only (built in the field by a Constructor): radius (px) of
+## clear, firm ground the structure needs.
+@export var footprint_radius := 0.0

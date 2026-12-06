@@ -29,6 +29,6 @@ func physics_update(_delta: float) -> void:
 
 
 func _wait_at_home(harvester: HarvesterController) -> void:
-	var foundry := harvester.home_foundry()
-	if foundry and ai.unit.global_position.distance_to(foundry.global_position) > foundry.deposit_radius * 1.5:
-		ai.move_dir = ai.navigate_to(foundry.global_position)
+	var drop := harvester.home_drop_off()
+	if drop and ai.unit.global_position.distance_to(drop.global_position) > drop.radius * 1.5:
+		ai.move_dir = ai.navigate_to(drop.global_position)

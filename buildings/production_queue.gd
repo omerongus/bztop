@@ -20,6 +20,8 @@ var economy: Economy
 var items: Array[BuildableData] = []
 ## Seconds of work done on items[0].
 var progress := 0.0
+## While true nothing is built (e.g. the Foundry is packed); orders still queue.
+var paused := false
 
 
 ## Why the last enqueue() failed: "", "full", "scrap" or "invalid".
@@ -72,7 +74,7 @@ func current_ratio() -> float:
 
 
 func tick(delta: float) -> void:
-	if items.is_empty():
+	if paused or items.is_empty():
 		return
 	progress += delta
 	if progress >= items[0].build_time:

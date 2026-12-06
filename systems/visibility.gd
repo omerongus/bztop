@@ -2,7 +2,7 @@ class_name Visibility
 extends Node
 ## Fog of war (simulation side): keeps a FogGrid per team, refreshed a few
 ## times per second from every unit's UnitStats.vision_radius (scaled by the
-## ground it stands on, e.g. high ground) and every Foundry's vision_radius.
+## ground it stands on, e.g. high ground); Foundries are units too.
 ## Rocks and mountains block sight. Off when GameRules.fog_of_war() is false.
 ##
 ## Who uses it: the view hides what the player's team can't see, the minimap
@@ -107,10 +107,6 @@ func refresh(team: Team.Id) -> void:
 		var unit := node as Unit
 		if unit and unit.team == team and unit.stats:
 			g.reveal(unit.global_position, unit.stats.vision_radius * Terrain.sight_multiplier(unit.terrain))
-	for node in get_tree().get_nodes_in_group(Foundry.GROUP):
-		var foundry := node as Foundry
-		if foundry.team == team:
-			g.reveal(foundry.global_position, foundry.vision_radius)
 	updated.emit(team)
 
 

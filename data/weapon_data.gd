@@ -21,8 +21,20 @@ extends Resource
 @export var projectile_color := Color(1, 0.9, 0.5)
 ## Placeholder thickness of the projectile line, in px.
 @export var projectile_width := 3.0
-## Size of the impact effect in px (visual only; no splash damage yet).
+## Size of the impact effect in px (visual; lobbed shells use splash_radius).
 @export var impact_radius := 14.0
+
+@export_group("Lobbed")
+## Lobbed shells fly over everything and land where the shooter aimed
+## (between min_range and the range), then damage all within splash_radius.
+@export var lobbed := false
+## Closest a lobbed shell can land, px.
+@export var min_range := 0.0
+## Splash damage radius of a lobbed shell, px (damage falls to half at the edge).
+@export var splash_radius := 0.0
+## Peak height of the arc as a fraction of the flight distance (presentation
+## and feel only: views use Projectile.altitude()).
+@export var arc_height := 0.3
 
 @export_group("Feel")
 ## Velocity (px/s) pushed back onto the shooter per shot.

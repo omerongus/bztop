@@ -8,7 +8,10 @@ extends Node
 ##   3. produces: harvesters while there is scrap, sentries, then tanks,
 ##   4. attacks: forms Squads (see Squad): growing attack waves on the enemy
 ##      Foundry and small raids on the enemy's harvesting area,
-##   5. runs its squads (gather → engage → return) and regroups idle units.
+##   5. runs its squads (gather → engage → return) and regroups idle units,
+##   6. keeps a Constructor busy: a Scrap Silo by a distant field on its
+##      side, then Gun Towers in front of the base.
+## Its Foundry starts packed; the commander deploys it first (_keep_deployed).
 
 ## Group of every CommanderAI (the debug HUD lists them).
 const GROUP := "commander_ai"
@@ -66,6 +69,7 @@ func _physics_process(delta: float) -> void:
 	_think_timer = profile.think_interval
 	if not is_instance_valid(foundry) or foundry.is_queued_for_deletion():
 		return
+	_keep_deployed()
 	var units := _own_units()
 	_run_squads()
 	_repair(units)
@@ -74,6 +78,7 @@ func _physics_process(delta: float) -> void:
 	_launch_wave(units)
 	_launch_raid(units)
 	_regroup(units)
+	_construct(units)
 
 
 ## One-line status for the debug HUD.
@@ -94,6 +99,8 @@ static func choose_build(p: CommanderProfile, harvesters: int, sentries: int, sc
 		return p.sentry_item
 	if p.heavy_every > 0 and p_combat_built % p.heavy_every == p.heavy_every - 1:
 		return p.heavy_item
+	if p.artillery_item and p.artillery_every > 0 and p_combat_built % p.artillery_every == p.artillery_every - 1:
+		return p.artillery_item
 	return p.light_item
 
 
@@ -240,6 +247,21 @@ func _defend(units: Array[Unit]) -> void:
 			ai.give_order(AttackOrder.new(_closest(threats, unit.global_position)))
 
 
+## The Foundry starts packed: deploy it where it stands (the map puts it at a
+## sensible base spot). If that ground is refused, drive toward the rally
+## point and try again there.
+func _keep_deployed() -> void:
+	if foundry.mode != Foundry.Mode.PACKED:
+		return
+	var ai := foundry.controller as FoundryController
+	if ai == null or ai.state_id() == &"move":
+		return
+	if foundry.deploy_problem(foundry.global_position) == "":
+		ai.give_order(HoldOrder.new())
+	else:
+		ai.give_order(MoveOrder.new(foundry.global_position + foundry.rally_offset.normalized() * 150.0))
+
+
 func _produce(units: Array[Unit]) -> void:
 	var queue := foundry.production.items
 	if queue.size() >= profile.max_queue:
@@ -253,8 +275,98 @@ func _produce(units: Array[Unit]) -> void:
 			sentries += 1
 	var scrap_pieces := get_tree().get_node_count_in_group(ScrapPickup.GROUP)
 	var item := choose_build(profile, harvesters, sentries, scrap_pieces, combat_built + _queued_combat())
+	if _wants_constructor(units) and item != profile.harvester_item:
+		item = profile.constructor_item
 	if item:
 		foundry.build_item(item)  # fails while we can't afford it: we simply save up
+
+
+func _wants_constructor(units: Array[Unit]) -> bool:
+	if profile.constructor_item == null or combat_built < profile.constructor_after_combat:
+		return false
+	var count := foundry.production.items.count(profile.constructor_item)
+	for unit in units:
+		if unit.controller is ConstructorController:
+			count += 1
+	return count < profile.desired_constructors
+
+
+## Gives idle Constructors a job: a silo first (if a distant field on our side
+## still has scrap), then gun towers up to desired_towers.
+func _construct(units: Array[Unit]) -> void:
+	var idle: Array[ConstructorController] = []
+	var towers := 0
+	var silos := 0
+	var planned := {}
+	for unit in units:
+		var ai := unit.controller as ConstructorController
+		if ai:
+			if ai.job:
+				planned[ai.job] = planned.get(ai.job, 0) + 1
+			elif ai.state_id() == &"standby":
+				idle.append(ai)
+		elif profile.tower_item and unit.scene_file_path == profile.tower_item.scene.resource_path:
+			towers += 1
+		elif profile.silo_item and unit.scene_file_path == profile.silo_item.scene.resource_path:
+			silos += 1
+	towers += planned.get(profile.tower_item, 0)
+	silos += planned.get(profile.silo_item, 0)
+	for ai in idle:
+		var site: Variant = null
+		var item: BuildableData = null
+		if profile.silo_item and silos == 0:
+			site = _silo_site()
+			item = profile.silo_item
+		if site == null and profile.tower_item and towers < profile.desired_towers and wave_number >= profile.towers_after_wave:
+			site = _tower_site(towers)
+			item = profile.tower_item
+		if site == null:
+			return
+		ai.give_order(BuildOrder.new(item, site))
+		if ai.job == item:
+			if item == profile.silo_item:
+				silos += 1
+			else:
+				towers += 1
+
+
+## Next to the densest scrap on our side of the map at least
+## silo_min_distance from the Foundry, or null.
+func _silo_site() -> Variant:
+	var enemy := _enemy_foundry()
+	var points: Array[Vector2] = []
+	for node in get_tree().get_nodes_in_group(ScrapPickup.GROUP):
+		var p := (node as Node2D).global_position
+		if p.distance_to(foundry.global_position) >= profile.silo_min_distance \
+				and (enemy == null or p.distance_to(foundry.global_position) < p.distance_to(enemy.global_position)):
+			points.append(p)
+	var best: Variant = null
+	var best_count := 0
+	for p in points:
+		var count := points.filter(func(q: Vector2): return q.distance_to(p) < 250.0).size()
+		if count > best_count:
+			best = p
+			best_count = count
+	if best == null:
+		return null
+	return _valid_site(profile.silo_item, (best as Vector2).move_toward(foundry.global_position, 160.0))
+
+
+## The Nth tower post: an arc in front of the Foundry, outside the sentries.
+func _tower_site(index: int) -> Variant:
+	var facing := foundry.rally_offset.normalized()
+	var angle := facing.angle() + (index % 3 - 1) * 0.7
+	return _valid_site(profile.tower_item, foundry.global_position + Vector2.from_angle(angle) * profile.tower_distance)
+
+
+## `point` or a nearby spot where `item` can be built, or null.
+func _valid_site(item: BuildableData, point: Vector2) -> Variant:
+	for ring in [0.0, 60.0, 120.0]:
+		for step in (1 if ring == 0.0 else 8):
+			var candidate: Vector2 = point + Vector2.from_angle(TAU * step / 8.0) * ring
+			if Builder.site_problem(foundry, item, candidate) == "":
+				return candidate
+	return null
 
 
 func _launch_wave(units: Array[Unit]) -> void:
@@ -378,11 +490,12 @@ func _is_sentry(unit: Unit) -> bool:
 
 
 func _is_combat(unit: Unit) -> bool:
-	return unit.primary != null and not _is_sentry(unit) and not _is_harvester(unit)
+	return unit.is_armed() and unit.is_mobile() and not _is_sentry(unit) and not _is_harvester(unit)
 
 
 func _queued_combat() -> int:
-	return foundry.production.items.filter(func(b): return b == profile.light_item or b == profile.heavy_item).size()
+	return foundry.production.items.filter(func(b): return b == profile.light_item or b == profile.heavy_item \
+		or (b != null and b == profile.artillery_item)).size()
 
 
 func _own_foundry() -> Foundry:

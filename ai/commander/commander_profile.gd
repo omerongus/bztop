@@ -19,8 +19,32 @@ extends Resource
 @export var desired_sentries := 2
 ## Every Nth combat unit built is a Heavy Tank (0 = never).
 @export var heavy_every := 3
+## Long-range support unit, built every `artillery_every` combat units.
+@export var artillery_item: BuildableData
+## Every Nth combat unit built is Artillery, unless it's a Heavy's turn (0 = never).
+@export var artillery_every := 5
 ## Most orders the commander keeps in its Foundry's queue at once.
 @export var max_queue := 2
+
+@export_group("Construction")
+## Field builder (needs a Builder offering tower_item and silo_item).
+@export var constructor_item: BuildableData
+## Constructors to keep (queued ones count).
+@export var desired_constructors := 1
+## Build the constructor once this many combat units have been built.
+@export var constructor_after_combat := 4
+## Defensive structure built by the constructor.
+@export var tower_item: BuildableData
+## Gun towers to keep, posted in front of the Foundry.
+@export var desired_towers := 2
+## Towers only once this many attack waves have been sent (army first).
+@export var towers_after_wave := 1
+## Distance (px) from the Foundry of the tower posts, toward the map centre.
+@export var tower_distance := 420.0
+## Drop-off built near a distant scrap field on our side.
+@export var silo_item: BuildableData
+## A field this far (px) from the Foundry or more is worth a silo.
+@export var silo_min_distance := 700.0
 
 @export_group("Attack")
 ## No attack waves before this many seconds into the match (time to build up).

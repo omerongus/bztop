@@ -64,8 +64,20 @@ func _ready() -> void:
 		if child is Controller:
 			set_controller(child)
 			break
-	WorldView.attach(self, WorldView.KIND_UNIT)
+	WorldView.attach(self, view_kind())
 	EventBus.unit_spawned.emit(self)
+
+
+## How the view presents this unit (WorldView.KIND_*). Override for special
+## units (e.g. the Foundry).
+func view_kind() -> StringName:
+	return WorldView.KIND_UNIT
+
+
+## Whether the unit may move now. Override for units that sometimes can't
+## (e.g. a deployed Foundry).
+func can_drive() -> bool:
+	return true
 
 
 ## Swap who drives this unit (player, AI, or null for an empty vehicle).
@@ -85,6 +97,17 @@ func set_controller(new_controller: Controller) -> void:
 		remove_from_group(PLAYER_GROUP)
 
 
+## Whether the unit has a weapon that can fire (Q selects these; the
+## commander counts them as combat units unless they hold position).
+func is_armed() -> bool:
+	return (primary != null and primary.data != null) or (secondary != null and secondary.data != null)
+
+
+## Whether the unit can move at all (structures can't).
+func is_mobile() -> bool:
+	return stats != null and stats.max_speed > 0.0
+
+
 func is_player_controlled() -> bool:
 	return controller is PlayerController
 
@@ -98,9 +121,12 @@ func _physics_process(delta: float) -> void:
 		move_dir = controller.move_dir
 		boost = controller.boost
 		aim = controller.aim_point
+	if not can_drive():
+		move_dir = Vector2.ZERO
+		boost = false
 
 	_apply_terrain()
-	velocity = motor.step(velocity, move_dir, boost, delta)
+	velocity = motor.step(velocity, move_dir, boost, delta) if is_mobile() else Vector2.ZERO  # structures don't drift
 	move_and_slide()
 
 	if move_dir != Vector2.ZERO:
@@ -110,9 +136,9 @@ func _physics_process(delta: float) -> void:
 
 	if controller:
 		if controller.fire_primary and primary:
-			primary.try_fire(ammo, team, self)
+			primary.try_fire(ammo, team, self, aim)
 		if controller.fire_secondary and secondary:
-			secondary.try_fire(ammo, team, self)
+			secondary.try_fire(ammo, team, self, aim)
 
 
 ## Applies the ground under the unit to its speed and weapons.
