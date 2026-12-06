@@ -12,12 +12,69 @@
 [ext_resource type="Script" path="res://ai/commander/commander_ai.gd" id="10_commander"]
 [ext_resource type="Resource" path="res://data/ai/commander_normal.tres" id="11_cprofile"]
 [ext_resource type="PackedScene" path="res://world/match_systems.tscn" id="12_systems"]
+[ext_resource type="Script" path="res://world/terrain/terrain_zone.gd" id="20_zone"]
+[ext_resource type="Resource" path="res://data/terrain/rubble.tres" id="21_rubble"]
+[ext_resource type="Resource" path="res://data/terrain/swamp.tres" id="22_swamp"]
+[ext_resource type="Resource" path="res://data/terrain/high_ground.tres" id="23_high"]
+[ext_resource type="Resource" path="res://data/terrain/lake.tres" id="24_lake"]
+[ext_resource type="Resource" path="res://data/terrain/mountains.tres" id="25_mount"]
 
 [node name="Map01" type="Node2D"]
 
 [node name="Ground" type="Node2D" parent="."]
 script = ExtResource("1_grid")
 area = Rect2(-2000, -1200, 4000, 2400)
+
+
+[node name="Terrain" type="Node2D" parent="."]
+
+[node name="RubbleW" type="Node2D" parent="Terrain"]
+position = Vector2(-600, 450)
+script = ExtResource("20_zone")
+type = ExtResource("21_rubble")
+polygon = PackedVector2Array(143, 0, 159, 88, 59, 138, -47, 110, -137, 76, -166, 0, -147, -82, -59, -139, 43, -102, 109, -61)
+
+[node name="RubbleE" type="Node2D" parent="Terrain"]
+position = Vector2(600, -450)
+script = ExtResource("20_zone")
+type = ExtResource("21_rubble")
+polygon = PackedVector2Array(-143, 0, -159, -88, -59, -138, 47, -110, 137, -76, 166, 0, 147, 82, 59, 139, -43, 102, -109, 61)
+
+[node name="RubbleBaseNW" type="Node2D" parent="Terrain"]
+position = Vector2(-1350, -300)
+script = ExtResource("20_zone")
+type = ExtResource("21_rubble")
+polygon = PackedVector2Array(132, 0, 101, 69, 15, 71, -45, 64, -119, 35, -114, -34, -59, -84, 17, -81, 88, -61)
+
+[node name="RubbleBaseSE" type="Node2D" parent="Terrain"]
+position = Vector2(1350, 300)
+script = ExtResource("20_zone")
+type = ExtResource("21_rubble")
+polygon = PackedVector2Array(-132, 0, -101, -69, -15, -71, 45, -64, 119, -35, 114, 34, 59, 84, -17, 81, -88, 61)
+
+[node name="SwampNorth" type="Node2D" parent="Terrain"]
+position = Vector2(170, -940)
+script = ExtResource("20_zone")
+type = ExtResource("22_swamp")
+polygon = PackedVector2Array(168, 0, 163, 66, 74, 103, -28, 124, -131, 96, -147, 27, -143, -27, -143, -104, -24, -106, 70, -96, 195, -79)
+
+[node name="SwampSouth" type="Node2D" parent="Terrain"]
+position = Vector2(-170, 940)
+script = ExtResource("20_zone")
+type = ExtResource("22_swamp")
+polygon = PackedVector2Array(-168, 0, -163, -66, -74, -103, 28, -124, 131, -96, 147, -27, 143, 27, 143, 104, 24, 106, -70, 96, -195, 79)
+
+[node name="HighGroundW" type="Node2D" parent="Terrain"]
+position = Vector2(-450, -480)
+script = ExtResource("20_zone")
+type = ExtResource("23_high")
+polygon = PackedVector2Array(150, 0, 114, 53, 50, 100, -45, 89, -111, 52, -163, 0, -163, -77, -59, -118, 59, -117, 121, -57)
+
+[node name="HighGroundE" type="Node2D" parent="Terrain"]
+position = Vector2(450, 480)
+script = ExtResource("20_zone")
+type = ExtResource("23_high")
+polygon = PackedVector2Array(-150, 0, -114, -53, -50, -100, 45, -89, 111, -52, 163, 0, 163, 77, 59, 118, -59, 117, -121, 57)
 
 [node name="Nav" type="NavigationRegion2D" parent="."]
 script = ExtResource("3_nav")
@@ -97,10 +154,25 @@ position = Vector2(600, -850)
 script = ExtResource("2_block")
 size = Vector2(200, 200)
 
-[node name="CentreRock" type="StaticBody2D" parent="Nav/Obstacles"]
+[node name="Terrain" type="Node2D" parent="Nav"]
+
+[node name="MountainsW" type="Node2D" parent="Nav/Terrain"]
+position = Vector2(-850, 150)
+script = ExtResource("20_zone")
+type = ExtResource("25_mount")
+polygon = PackedVector2Array(143, 0, 110, 47, 87, 113, 0, 89, -82, 106, -127, 55, -118, 0, -139, -60, -58, -75, 0, -115, 59, -77, 105, -45)
+
+[node name="MountainsE" type="Node2D" parent="Nav/Terrain"]
+position = Vector2(850, -150)
+script = ExtResource("20_zone")
+type = ExtResource("25_mount")
+polygon = PackedVector2Array(-143, 0, -110, -47, -87, -113, 0, -89, 82, -106, 127, -55, 118, 0, 139, 60, 58, 75, 0, 115, -59, 77, -105, 45)
+
+[node name="Lake" type="Node2D" parent="Nav/Terrain"]
 position = Vector2(0, 0)
-script = ExtResource("2_block")
-size = Vector2(160, 160)
+script = ExtResource("20_zone")
+type = ExtResource("24_lake")
+polygon = PackedVector2Array(197, 0, 164, 71, 84, 109, 0, 174, -78, 102, -173, 75, -197, 0, -164, -71, -84, -109, 0, -174, 78, -102, 173, -75)
 
 [node name="Bases" type="Node2D" parent="Nav"]
 

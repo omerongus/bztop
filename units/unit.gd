@@ -41,12 +41,15 @@ const ALL_GROUP := "units"
 
 ## Who drives this unit (player, AI, or null for an empty vehicle).
 var controller: Controller
+## Ground under the unit (null = open ground); updated every physics frame.
+var terrain: TerrainType
 ## Running hit-flash animation, killed when a new hit arrives.
 var _flash_tween: Tween
 
 
 func _ready() -> void:
 	add_to_group(ALL_GROUP)
+	collision_mask |= Layers.WATER  # units can't drive into lakes
 	motor.stats = stats
 	health.setup(stats.max_health)
 	if ammo:
@@ -94,6 +97,7 @@ func _physics_process(delta: float) -> void:
 		boost = controller.boost
 		aim = controller.aim_point
 
+	_apply_terrain()
 	velocity = motor.step(velocity, move_dir, boost, delta)
 	move_and_slide()
 
@@ -107,6 +111,16 @@ func _physics_process(delta: float) -> void:
 			primary.try_fire(ammo, team, self)
 		if controller.fire_secondary and secondary:
 			secondary.try_fire(ammo, team, self)
+
+
+## Applies the ground under the unit to its speed and weapons.
+func _apply_terrain() -> void:
+	terrain = Terrain.at(get_tree(), global_position)
+	motor.speed_multiplier = Terrain.speed_multiplier(terrain)
+	for weapon in [primary, secondary]:
+		if weapon:
+			weapon.extra_spread_deg = Terrain.spread_penalty_deg(terrain)
+			weapon.range_multiplier = Terrain.range_multiplier(terrain)
 
 
 func _on_weapon_fired(weapon: WeaponComponent, direction: Vector2) -> void:

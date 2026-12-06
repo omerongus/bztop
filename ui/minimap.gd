@@ -116,6 +116,16 @@ func _draw_map() -> void:
 	var area := Rect2(Vector2.ZERO, _canvas.size)
 	_canvas.draw_rect(area, Color(0.05, 0.06, 0.05, 0.85))
 	var to_map_scale := _canvas.size / map_bounds.size
+	for node in tree.get_nodes_in_group(TerrainZone.GROUP):
+		var zone := node as TerrainZone
+		if zone.type == null or zone.polygon.size() < 3:
+			continue
+		var points := PackedVector2Array()
+		for p in zone.polygon:
+			points.append(_to_map(zone.global_position + p))
+		var color := zone.type.color
+		color.a = maxf(color.a, 0.6)
+		_canvas.draw_colored_polygon(points, color)
 	for node in tree.get_nodes_in_group(Block.GROUP):
 		var block := node as Block
 		var rect := Rect2(_to_map(block.global_position - block.size * 0.5), block.size * to_map_scale)

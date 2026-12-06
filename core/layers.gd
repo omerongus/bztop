@@ -8,3 +8,6 @@ const WORLD := 1 << 0
 const UNITS := 1 << 1
 ## Physics layer 3: scrap pickups. Only detected by units driving over them.
 const SCRAP := 1 << 2
+## Physics layer 4: terrain that blocks movement but not shots or sight
+## (water). Units collide with it; projectiles and sight rays ignore it.
+const WATER := 1 << 3
