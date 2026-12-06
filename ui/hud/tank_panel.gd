@@ -48,7 +48,7 @@ func _process(_delta: float) -> void:
 	_cargo.visible = unit.cargo != null
 	if unit.cargo:
 		_cargo.set_values(unit.cargo.amount, unit.cargo.capacity,
-			"FULL: unload at Foundry" if unit.cargo.is_full() else "")
+			"FULL" if unit.cargo.is_full() else "")
 	_show_weapon(_primary, unit.primary, "LMB")
 	_show_weapon(_secondary, unit.secondary, "RMB")
 

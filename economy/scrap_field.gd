@@ -4,7 +4,8 @@ extends Node2D
 ## An area of scrap. It is filled with `max_pieces` at match start.
 ## Scrap is a FINITE resource by design: with the default regrow_interval of 0
 ## a field never refills, so the map runs dry and teams must fight over what's
-## left (and over wrecks). A positive regrow_interval is available for special
+## left and over wrecks (destroyed units drop about what they cost, see
+## UnitStats.scrap_value). A positive regrow_interval is available for special
 ## maps or modes.
 
 ## Pieces placed at match start (and the cap when regrowing is on).

@@ -37,5 +37,7 @@ extends Resource
 @export var ammo_regen := 4.0
 
 @export_group("Economy")
-## Scrap left on the ground when this unit is destroyed.
+## Scrap left on the ground when this unit is destroyed (plus any carried
+## cargo). Kept close to the unit's build cost so scrap is roughly conserved:
+## destroying units is how a team gets scrap once the fields run dry.
 @export var scrap_value := 20

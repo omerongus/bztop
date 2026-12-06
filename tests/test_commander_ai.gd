@@ -38,6 +38,12 @@ func test_then_tanks_with_heavy_rhythm() -> void:
 	assert_eq(CommanderAI.choose_build(p, 2, 2, 10, 2), p.light_item, "0 = never heavy")
 
 
+func test_starved_map_sends_smaller_waves() -> void:
+	assert_eq(CommanderAI.needed_wave_size(p, 0, 50), 3, "fields full: normal wave")
+	assert_eq(CommanderAI.needed_wave_size(p, 0, p.starved_scrap_pieces), p.starved_wave_size, "fields empty: fight for wrecks")
+	assert_eq(CommanderAI.needed_wave_size(p, 0, 0), 2)
+
+
 func test_wave_sizes_grow_and_cap() -> void:
 	assert_eq(CommanderAI.wave_size(p, 0), 3)
 	assert_eq(CommanderAI.wave_size(p, 2), 5)
