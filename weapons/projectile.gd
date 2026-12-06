@@ -53,10 +53,10 @@ func _cast(from: Vector2, to: Vector2) -> Dictionary:
 		if result.is_empty():
 			return {}
 		var collider: Object = result.collider
-		if collider is Unit:
-			var target := collider as Unit
-			var is_shooter := is_instance_valid(shooter) and target == shooter
-			if not GameRules.can_hit(team, target.team, is_shooter, friendly_fire):
+		var target_team = collider.get("team")  # units and buildings both have one
+		if target_team != null:
+			var is_shooter := is_instance_valid(shooter) and collider == shooter
+			if not GameRules.can_hit(team, target_team, is_shooter, friendly_fire):
 				exclude.append(result.rid)
 				continue
 		return result

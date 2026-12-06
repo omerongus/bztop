@@ -26,4 +26,8 @@ func _process(_delta: float) -> void:
 		lines.append("velocity %s" % unit.velocity.round())
 		lines.append("boost %s" % (unit.controller.boost if unit.controller else false))
 	lines.append("projectiles %d" % get_tree().get_first_node_in_group(SpawnLayers.PROJECTILES).get_child_count())
+	var economy := Economy.of(get_tree())
+	if economy:
+		lines.append("scrap  blue %d   red %d" % [economy.get_scrap(Team.Id.BLUE), economy.get_scrap(Team.Id.RED)])
+	lines.append("scrap pieces on map %d" % get_tree().get_node_count_in_group(ScrapPickup.GROUP))
 	label.text = "\n".join(lines)

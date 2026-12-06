@@ -1,0 +1,68 @@
+class_name Foundry
+extends StaticBody2D
+## A team's main base building: Harvesters unload scrap here. It will build
+## units in iteration 5; losing it loses the match in iteration 7.
+
+## Group of every Foundry (see Foundry.nearest()).
+const GROUP := "foundry"
+
+## Owning team.
+@export var team: Team.Id = Team.Id.BLUE
+## Health when fully repaired.
+@export var max_health := 1500.0
+## Width and height of the building in px.
+@export var size := Vector2(120, 120)
+## Harvesters closer than this (px, from the centre) can unload.
+@export var deposit_radius := 110.0
+
+@onready var health: HealthComponent = $Health
+
+
+## The closest Foundry of `team` to `pos`, or null if the team has none.
+static func nearest(tree: SceneTree, team: Team.Id, pos: Vector2) -> Foundry:
+	var best: Foundry = null
+	for node in tree.get_nodes_in_group(GROUP):
+		var foundry := node as Foundry
+		if foundry and foundry.team == team and not foundry.health.is_dead \
+				and (best == null or pos.distance_to(foundry.global_position) < pos.distance_to(best.global_position)):
+			best = foundry
+	return best
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
+	collision_layer = Layers.WORLD
+	collision_mask = 0
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = size
+	shape.shape = rect
+	add_child(shape)
+	health.setup(max_health)
+	health.died.connect(_on_died)
+
+
+## Credits the cargo of a unit standing next to the Foundry. Returns the amount unloaded.
+func accept_cargo(cargo: CargoComponent) -> int:
+	var economy := Economy.of(get_tree())
+	if economy == null:
+		return 0
+	var amount := cargo.unload()
+	economy.deposit(team, amount)
+	return amount
+
+
+func _on_died() -> void:
+	Explosion.spawn(get_tree(), global_position, size.x, Team.color_of(team).lightened(0.4), 1.0)
+	EventBus.camera_shake_requested.emit(20.0, global_position)
+	EventBus.building_destroyed.emit(self)
+	queue_free()
+
+
+func _draw() -> void:
+	var color := Team.color_of(team)
+	var r := Rect2(-size * 0.5, size)
+	draw_rect(r, color.darkened(0.55))
+	draw_rect(r, color, false, 3.0)
+	draw_rect(r.grow(-size.x * 0.3), color.darkened(0.2))
+	draw_arc(Vector2.ZERO, deposit_radius, 0.0, TAU, 48, Color(color, 0.2), 1.0)

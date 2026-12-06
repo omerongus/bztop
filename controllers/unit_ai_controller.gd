@@ -9,8 +9,8 @@ extends Controller
 ## and always needs line of sight. When it loses sight of its target it goes to
 ## the last known position and forgets the target after `memory_duration`.
 
-## State id -> script. The machine starts in &"idle".
-const STATES := {
+## Combat state id -> script. Subclasses provide their own set via _state_scripts().
+const COMBAT_STATES := {
 	&"idle": preload("res://ai/states/idle_state.gd"),
 	&"chase": preload("res://ai/states/chase_state.gd"),
 	&"attack": preload("res://ai/states/attack_state.gd"),
@@ -52,17 +52,21 @@ var _time_since_seen := 0.0
 var _repath_timer := 0.0
 ## Goal the current navigation path was computed for.
 var _nav_goal := Vector2.INF
-## Current aim offset in radians (re-rolled each perception update).
+## Current aim offset as a fraction (-1..1) of the current spread, re-rolled
+## each perception update. Scaled by AimMath.aim_spread_deg() when aiming.
 var _aim_error := 0.0
 ## Direction the idle turret sweep is pointing, in radians.
 var _scan_angle := 0.0
 
 
-static func create(p_profile: AIProfile) -> UnitAIController:
-	var controller := UnitAIController.new()
-	controller.name = "AIController"
-	controller.profile = p_profile
-	return controller
+## States this controller runs (id -> script). Override in specialised controllers.
+func _state_scripts() -> Dictionary:
+	return COMBAT_STATES
+
+
+## State the machine starts in. Override together with _state_scripts().
+func _initial_state() -> StringName:
+	return &"idle"
 
 
 func attach(p_unit: Node2D) -> void:
@@ -74,10 +78,11 @@ func attach(p_unit: Node2D) -> void:
 	machine = StateMachine.new()
 	machine.name = "StateMachine"
 	add_child(machine)
-	for id in STATES:
-		var state := machine.add_state(id, STATES[id].new()) as AIState
+	var scripts := _state_scripts()
+	for id in scripts:
+		var state := machine.add_state(id, scripts[id].new()) as AIState
 		state.ai = self
-	machine.start(&"idle")
+	machine.start(_initial_state())
 	if not unit.health.damaged.is_connected(_on_damaged):
 		unit.health.damaged.connect(_on_damaged)
 
@@ -88,7 +93,7 @@ func update_intent(_unit: Node2D, delta: float) -> void:
 	_sense_timer -= delta
 	if _sense_timer <= 0.0:
 		_sense_timer = profile.reaction_time
-		_aim_error = deg_to_rad(randf_range(-profile.aim_error_deg, profile.aim_error_deg))
+		_aim_error = randf_range(-1.0, 1.0)
 		_perceive()
 	if has_target() and not target_visible and _time_since_seen > profile.memory_duration:
 		forget_target()
@@ -235,12 +240,19 @@ func scan(delta: float) -> void:
 
 # --- Weapons ----------------------------------------------------------------
 
+## Aims at the target with imperfect leading and an error that grows with the
+## target's speed (see AIProfile: aim_error_deg, moving_target_error_deg, lead_accuracy).
 func aim_at_target() -> void:
 	var origin := unit.turret.global_position
 	var point := target_position()
-	if target_visible and profile.lead_targets and unit.primary and unit.primary.data:
-		point = AimMath.intercept_point(origin, point, target.velocity, unit.primary.data.projectile_speed)
-	aim_point = origin + (point - origin).rotated(_aim_error)
+	var spread := profile.aim_error_deg
+	if target_visible:
+		spread = AimMath.aim_spread_deg(profile.aim_error_deg, profile.moving_target_error_deg,
+			target.velocity.length(), profile.moving_target_reference_speed)
+		if profile.lead_targets and unit.primary and unit.primary.data:
+			var ideal := AimMath.intercept_point(origin, point, target.velocity, unit.primary.data.projectile_speed)
+			point = AimMath.partial_lead(point, ideal, profile.lead_accuracy)
+	aim_point = origin + (point - origin).rotated(deg_to_rad(spread) * _aim_error)
 	_scan_angle = unit.turret.global_rotation  # resume sweeping from here later
 
 

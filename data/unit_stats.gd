@@ -30,3 +30,7 @@ extends Resource
 @export var max_ammo := 200.0
 ## Ammo regained per second, everywhere on the map (service bays come later).
 @export var ammo_regen := 4.0
+
+@export_group("Economy")
+## Scrap left on the ground when this unit is destroyed.
+@export var scrap_value := 20
