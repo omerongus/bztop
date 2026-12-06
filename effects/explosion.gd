@@ -21,6 +21,7 @@ static func spawn(tree: SceneTree, pos: Vector2, p_radius: float, p_color: Color
 	e.color = p_color
 	e.duration = p_duration
 	e.global_position = pos
+	e.z_index = 2  # over units
 	layer.add_child(e)
 	return e
 

@@ -86,21 +86,25 @@ bounds = Rect2(-2000, -1200, 4000, 2400)
 position = Vector2(0, -1232)
 script = ExtResource("2_block")
 size = Vector2(4128, 64)
+style = 1
 
 [node name="South" type="StaticBody2D" parent="Nav/Walls"]
 position = Vector2(0, 1232)
 script = ExtResource("2_block")
 size = Vector2(4128, 64)
+style = 1
 
 [node name="West" type="StaticBody2D" parent="Nav/Walls"]
 position = Vector2(-2032, 0)
 script = ExtResource("2_block")
 size = Vector2(64, 2400)
+style = 1
 
 [node name="East" type="StaticBody2D" parent="Nav/Walls"]
 position = Vector2(2032, 0)
 script = ExtResource("2_block")
 size = Vector2(64, 2400)
+style = 1
 
 [node name="Obstacles" type="Node2D" parent="Nav"]
 

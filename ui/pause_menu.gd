@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## Pause menu (P, or Esc when nothing is selected): resume, restart, match
-## rules (friendly fire, salvage multiplier), quit. Pauses the whole scene tree while open.
+## rules (friendly fire, salvage multiplier), tips on/off, quit. Pauses the whole scene tree while open.
 
 ## The menu's button column (built in code, see MenuPanel).
 var _box: VBoxContainer
@@ -8,6 +8,8 @@ var _box: VBoxContainer
 var _friendly_fire_button: Button
 ## Cycle button for the salvage multiplier rule.
 var _salvage_button: Button
+## Toggle button for the first-minutes tips.
+var _tips_button: Button
 
 
 func _ready() -> void:
@@ -18,6 +20,7 @@ func _ready() -> void:
 	MenuPanel.add_button(_box, "Restart", _restart)
 	_friendly_fire_button = MenuPanel.add_button(_box, "", _toggle_friendly_fire)
 	_salvage_button = MenuPanel.add_button(_box, "", _cycle_salvage)
+	_tips_button = MenuPanel.add_button(_box, "", _toggle_tips)
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 18)  # keep Quit away from the toggles
 	_box.add_child(gap)
@@ -69,6 +72,12 @@ func _cycle_salvage() -> void:
 	_refresh()
 
 
+func _toggle_tips() -> void:
+	TipsPanel.set_enabled(not TipsPanel.enabled())
+	_refresh()
+
+
 func _refresh() -> void:
+	_tips_button.text = "Tips: %s" % ("ON" if TipsPanel.enabled() else "OFF")
 	_salvage_button.text = "Wreck scrap: %d%% of cost" % roundi(GameRules.salvage_multiplier() * 100.0)
 	_friendly_fire_button.text = "Friendly fire: %s" % ("ON" if GameRules.friendly_fire() else "OFF")

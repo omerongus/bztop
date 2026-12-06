@@ -51,6 +51,7 @@ var _flash_tween: Tween
 
 func _ready() -> void:
 	add_to_group(ALL_GROUP)
+	z_index = 1  # above buildings (e.g. a harvester unloading at the Foundry)
 	collision_mask |= Layers.WATER  # units can't drive into lakes
 	motor.stats = stats
 	health.setup(stats.max_health)
