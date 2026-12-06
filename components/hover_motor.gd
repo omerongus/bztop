@@ -7,6 +7,8 @@ extends Node
 
 ## Movement tuning (set by the Unit from its UnitStats).
 var stats: UnitStats
+## Top speed multiplier from the ground under the unit (see TerrainType).
+var speed_multiplier := 1.0
 
 
 ## Returns the new velocity after one step.
@@ -19,5 +21,5 @@ func step(velocity: Vector2, move_dir: Vector2, boost: bool, delta: float) -> Ve
 	var dir := move_dir.limit_length(1.0)
 	if dir == Vector2.ZERO:
 		return velocity * exp(-stats.glide_drag * delta)
-	var top_speed := stats.max_speed * (stats.boost_multiplier if boost else 1.0)
+	var top_speed := stats.max_speed * speed_multiplier * (stats.boost_multiplier if boost else 1.0)
 	return velocity.move_toward(dir * top_speed, stats.acceleration * delta)

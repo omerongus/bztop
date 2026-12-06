@@ -15,8 +15,10 @@ var team: Team.Id
 var shooter: Node2D
 ## Normalized flight direction.
 var direction := Vector2.RIGHT
-## Distance flown so far, in px; the shot expires at data.projectile_range.
+## Distance flown so far, in px; the shot expires at max_range.
 var traveled := 0.0
+## Distance (px) the shot flies (the weapon's range, adjusted by terrain).
+var max_range := 0.0
 
 
 func setup(p_data: WeaponData, p_team: Team.Id, p_shooter: Node2D, origin: Vector2, p_direction: Vector2) -> void:
@@ -26,6 +28,7 @@ func setup(p_data: WeaponData, p_team: Team.Id, p_shooter: Node2D, origin: Vecto
 	direction = p_direction.normalized()
 	global_position = origin
 	rotation = direction.angle()
+	max_range = data.projectile_range
 
 
 func _physics_process(delta: float) -> void:
@@ -38,7 +41,7 @@ func _physics_process(delta: float) -> void:
 		return
 	global_position = to
 	traveled += step
-	if traveled >= data.projectile_range:
+	if traveled >= max_range:
 		queue_free()
 
 

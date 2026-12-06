@@ -262,8 +262,9 @@ func can_see(other: Node2D) -> bool:
 	var exclude: Array[RID] = []
 	if other is CollisionObject2D:
 		exclude.append((other as CollisionObject2D).get_rid())  # a building must not block sight of itself
+	var sight := profile.sight_range * Terrain.sight_multiplier(unit.terrain)  # high ground sees farther
 	return Vision.in_view(unit.global_position, unit.turret.global_rotation, other.global_position,
-			profile.sight_range, profile.view_angle_deg, profile.awareness_radius) \
+			sight, profile.view_angle_deg, profile.awareness_radius) \
 		and has_line_of_sight(other.global_position, exclude)
 
 

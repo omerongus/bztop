@@ -61,7 +61,16 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/map_01.tscn`). De
 - Alerts: `AlertMonitor` (rules: base/harvester under attack, base critical, harvester lost, unit ready; throttled) raises `EventBus.alert_raised`; `AlertFeed` and the `Minimap` (pings) display them.
 - Match: `MatchController` (a team loses with its last Foundry, `EventBus.match_ended`), `ui/pause_menu.gd`, `ui/game_over_screen.gd` (placeholder menus built in code by `MenuPanel`).
 - `world/match_systems.tscn`: everything a map needs besides terrain (Economy, Selection, MatchController, unit/projectile layers, input, camera with map limits, HUDs, menus). A map = ground + `Nav` (walls, obstacles, bases) + scrap fields + spawns + commander(s) + one MatchSystems instance.
-- `world/map_01.tscn`: 4000×2400, point-symmetric; contested scrap north/south of the centre, home fields near each base, ridges forming chokepoints.
+- `world/map_01.tscn`: 4000×2400, point-symmetric; contested scrap north/south of the centre (half in swamp), home fields near each base, ridges and two mountain ranges forming chokepoints, a lake in the centre, high ground overlooking the middle, rubble on the flanks.
+- Terrain (`world/terrain/`, `data/terrain/*.tres`): a `TerrainType` resource defines a kind of ground — speed multiplier, spread penalty for shots fired from it (negative = steadier), shot range and AI sight multipliers, and passability (`OPEN`, `BLOCKS_MOVEMENT` = water: shots and sight pass over, `BLOCKS_ALL` = mountains). `TerrainZone` paints one type as a polygon; blocking zones build their own collider (`Layers.WORLD` or `Layers.WATER`) and must sit under `Nav` so paths avoid them. `Terrain.at(tree, point)` returns the ground at a point; each `Unit` applies it every frame to its `HoverMotor` and weapons. The HUD shows the terrain under your tank; the minimap draws the zones.
+
+| Terrain | Speed | Spread of shots fired from it | Other |
+|---|---|---|---|
+| Rubble | 75% | +4° | |
+| Swamp | 50% | +7° | AI sight −15% |
+| High ground | 85% | −3° | shot range +20%, AI sight +25% |
+| Lake | impassable | | shots and sight pass over |
+| Mountains | impassable | | blocks shots and sight |
 - `tests/`: `McpTestSuite` suites (files need `@tool`), run with godot-ai `test_run`.
 
 ## Conventions

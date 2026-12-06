@@ -5,6 +5,8 @@ extends PanelContainer
 
 ## Unit name / status line.
 var _title: Label
+## Ground under the tank and its effects.
+var _terrain: Label
 var _hull := StatBar.new("HULL", Color(0.4, 0.9, 0.5))
 var _ammo := StatBar.new("AMMO", Color(0.95, 0.8, 0.35))
 var _cargo := StatBar.new("CARGO", Color(0.75, 0.7, 0.55))
@@ -19,6 +21,8 @@ func _ready() -> void:
 	add_child(column)
 	_title = HudTheme.label()
 	column.add_child(_title)
+	_terrain = HudTheme.label("", true, HudTheme.DIM_COLOR)
+	column.add_child(_terrain)
 	for bar in [_hull, _ammo, _cargo, _primary, _secondary]:
 		column.add_child(bar)
 
@@ -28,12 +32,15 @@ func _process(_delta: float) -> void:
 	var alive := is_instance_valid(unit)
 	for bar in [_hull, _ammo, _cargo, _primary, _secondary]:
 		bar.visible = alive
+	_terrain.visible = alive
 	if not alive:
 		_title.text = "DESTROYED — respawn in %.1f s" % _respawn_time()
 		_title.add_theme_color_override("font_color", HudTheme.WARNING)
 		return
 	_title.text = unit.stats.display_name.to_upper()
 	_title.add_theme_color_override("font_color", HudTheme.TEXT_COLOR)
+	_terrain.text = "%s: %s" % [unit.terrain.display_name, unit.terrain.describe()] if unit.terrain else "Open ground"
+	_terrain.add_theme_color_override("font_color", HudTheme.WARNING if unit.terrain and unit.terrain.speed_multiplier < 1.0 else HudTheme.DIM_COLOR)
 	_hull.set_values(unit.health.current, unit.health.max_health)
 	_ammo.visible = unit.ammo != null
 	if unit.ammo:

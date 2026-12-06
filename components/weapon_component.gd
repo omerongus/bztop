@@ -14,6 +14,10 @@ const PROJECTILE_SCENE := preload("res://weapons/projectile.tscn")
 @export var data: WeaponData
 ## Seconds until the weapon can fire again.
 var cooldown := 0.0
+## Degrees added to the weapon's spread (terrain the unit stands on; may be negative).
+var extra_spread_deg := 0.0
+## Range multiplier for shots (terrain the unit stands on).
+var range_multiplier := 1.0
 
 
 func can_fire(ammo: AmmoComponent) -> bool:
@@ -27,7 +31,8 @@ func try_fire(ammo: AmmoComponent, team: Team.Id, shooter: Node2D) -> bool:
 	if ammo:
 		ammo.try_consume(data.ammo_cost)
 	cooldown = data.fire_interval
-	var spread := deg_to_rad(randf_range(-data.spread_deg, data.spread_deg))
+	var spread_deg := maxf(data.spread_deg + extra_spread_deg, 0.0)
+	var spread := deg_to_rad(randf_range(-spread_deg, spread_deg))
 	var direction := Vector2.RIGHT.rotated(global_rotation + spread)
 	_spawn_projectile(direction, team, shooter)
 	fired.emit(self, direction)
@@ -52,4 +57,5 @@ func _spawn_projectile(direction: Vector2, team: Team.Id, shooter: Node2D) -> vo
 		return
 	var projectile := PROJECTILE_SCENE.instantiate() as Projectile
 	projectile.setup(data, team, shooter, global_position, direction)
+	projectile.max_range = data.projectile_range * range_multiplier
 	layer.add_child(projectile)
