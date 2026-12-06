@@ -108,7 +108,7 @@ func _build_scene() -> void:
 	_world.add_child(sun)
 	_camera = Camera3D.new()
 	_camera.fov = 75.0
-	_camera.near = 0.05
+	_camera.near = 0.15  # less depth fighting between flat terrain and the ground
 	_camera.far = 400.0
 	_world.add_child(_camera)
 	var ground := MeshInstance3D.new()

@@ -105,33 +105,46 @@ static func zone(z: TerrainZone, material: Callable) -> Node3D:
 	mesh.mesh = prism(z.polygon, 9.0 if solid else 0.0)
 	mesh.material_override = material.call(color.darkened(0.2) if solid else color.darkened(0.35))
 	root.add_child(mesh)
-	root.position = FirstPersonView._to_3d(z.global_position, 0.02)
+	root.position = FirstPersonView._to_3d(z.global_position, 0.0 if solid else 0.12)  # flat zones just above the ground
 	return root
 
 
-## Mesh of `polygon` (ground px) raised to `height` metres (0 = a flat top only).
+## Mesh of `polygon` (ground px) raised to `height` metres (0 = a flat top
+## only). Works for either winding: every triangle is ordered to face its
+## intended normal (up for the top, outward for the sides), so none is culled.
 static func prism(polygon: PackedVector2Array, height: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var top := height
 	var indices := Geometry2D.triangulate_polygon(polygon)
-	st.set_normal(Vector3.UP)
 	for i in range(0, indices.size(), 3):
-		for k in [0, 2, 1]:
-			var p := polygon[indices[i + k]]
-			st.add_vertex(Vector3(p.x * S, top, p.y * S))
+		var a := polygon[indices[i]]
+		var b := polygon[indices[i + 1]]
+		var c := polygon[indices[i + 2]]
+		_face(st, Vector3(a.x * S, height, a.y * S), Vector3(b.x * S, height, b.y * S), Vector3(c.x * S, height, c.y * S), Vector3.UP)
 	if height > 0.0:
+		var clockwise := Geometry2D.is_polygon_clockwise(polygon)
 		for i in polygon.size():
 			var a := polygon[i]
 			var b := polygon[(i + 1) % polygon.size()]
+			var edge := (b - a).normalized()
+			var out_2d := -edge.orthogonal() if clockwise else edge.orthogonal()
+			var outward := Vector3(out_2d.x, 0, out_2d.y)
 			var a0 := Vector3(a.x * S, 0, a.y * S)
 			var b0 := Vector3(b.x * S, 0, b.y * S)
-			var a1 := a0 + Vector3.UP * top
-			var b1 := b0 + Vector3.UP * top
-			for v in [a0, b0, b1, a0, b1, a1]:
-				st.add_vertex(v)
-	st.generate_normals()
+			var a1 := a0 + Vector3.UP * height
+			var b1 := b0 + Vector3.UP * height
+			_face(st, a0, b0, b1, outward)
+			_face(st, a0, b1, a1, outward)
 	return st.commit()
+
+
+## Adds triangle (p0, p1, p2) facing `normal`. Godot's front faces wind
+## clockwise seen from the front, i.e. (p2 - p0) x (p1 - p0) points out of them.
+static func _face(st: SurfaceTool, p0: Vector3, p1: Vector3, p2: Vector3, normal: Vector3) -> void:
+	var order := [p0, p1, p2] if (p2 - p0).cross(p1 - p0).dot(normal) > 0.0 else [p0, p2, p1]
+	for v in order:
+		st.set_normal(normal)
+		st.add_vertex(v)
 
 
 ## Proxy of a shot: a short glowing streak along +X.
