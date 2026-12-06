@@ -4,6 +4,8 @@
 
 [resource]
 script = ExtResource("1")
+display_name = "Light Tank"
+short_name = "LT"
 max_speed = 260.0
 boost_multiplier = 1.6
 acceleration = 900.0

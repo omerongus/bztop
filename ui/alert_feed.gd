@@ -17,7 +17,7 @@ func _ready() -> void:
 	layer = 20
 	var holder := CenterContainer.new()
 	holder.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	holder.offset_top = 16.0
+	holder.offset_top = 44.0
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(holder)
 	_box = VBoxContainer.new()

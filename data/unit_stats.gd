@@ -3,6 +3,11 @@ class_name UnitStats
 extends Resource
 ## Tuning data for a unit type. Edit the .tres files to balance the game.
 
+## Name shown in the HUD.
+@export var display_name := "Unit"
+## 1-2 letter tag on selection icons.
+@export var short_name := "U"
+
 @export_group("Movement")
 ## Top speed in px/s without boost.
 @export var max_speed := 320.0

@@ -22,10 +22,19 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/map_01.tscn`). De
 | Clear selection | Esc |
 | Pause menu (resume, restart, friendly fire, quit) | P, or Esc with nothing selected |
 | Recall / assign control group | F1–F8 / Ctrl+F1–F8 |
+| **HUD (mouse)**: clicking a panel never fires your weapons | |
+| Build / cancel an order | Click a build button / click an order in the queue |
+| Select one unit of the selection / drop it | Click / Shift+click its icon |
+| **Remote selection**: all units of a type, anywhere | Click its button in the army roster (bottom centre; Shift adds) |
+| **Remote selection**: units in an area | Click (around a spot) or drag (box) on the minimap; Shift adds |
+| All units of a type on screen | Ctrl + double-click one of them |
+| Collapse / expand the build buttons | B |
+| Recall / assign control group | Click / Ctrl+click F1–F8 in the selection panel |
+| Order the selection to a map position | Right-click the minimap |
 | **Command mode (hold Ctrl)**: weapons off | |
 | Select unit / box select (Shift adds) | LMB click / drag |
 | Order at cursor (move / attack) | RMB |
-| Debug overlay (HUD + AI states, orders, paths, Red commander status) | F12 |
+| Debug overlay (numbers, AI states, orders, paths, Red commander status; hidden by default) | F12 |
 | Game speed x1 / x2 / x4 (testing) | F11 |
 
 ## Architecture
@@ -48,6 +57,7 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/map_01.tscn`). De
 - Feedback flows through signals: `HealthComponent.damaged/died`, `WeaponComponent.fired`, and `EventBus.player_unit_changed` / `camera_shake_requested` for the camera and HUD.
 - `world/`: `Block` (self-building obstacle), ground grid, `camera_rig` (smoothing + mouse look-ahead), `nav_region` (bakes the navmesh at startup from the walls/rocks under it).
 - Commander AI (`ai/commander/`): `CommanderAI` plays one team with the same tools as the player (Foundry `build_item()` + Orders). Each `think_interval` it sends badly damaged units home for repair, defends its Foundry and harvesters, builds (Harvesters while scrap remains, Sentries posted in front of the base, then Light/Heavy tanks), and runs `Squad`s: growing attack waves (gather in front of the enemy base → fight nearby units, otherwise hit the Foundry → go home when broken) and small raids on the scrap the enemy harvests. Idle units regroup at the rally point. Tuning: `CommanderProfile` (`data/ai/commander_normal.tres`). AI units target enemy units first and enemy buildings when no unit is in sight.
+- HUD (`ui/hud/`): `Hud` lays out the panels with the shared `HudTheme` (placeholder style in code; also used by the menus): `TopBar` (scrap, units, time, speed), `TankPanel` (hull/ammo/cargo/reload `StatBar`s, respawn countdown), `BuildPanel` (build buttons + clickable queue, build/rally hotkeys), `SelectionPanel` (army roster by type, control groups, `UnitIcon`s, order hints). Only interactive controls (buttons, icons, minimap) join `Hud.BLOCKING_GROUP`; `PlayerController` doesn't fire while the mouse is over one, and panel backgrounds let shots through. Unit names come from `UnitStats.display_name` / `short_name`. Plan for the rest: issue #15.
 - Alerts: `AlertMonitor` (rules: base/harvester under attack, base critical, harvester lost, unit ready; throttled) raises `EventBus.alert_raised`; `AlertFeed` and the `Minimap` (pings) display them.
 - Match: `MatchController` (a team loses with its last Foundry, `EventBus.match_ended`), `ui/pause_menu.gd`, `ui/game_over_screen.gd` (placeholder menus built in code by `MenuPanel`).
 - `world/match_systems.tscn`: everything a map needs besides terrain (Economy, Selection, MatchController, unit/projectile layers, input, camera with map limits, HUDs, menus). A map = ground + `Nav` (walls, obstacles, bases) + scrap fields + spawns + commander(s) + one MatchSystems instance.

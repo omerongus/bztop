@@ -44,10 +44,16 @@ func enqueue(item: BuildableData) -> bool:
 
 ## Removes the most recently queued order and refunds it. Returns it, or null.
 func cancel_last() -> BuildableData:
-	if items.is_empty():
+	return cancel_at(items.size() - 1)
+
+
+## Removes the order at `index` and refunds it in full. Cancelling the order
+## in production (index 0) discards its progress. Returns it, or null.
+func cancel_at(index: int) -> BuildableData:
+	if index < 0 or index >= items.size():
 		return null
-	var item: BuildableData = items.pop_back()
-	if items.is_empty():
+	var item: BuildableData = items.pop_at(index)
+	if index == 0:
 		progress = 0.0
 	if _economy():
 		_economy().deposit(team, item.cost)

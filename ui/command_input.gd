@@ -11,7 +11,8 @@ extends Node2D
 ##                      Esc clear selection (pauses when nothing is selected)
 ##                      F1..F8 recall group   Ctrl+F1..F8 assign group
 ## Command mode (hold Ctrl): weapons off, LMB click/drag selects
-##                      (Shift adds), RMB = move/attack at cursor.
+##                      (Shift adds; double-click = that type on screen),
+##                      RMB = move/attack at cursor.
 
 ## Selection radii (px) for successive Q taps; the last one selects everything.
 const SELECT_RADII := [450.0, 1000.0, INF]
@@ -27,6 +28,8 @@ const ESCORT_SPACING := 80.0
 const PICK_MARGIN := 12.0
 ## Seconds an order marker stays visible.
 const MARKER_TIME := 0.7
+## Seconds between two clicks that make a double-click.
+const DOUBLE_CLICK_TIME := 0.35
 
 ## Index into SELECT_RADII of the last Q tap.
 var _radius_step := 0
@@ -38,12 +41,27 @@ var _pressing := false
 var _press_screen := Vector2.ZERO
 ## World position where the current LMB press started (drag box corner).
 var _press_world := Vector2.ZERO
+## Unit clicked last in command mode, and when (for double-clicks).
+var _last_clicked: Unit
+var _last_click_time := -10.0
 ## Fading markers for issued orders: {pos: Vector2, color: Color, t: float}.
 var _markers: Array[Dictionary] = []
 
 
+## Group of the CommandInput (the minimap gives orders through it).
+const GROUP := "command_input"
+
+
 func _ready() -> void:
 	z_index = 90
+	add_to_group(GROUP)
+
+
+## Orders the selected units to `point` (attack what's there, or move).
+func order_at(point: Vector2) -> void:
+	var selection := SelectionManager.of(get_tree())
+	if selection:
+		_order_at(point, selection)
 
 
 func _process(delta: float) -> void:
@@ -106,11 +124,27 @@ func _handle_command_mouse(event: InputEventMouseButton, selection: SelectionMan
 		elif _pressing:
 			_pressing = false
 			if event.position.distance_to(_press_screen) < DRAG_THRESHOLD:
-				selection.click_select(_unit_at(get_global_mouse_position(), true), event.shift_pressed)
+				var clicked := _unit_at(get_global_mouse_position(), true)
+				var now := Time.get_ticks_msec() / 1000.0
+				if clicked and is_instance_valid(_last_clicked) and clicked == _last_clicked \
+						and now - _last_click_time <= DOUBLE_CLICK_TIME:
+					_select_type_on_screen(clicked, selection, event.shift_pressed)
+				else:
+					selection.click_select(clicked, event.shift_pressed)
+				_last_clicked = clicked
+				_last_click_time = now
 			else:
 				selection.select_in_rect(Rect2(_press_world, get_global_mouse_position() - _press_world), event.shift_pressed)
 	elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 		_order_at(get_global_mouse_position(), selection)
+
+
+## Double-click: every unit of the clicked unit's type currently on screen.
+func _select_type_on_screen(clicked: Unit, selection: SelectionManager, additive: bool) -> void:
+	var view := get_viewport().get_visible_rect()
+	var to_world := get_viewport().get_canvas_transform().affine_inverse()
+	var area := Rect2(to_world * view.position, Vector2.ZERO).expand(to_world * view.end)
+	selection.select_where(func(n): return (n as Unit).stats == clicked.stats and area.has_point(n.global_position), additive)
 
 
 # --- Orders -----------------------------------------------------------------

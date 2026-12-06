@@ -10,6 +10,7 @@ const ARC_POINTS := 24
 
 func _ready() -> void:
 	z_index = 100
+	visible = false  # F12 shows it together with the debug HUD
 
 
 func _unhandled_input(event: InputEvent) -> void:

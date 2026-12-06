@@ -4,6 +4,8 @@
 
 [resource]
 script = ExtResource("1")
+display_name = "Harvester"
+short_name = "H"
 max_speed = 185.0
 boost_multiplier = 1.3
 acceleration = 650.0

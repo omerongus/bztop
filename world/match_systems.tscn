@@ -7,14 +7,13 @@
 [ext_resource type="Script" path="res://ui/command_input.gd" id="5_cmd"]
 [ext_resource type="Script" path="res://ui/debug_world_overlay.gd" id="6_overlay"]
 [ext_resource type="Script" path="res://world/camera_rig.gd" id="7_cam"]
-[ext_resource type="Script" path="res://ui/player_hud.gd" id="8_phud"]
-[ext_resource type="Script" path="res://ui/build_menu.gd" id="9_build"]
 [ext_resource type="Script" path="res://ui/debug_hud.gd" id="10_dhud"]
 [ext_resource type="Script" path="res://ui/pause_menu.gd" id="11_pause"]
 [ext_resource type="Script" path="res://ui/game_over_screen.gd" id="12_over"]
 [ext_resource type="Script" path="res://systems/alert_monitor.gd" id="13_alerts"]
 [ext_resource type="Script" path="res://ui/alert_feed.gd" id="14_feed"]
 [ext_resource type="Script" path="res://ui/minimap.gd" id="15_minimap"]
+[ext_resource type="Script" path="res://ui/hud/hud.gd" id="90_hud"]
 
 [node name="MatchSystems" type="Node2D"]
 script = ExtResource("1_root")
@@ -44,40 +43,14 @@ script = ExtResource("6_overlay")
 [node name="Camera" type="Camera2D" parent="."]
 script = ExtResource("7_cam")
 
-[node name="PlayerHud" type="CanvasLayer" parent="."]
-script = ExtResource("8_phud")
-
-[node name="Label" type="Label" parent="PlayerHud"]
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = -64.0
-offset_right = 700.0
-offset_bottom = -12.0
-grow_vertical = 0
-
-[node name="BuildMenu" type="CanvasLayer" parent="."]
-script = ExtResource("9_build")
-
-[node name="Label" type="Label" parent="BuildMenu"]
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -340.0
-offset_top = 12.0
-offset_right = -12.0
-offset_bottom = 200.0
-grow_horizontal = 0
-
 [node name="DebugHud" type="CanvasLayer" parent="."]
 script = ExtResource("10_dhud")
 
 [node name="Label" type="Label" parent="DebugHud"]
 offset_left = 12.0
-offset_top = 12.0
+offset_top = 44.0
 offset_right = 400.0
-offset_bottom = 160.0
+offset_bottom = 240.0
 
 [node name="AlertFeed" type="CanvasLayer" parent="."]
 script = ExtResource("14_feed")
@@ -90,3 +63,6 @@ script = ExtResource("11_pause")
 
 [node name="GameOverScreen" type="CanvasLayer" parent="."]
 script = ExtResource("12_over")
+
+[node name="Hud" type="CanvasLayer" parent="."]
+script = ExtResource("90_hud")

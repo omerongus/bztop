@@ -60,6 +60,17 @@ func select_near(center: Vector2, radius: float, additive := false, include := C
 		and (not include.is_valid() or include.call(n))), additive)
 
 
+## Every unit the player could select right now.
+func commandable_units() -> Array:
+	return _candidates()
+
+
+## Selects every commandable unit for which `predicate(unit)` is true
+## (e.g. all Light Tanks), wherever they are.
+func select_where(predicate: Callable, additive := false) -> void:
+	_select(_candidates().filter(predicate), additive)
+
+
 ## Selects every commandable unit inside the world rectangle `rect`.
 func select_in_rect(rect: Rect2, additive := false) -> void:
 	var area := rect.abs()

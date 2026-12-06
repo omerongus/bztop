@@ -102,3 +102,13 @@ func test_select_near_with_include_filter() -> void:
 	selection.select_near(Vector2.ZERO, 100.0, false, func(n): return n == a)
 	assert_eq(selection.get_selected(), [a], "filter excludes b")
 	assert_true(b != null)
+
+
+func test_select_where_and_commandable_units() -> void:
+	var a := _unit(Vector2(10, 0))
+	var b := _unit(Vector2(5000, 0))
+	assert_eq(selection.commandable_units().size(), 2)
+	selection.select_where(func(n): return n.global_position.x > 100.0)
+	assert_eq(selection.get_selected(), [b], "far away units are selectable too")
+	selection.select_where(func(n): return n == a, true)
+	assert_eq(selection.get_selected().size(), 2, "additive")
