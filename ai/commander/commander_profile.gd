@@ -27,11 +27,16 @@ extends Resource
 @export var max_queue := 2
 
 @export_group("Tech")
-## Second production building (the Foundry builds it; it makes the Heavy
-## Tank, Artillery and the tech units).
+## Second production building (the Foundry builds it; it makes every
+## combat tank: Light, Heavy, Artillery and the tech units).
 @export var factory_item: BuildableData
-## Build the Factory once this many combat units have been built.
-@export var factory_after_combat := 2
+## Build the Factory once this many combat units have been built (0 = right
+## after the harvesters and sentries: the Foundry builds no tanks).
+@export var factory_after_combat := 0
+## Fast spotter the Foundry builds before the Factory is up.
+@export var scout_item: BuildableData
+## Scouts to keep (queued ones count).
+@export var desired_scouts := 1
 ## The Factory deploys this far (px) from the Foundry, beside the rally line.
 @export var factory_distance := 260.0
 ## Structure unlocking the tech units (BuildableData.requires).

@@ -13,6 +13,7 @@
 [ext_resource type="Resource" path="res://data/buildables/tech_center.tres" id="11"]
 [ext_resource type="Resource" path="res://data/buildables/rocket_tank.tres" id="12"]
 [ext_resource type="Resource" path="res://data/buildables/assault_tank.tres" id="13"]
+[ext_resource type="Resource" path="res://data/buildables/scout.tres" id="14"]
 
 [resource]
 script = ExtResource("1")
@@ -28,3 +29,4 @@ factory_item = ExtResource("10")
 tech_item = ExtResource("11")
 rocket_item = ExtResource("12")
 assault_item = ExtResource("13")
+scout_item = ExtResource("14")

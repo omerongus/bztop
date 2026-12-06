@@ -2,8 +2,8 @@ class_name Foundry
 extends MobileBuilding
 ## A team's mobile base (see MobileBuilding for packing and deploying).
 ## Deployed, it also takes scrap (DropOff) and repairs/rearms nearby allies
-## (ServiceAura). It builds the basics: Harvesters, light units, Constructors
-## and the Factory. Maps start it PACKED: picking where to deploy is the
+## (ServiceAura). It builds only the basics (Harvesters, Constructors, the
+## Factory), Scouts and Sentries: tanks need a Factory. Maps start it PACKED: picking where to deploy is the
 ## opening decision. Losing the last Foundry loses the match.
 
 ## Group of every Foundry (see Foundry.nearest()).

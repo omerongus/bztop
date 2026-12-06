@@ -322,7 +322,10 @@ func _produce(units: Array[Unit]) -> void:
 			sentries += 1
 	var scrap_pieces := get_tree().get_node_count_in_group(ScrapPickup.GROUP)
 	var item := choose_build(profile, harvesters, sentries, scrap_pieces, combat_built + _queued_combat(queued), _can_build)
-	if item != profile.harvester_item:
+	var is_combat_pick := item != profile.harvester_item and item != profile.sentry_item
+	if is_combat_pick and _scouts(units, queued) < profile.desired_scouts and profile.scout_item:
+		item = profile.scout_item  # cheap eyes early, from the Foundry
+	elif is_combat_pick:
 		if _wants_factory(units, queued):
 			item = profile.factory_item
 		elif _wants_constructor(units):
@@ -353,6 +356,17 @@ func _producer_for(item: BuildableData) -> MobileBuilding:
 ## and the tech tree allows it.
 func _can_build(item: BuildableData) -> bool:
 	return _producer_for(item) != null and TechTree.locked_by(get_tree(), team, item) == null
+
+
+## Our Scouts, queued ones included.
+func _scouts(units: Array[Unit], queued: Array[BuildableData]) -> int:
+	if profile.scout_item == null:
+		return 0
+	var count := queued.count(profile.scout_item)
+	for unit in units:
+		if unit.scene_file_path == profile.scout_item.scene.resource_path:
+			count += 1
+	return count
 
 
 ## A Factory once we have a few combat units, if we have none (or one queued).
@@ -596,7 +610,8 @@ func _is_combat(unit: Unit) -> bool:
 
 ## Queued orders (in `queued`) that are combat units.
 func _queued_combat(queued: Array[BuildableData]) -> int:
-	var combat := [profile.light_item, profile.heavy_item, profile.artillery_item, profile.rocket_item, profile.assault_item]
+	var combat := [profile.light_item, profile.heavy_item, profile.artillery_item, profile.rocket_item, profile.assault_item,
+		profile.scout_item]
 	return queued.filter(func(b): return b != null and combat.has(b)).size()
 
 

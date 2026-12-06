@@ -1,8 +1,8 @@
 class_name Factory
 extends MobileBuilding
 ## A second production building (see MobileBuilding for packing and
-## deploying), built by the Foundry. It makes the advanced units: Heavy Tank,
-## Artillery, Scout and, once the team owns a Tech Center, the Rocket Tank and
+## deploying), built by the Foundry. It makes every combat tank: Light Tank, Heavy Tank,
+## Artillery and, once the team owns a Tech Center, the Rocket Tank and
 ## the Assault Tank (BuildableData.requires). It has no scrap drop-off and no
 ## repair ring: losing it costs the tech, not the match.
 

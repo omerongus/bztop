@@ -7,7 +7,7 @@
 [ext_resource type="Resource" path="res://data/ai/default_ai.tres" id="10_ai"]
 [ext_resource type="Resource" path="res://data/buildables/heavy_tank.tres" id="20_b1"]
 [ext_resource type="Resource" path="res://data/buildables/artillery.tres" id="21_b2"]
-[ext_resource type="Resource" path="res://data/buildables/scout.tres" id="22_b3"]
+[ext_resource type="Resource" path="res://data/buildables/light_tank.tres" id="22_b3"]
 [ext_resource type="Resource" path="res://data/buildables/rocket_tank.tres" id="23_b4"]
 [ext_resource type="Resource" path="res://data/buildables/assault_tank.tres" id="24_b5"]
 [ext_resource type="Script" path="res://data/buildable_data.gd" id="11_bd"]
@@ -27,7 +27,7 @@ exit_offset = Vector2(95, 0)
 rally_offset = Vector2(220, 0)
 stats = ExtResource("3_stats")
 ai_controller_script = ExtResource("13_ctrl")
-buildables = Array[ExtResource("11_bd")]([ExtResource("20_b1"), ExtResource("21_b2"), ExtResource("22_b3"), ExtResource("23_b4"), ExtResource("24_b5")])
+buildables = Array[ExtResource("11_bd")]([ExtResource("22_b3"), ExtResource("20_b1"), ExtResource("21_b2"), ExtResource("23_b4"), ExtResource("24_b5")])
 default_ai_profile = ExtResource("10_ai")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
