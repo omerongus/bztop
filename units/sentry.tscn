@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://units/tank.tscn" id="1_base"]
+[ext_resource type="Resource" path="res://data/units/sentry.tres" id="2_stats"]
+
+[node name="Sentry" instance=ExtResource("1_base")]
+stats = ExtResource("2_stats")
+
+[node name="Hull" parent="."]
+boxy = true

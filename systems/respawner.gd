@@ -16,6 +16,8 @@ extends Marker2D
 @export var respawn_delay := 3.0
 ## Spawn at start. Disable to keep the marker without spawning.
 @export var enabled := true
+## Respawn after death. Off = a one-off starting unit.
+@export var respawn := true
 
 ## The currently alive unit, or null while waiting to respawn.
 var unit: Unit
@@ -34,5 +36,7 @@ func spawn() -> void:
 
 func _on_unit_destroyed(_unit: Unit) -> void:
 	unit = null
+	if not respawn:
+		return
 	await get_tree().create_timer(respawn_delay).timeout
 	spawn()

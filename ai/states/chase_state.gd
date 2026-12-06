@@ -17,6 +17,9 @@ func physics_update(delta: float) -> void:
 		machine.transition_to(&"attack")
 		return
 	var goal := ai.target_position()
+	if ai.profile.holds_position:
+		ai.aim_point = goal  # can't chase: keep watching where the target went
+		return
 	if not ai.target_visible and ai.unit.global_position.distance_to(goal) <= ARRIVE_DISTANCE:
 		ai.scan(delta)  # searched the spot: look around until memory runs out
 		return

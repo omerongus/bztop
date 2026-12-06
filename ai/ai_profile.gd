@@ -46,6 +46,9 @@ extends Resource
 @export_range(0.0, 1.0) var lead_accuracy := 0.65
 
 @export_group("Movement")
+## Defensive units (e.g. Sentries) never chase or strafe: they stay at their
+## home position and only turn and shoot.
+@export var holds_position := false
 ## Shortest time before the unit flips its strafing direction.
 @export var strafe_interval_min := 0.8
 ## Longest time before the unit flips its strafing direction.

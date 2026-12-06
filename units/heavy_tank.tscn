@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://units/tank.tscn" id="1_base"]
+[ext_resource type="Resource" path="res://data/units/heavy_tank.tres" id="2_stats"]
+[ext_resource type="Resource" path="res://weapons/data/heavy_cannon.tres" id="3_cannon"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_heavy"]
+radius = 24.0
+
+[node name="HeavyTank" instance=ExtResource("1_base")]
+stats = ExtResource("2_stats")
+
+[node name="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_heavy")
+
+[node name="PrimaryWeapon" parent="Turret"]
+position = Vector2(32, 0)
+data = ExtResource("3_cannon")
+
+[node name="SecondaryWeapon" parent="Turret"]
+position = Vector2(32, 0)
+
+[node name="HealthBar" parent="."]
+position = Vector2(0, -40)

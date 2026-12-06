@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UnitStats" format=3]
+
+[ext_resource type="Script" path="res://data/unit_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+max_speed = 240.0
+boost_multiplier = 1.4
+acceleration = 650.0
+glide_drag = 1.5
+hull_turn_speed = 5.0
+turret_turn_speed = 3.5
+radius = 24.0
+max_health = 220.0
+max_ammo = 260.0
+ammo_regen = 4.0
+scrap_value = 40

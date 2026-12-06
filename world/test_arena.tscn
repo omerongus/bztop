@@ -14,11 +14,13 @@
 [ext_resource type="PackedScene" path="res://buildings/foundry.tscn" id="12_foundry"]
 [ext_resource type="Script" path="res://economy/scrap_field.gd" id="13_field"]
 [ext_resource type="PackedScene" path="res://units/harvester.tscn" id="14_harvester"]
+[ext_resource type="Script" path="res://ui/build_menu.gd" id="15_build"]
 
 [node name="TestArena" type="Node2D"]
 
 [node name="Economy" type="Node" parent="."]
 script = ExtResource("11_economy")
+starting_scrap = 60
 
 [node name="Ground" type="Node2D" parent="."]
 script = ExtResource("1_grid")
@@ -78,6 +80,8 @@ position = Vector2(-1300, 0)
 [node name="RedFoundry" parent="Nav/Bases" instance=ExtResource("12_foundry")]
 position = Vector2(1300, 0)
 team = 2
+exit_offset = Vector2(-110, 0)
+rally_offset = Vector2(-240, 0)
 
 [node name="Scrap" type="Node2D" parent="."]
 
@@ -137,7 +141,7 @@ script = ExtResource("4_respawner")
 unit_scene = ExtResource("14_harvester")
 controller_kind = 2
 ai_profile = ExtResource("9_ai")
-respawn_delay = 10.0
+respawn = false
 
 [node name="RedHarvesterSpawn" type="Marker2D" parent="Spawns"]
 position = Vector2(1150, -200)
@@ -170,6 +174,19 @@ offset_top = -40.0
 offset_right = 600.0
 offset_bottom = -12.0
 grow_vertical = 0
+
+[node name="BuildMenu" type="CanvasLayer" parent="."]
+script = ExtResource("15_build")
+
+[node name="Label" type="Label" parent="BuildMenu"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -340.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = 200.0
+grow_horizontal = 0
 
 [node name="DebugHud" type="CanvasLayer" parent="."]
 script = ExtResource("6_hud")
