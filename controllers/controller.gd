@@ -11,6 +11,12 @@ var fire_secondary := false
 var boost := false
 
 
+## Called by the Unit when this controller takes over (after the Unit and its
+## components are ready). Use it instead of _ready() to reach the unit.
+func attach(_unit: Node2D) -> void:
+	pass
+
+
 ## Called by the Unit once per physics frame before it acts.
 func update_intent(_unit: Node2D, _delta: float) -> void:
 	pass

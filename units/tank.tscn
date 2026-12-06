@@ -50,6 +50,11 @@ position = Vector2(28, 0)
 script = ExtResource("8_weapon")
 data = ExtResource("10_mg")
 
+[node name="NavAgent" type="NavigationAgent2D" parent="."]
+path_desired_distance = 24.0
+target_desired_distance = 24.0
+radius = 20.0
+
 [node name="HealthBar" type="Node2D" parent="."]
 position = Vector2(0, -34)
 script = ExtResource("11_bar")

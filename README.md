@@ -12,12 +12,13 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/test_arena.tscn`)
 | Aim turret | Mouse |
 | Boost | Shift |
 | Fire cannon / machine gun | LMB / RMB |
-| Debug overlay | F3 |
+| Debug overlay (HUD + AI states/paths) | F3 |
 
 ## Architecture
 - `core/`: `EventBus` (only autoload, Observer), `Team`, `Layers`.
 - `components/`: composable unit parts. `HoverMotor` is a pure movement model (`step()`).
-- `controllers/`: Strategy pattern. A `Controller` fills an intent (move/aim/fire/boost); `PlayerController` reads input, and the AI controller comes later. Any `Unit` can be driven by either.
+- `controllers/`: Strategy pattern. A `Controller` fills an intent (move/aim/fire/boost); `PlayerController` reads input, `UnitAIController` runs an AI state machine. Any `Unit` can be driven by either. Controllers get the unit via `attach(unit)`, not `_ready()`.
+- `ai/`: generic `StateMachine`/`State`, `AimMath` (target leading), `AIProfile` resources (`data/ai/*.tres`), and the unit states `idle → chase → attack (strafe, lead) → retreat`.
 - `units/`: `Unit` (CharacterBody2D) wires components to its controller. Placeholder `_draw()` visuals.
 - `data/`: `UnitStats` and `WeaponData` scripts; unit `.tres` in `data/units/`, weapon `.tres` in `weapons/data/`. **Tune here, not in code.**
 - `weapons/`: ray-cast `Projectile` (no tunnelling, never hits its shooter).
@@ -25,7 +26,7 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/test_arena.tscn`)
 - `systems/`: `UnitFactory` (the only place units are created) and `Respawner`.
 - `effects/`: placeholder `Explosion`.
 - Feedback flows through signals: `HealthComponent.damaged/died`, `WeaponComponent.fired`, and `EventBus.player_unit_changed` / `camera_shake_requested` for the camera and HUD.
-- `world/`: `Block` (self-building obstacle), ground grid, `camera_rig` (smoothing + mouse look-ahead).
+- `world/`: `Block` (self-building obstacle), ground grid, `camera_rig` (smoothing + mouse look-ahead), `nav_region` (bakes the navmesh at startup from the walls/rocks under it).
 - `tests/`: `McpTestSuite` suites (files need `@tool`), run with godot-ai `test_run`.
 
 ## Tuning the feel (`data/units/light_tank.tres`)
@@ -37,7 +38,7 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/test_arena.tscn`)
 ## Roadmap (MVP)
 1. ✅ Feel prototype: hover movement, turret aim, camera, test arena
 2. ✅ Combat: weapons, projectiles, health, ammo, respawn, hit feedback
-3. Enemy tank AI (FSM + navigation)
+3. ✅ Enemy tank AI (FSM + navigation)
 4. Economy: scrap, Harvester, Foundry deposit
 5. Production: Foundry build queue, build menu
 6. Commanding: selection + orders (Command pattern)

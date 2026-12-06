@@ -1,0 +1,18 @@
+@tool
+class_name State
+extends Node
+## One state of a StateMachine. Override the hooks you need.
+
+var machine: StateMachine
+
+
+func enter() -> void:
+	pass
+
+
+func exit() -> void:
+	pass
+
+
+func physics_update(_delta: float) -> void:
+	pass

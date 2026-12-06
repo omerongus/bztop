@@ -7,52 +7,58 @@
 [ext_resource type="Script" path="res://world/camera_rig.gd" id="5_cam"]
 [ext_resource type="Script" path="res://ui/debug_hud.gd" id="6_hud"]
 [ext_resource type="Script" path="res://ui/player_hud.gd" id="7_phud"]
+[ext_resource type="Script" path="res://world/nav_region.gd" id="8_nav"]
+[ext_resource type="Resource" path="res://data/ai/default_ai.tres" id="9_ai"]
+[ext_resource type="Script" path="res://ui/debug_world_overlay.gd" id="10_overlay"]
 
 [node name="TestArena" type="Node2D"]
 
 [node name="Ground" type="Node2D" parent="."]
 script = ExtResource("1_grid")
 
-[node name="Walls" type="Node2D" parent="."]
+[node name="Nav" type="NavigationRegion2D" parent="."]
+script = ExtResource("8_nav")
 
-[node name="North" type="StaticBody2D" parent="Walls"]
+[node name="Walls" type="Node2D" parent="Nav"]
+
+[node name="North" type="StaticBody2D" parent="Nav/Walls"]
 position = Vector2(0, -1032)
 script = ExtResource("2_block")
 size = Vector2(3128, 64)
 
-[node name="South" type="StaticBody2D" parent="Walls"]
+[node name="South" type="StaticBody2D" parent="Nav/Walls"]
 position = Vector2(0, 1032)
 script = ExtResource("2_block")
 size = Vector2(3128, 64)
 
-[node name="West" type="StaticBody2D" parent="Walls"]
+[node name="West" type="StaticBody2D" parent="Nav/Walls"]
 position = Vector2(-1532, 0)
 script = ExtResource("2_block")
 size = Vector2(64, 2000)
 
-[node name="East" type="StaticBody2D" parent="Walls"]
+[node name="East" type="StaticBody2D" parent="Nav/Walls"]
 position = Vector2(1532, 0)
 script = ExtResource("2_block")
 size = Vector2(64, 2000)
 
-[node name="Obstacles" type="Node2D" parent="."]
+[node name="Obstacles" type="Node2D" parent="Nav"]
 
-[node name="Rock1" type="StaticBody2D" parent="Obstacles"]
+[node name="Rock1" type="StaticBody2D" parent="Nav/Obstacles"]
 position = Vector2(-450, -250)
 script = ExtResource("2_block")
 size = Vector2(160, 220)
 
-[node name="Rock2" type="StaticBody2D" parent="Obstacles"]
+[node name="Rock2" type="StaticBody2D" parent="Nav/Obstacles"]
 position = Vector2(400, 300)
 script = ExtResource("2_block")
 size = Vector2(260, 120)
 
-[node name="Rock3" type="StaticBody2D" parent="Obstacles"]
+[node name="Rock3" type="StaticBody2D" parent="Nav/Obstacles"]
 position = Vector2(700, -500)
 script = ExtResource("2_block")
 size = Vector2(120, 120)
 
-[node name="Rock4" type="StaticBody2D" parent="Obstacles"]
+[node name="Rock4" type="StaticBody2D" parent="Nav/Obstacles"]
 position = Vector2(-900, 550)
 script = ExtResource("2_block")
 size = Vector2(300, 80)
@@ -62,23 +68,32 @@ size = Vector2(300, 80)
 [node name="PlayerSpawn" type="Marker2D" parent="Spawns"]
 script = ExtResource("4_respawner")
 unit_scene = ExtResource("3_tank")
-player_controlled = true
+controller_kind = 1
 
-[node name="DummySpawnA" type="Marker2D" parent="Spawns"]
-position = Vector2(500, -150)
+[node name="EnemySpawnA" type="Marker2D" parent="Spawns"]
+position = Vector2(1150, -650)
 script = ExtResource("4_respawner")
 unit_scene = ExtResource("3_tank")
 team = 2
+controller_kind = 2
+ai_profile = ExtResource("9_ai")
+respawn_delay = 6.0
 
-[node name="DummySpawnB" type="Marker2D" parent="Spawns"]
-position = Vector2(-250, 450)
+[node name="EnemySpawnB" type="Marker2D" parent="Spawns"]
+position = Vector2(1150, 650)
 script = ExtResource("4_respawner")
 unit_scene = ExtResource("3_tank")
 team = 2
+controller_kind = 2
+ai_profile = ExtResource("9_ai")
+respawn_delay = 6.0
 
 [node name="Units" type="Node2D" parent="." groups=["unit_layer"]]
 
 [node name="Projectiles" type="Node2D" parent="." groups=["projectile_layer"]]
+
+[node name="DebugOverlay" type="Node2D" parent="."]
+script = ExtResource("10_overlay")
 
 [node name="Camera" type="Camera2D" parent="."]
 script = ExtResource("5_cam")

@@ -7,6 +7,7 @@ extends CharacterBody2D
 signal destroyed(unit: Unit)
 
 const PLAYER_GROUP := "player_unit"
+const ALL_GROUP := "units"
 
 @export var stats: UnitStats
 @export var team: Team.Id = Team.Id.BLUE
@@ -18,12 +19,14 @@ const PLAYER_GROUP := "player_unit"
 @onready var turret: Node2D = $Turret
 @onready var primary: WeaponComponent = get_node_or_null("Turret/PrimaryWeapon")
 @onready var secondary: WeaponComponent = get_node_or_null("Turret/SecondaryWeapon")
+@onready var nav_agent: NavigationAgent2D = get_node_or_null("NavAgent")
 
 var controller: Controller
 var _flash_tween: Tween
 
 
 func _ready() -> void:
+	add_to_group(ALL_GROUP)
 	motor.stats = stats
 	health.setup(stats.max_health)
 	ammo.setup(stats.max_ammo, stats.ammo_regen)
@@ -47,6 +50,8 @@ func set_controller(new_controller: Controller) -> void:
 			controller.reparent(self)
 		else:
 			add_child(controller)
+	if controller:
+		controller.attach(self)
 	if is_player_controlled():
 		add_to_group(PLAYER_GROUP)
 		EventBus.player_unit_changed.emit(self)
