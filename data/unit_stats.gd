@@ -37,5 +37,8 @@ extends Resource
 @export var ammo_regen := 4.0
 
 @export_group("Economy")
-## Scrap left on the ground when this unit is destroyed.
+## What this unit is worth in scrap: its build cost (kept equal; a test checks
+## it). A wreck drops this times the salvage multiplier rule (GameRules), plus
+## any carried cargo. At the default x1 scrap is conserved: destroying units is
+## how a team gets scrap once the fields run dry.
 @export var scrap_value := 20

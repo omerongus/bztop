@@ -102,6 +102,15 @@ static func wave_size(p: CommanderProfile, number: int) -> int:
 	return mini(p.first_wave_size + number * p.wave_growth, p.max_wave_size)
 
 
+## Wave size given the scrap left on the map: with the fields (nearly) empty
+## the only income is wrecks, so attack with what we have to start a fight.
+static func needed_wave_size(p: CommanderProfile, number: int, scrap_pieces: int) -> int:
+	var size := wave_size(p, number)
+	if scrap_pieces <= p.starved_scrap_pieces:
+		size = mini(size, p.starved_wave_size)
+	return size
+
+
 ## Fraction (0..1) of `positions` within `radius` of `point`.
 static func fraction_near(positions: Array[Vector2], point: Vector2, radius: float) -> float:
 	if positions.is_empty():
@@ -157,7 +166,7 @@ func _engage(squad: Squad) -> void:
 		var enemies := _enemies_near(unit.global_position, profile.engage_radius)
 		if not enemies.is_empty():
 			# Fight the closest enemy unit first (unless already on one).
-			if not (ai.target_locked and enemies.has(ai.target)):
+			if not (ai.target_locked and is_instance_valid(ai.target) and ai.target is Unit and enemies.has(ai.target)):
 				ai.give_order(AttackOrder.new(_closest(enemies, unit.global_position)))
 		elif squad.kind == Squad.Kind.WAVE:
 			if not (ai.target_locked and ai.target == base):
@@ -178,7 +187,7 @@ func _hunt(unit: Unit, squad: Squad) -> void:
 	if prey:
 		if not (ai.target_locked and ai.target == prey):
 			ai.give_order(AttackOrder.new(prey))
-	elif ai.target is Foundry or unit.global_position.distance_to(squad.objective) > ARRIVE_RADIUS * 2.0:
+	elif (is_instance_valid(ai.target) and ai.target is Foundry) or unit.global_position.distance_to(squad.objective) > ARRIVE_RADIUS * 2.0:
 		ai.give_order(MoveOrder.new(squad.objective))  # don't drift into the enemy base
 
 
@@ -255,7 +264,7 @@ func _launch_wave(units: Array[Unit]) -> void:
 	if target == null:
 		return
 	var reserve := _available(units)
-	var size := wave_size(profile, wave_number)
+	var size := needed_wave_size(profile, wave_number, get_tree().get_node_count_in_group(ScrapPickup.GROUP))
 	if reserve.size() - profile.home_guard < size:
 		return
 	var approach := (foundry.global_position - target.global_position).normalized()
@@ -276,7 +285,9 @@ func _launch_raid(units: Array[Unit]) -> void:
 		scrap.append((node as Node2D).global_position)
 	var point = pick_raid_point(scrap, target.global_position, profile.raid_min_base_distance)
 	if point == null:
-		return
+		point = pick_raid_point(_enemy_harvester_positions(), target.global_position, profile.raid_min_base_distance)
+	if point == null:
+		return  # no scrap and no harvester out in the open: nothing worth raiding
 	_form(Squad.Kind.RAID, _closest_n(reserve, point, profile.raid_size), point)
 	_raid_timer = profile.raid_interval
 
@@ -329,6 +340,16 @@ func _available(units: Array[Unit]) -> Array[Unit]:
 	for unit in units:
 		if _is_combat(unit) and not busy.has(unit) and not _repairing.has(unit.get_instance_id()):
 			result.append(unit)
+	return result
+
+
+## Positions of the enemy's harvesters (raid targets when the fields are empty).
+func _enemy_harvester_positions() -> Array[Vector2]:
+	var result: Array[Vector2] = []
+	for node in get_tree().get_nodes_in_group(Unit.ALL_GROUP):
+		var unit := node as Unit
+		if unit and unit.team != team and _is_harvester(unit):
+			result.append(unit.global_position)
 	return result
 
 

@@ -31,6 +31,11 @@ extends Resource
 @export var wave_growth := 1
 ## Wave size never exceeds this.
 @export var max_wave_size := 8
+## When the map holds this many scrap pieces or fewer, scrap must come from
+## wrecks: waves go out with only `starved_wave_size` units to start a fight.
+@export var starved_scrap_pieces := 10
+## Wave size while the map is starved of scrap.
+@export var starved_wave_size := 2
 ## Waves gather this far in front of the enemy Foundry, then fight their way in.
 @export var assault_standoff := 320.0
 ## Seconds a squad may spend gathering (or returning) before it acts anyway.
