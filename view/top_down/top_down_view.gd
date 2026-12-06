@@ -3,8 +3,9 @@ class_name TopDownView
 extends WorldView
 ## Straight-down presentation: the ground plane is the canvas, one ground px
 ## is one screen px at zoom 1. Visuals are Node2D children of their entities
-## (so they follow them for free); effects live under the view; a CameraRig
-## follows the player's unit.
+## (so they follow them for free) and hide what the fog of war hides; effects
+## live under the view; FogVisual darkens unseen ground; a CameraRig follows
+## the player's unit.
 
 ## Camera following the player (created in _ready).
 var camera: CameraRig
@@ -41,6 +42,7 @@ func _ready() -> void:
 	camera = CameraRig.new()
 	add_child(camera)
 	camera.make_current()
+	add_child(FogVisual.new())
 	add_child(CommandOverlayVisual.new())
 	add_child(DebugOverlayVisual.new())
 
@@ -52,6 +54,8 @@ func make_visual(entity: Node, kind: StringName) -> void:
 func spawn_effect(kind: StringName, ground_pos: Vector2, params: Dictionary) -> void:
 	match kind:
 		EFFECT_EXPLOSION:
+			if not Visibility.player_sees(get_tree(), ground_pos):
+				return  # hidden by the fog of war
 			var e := ExplosionVisual.new()
 			e.radius = params.get("radius", 20.0)
 			e.color = params.get("color", Color.ORANGE)

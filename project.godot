@@ -33,6 +33,7 @@ enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg")
 
 rules/friendly_fire=true
 rules/salvage_multiplier=1.0
+rules/fog_of_war=true
 ui/show_tips=true
 view/mode=0
 

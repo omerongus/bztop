@@ -15,7 +15,10 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	queue_redraw()  # health, production and rally change often enough
+	# Fog of war: an enemy Foundry shows once found (buildings don't move).
+	visible = foundry.is_players() or Visibility.player_explored(get_tree(), foundry.global_position)
+	if visible:
+		queue_redraw()  # health, production and rally change often enough
 
 
 func _draw() -> void:

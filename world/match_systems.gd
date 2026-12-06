@@ -22,6 +22,7 @@ func _ready() -> void:
 	($MatchController as MatchController).player_team = player_team
 	($AlertMonitor as AlertMonitor).team = player_team
 	$Minimap.map_bounds = map_bounds
+	($Visibility as Visibility).area = map_bounds
 	var view := WorldView.create(WorldView.configured_mode())
 	add_child(view)
 	move_child(view, $Units.get_index())  # effects and overlays over the map, under the HUD layers

@@ -22,7 +22,9 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	queue_redraw()  # follows hull/turret rotation
+	visible = Visibility.player_sees_node(get_tree(), unit)  # fog of war
+	if visible:
+		queue_redraw()  # follows hull/turret rotation
 
 
 func _draw() -> void:

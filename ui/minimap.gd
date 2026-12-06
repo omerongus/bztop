@@ -16,6 +16,10 @@ const PING_TIME := 3.0
 @export var map_bounds := Rect2(-2000, -1200, 4000, 2400)
 
 ## Drawing surface.
+## Fog of war drawn over the map.
+var _fog := FogTexture.new()
+## Set when Visibility finished a pass (the fog texture is rebuilt only then).
+var _fog_dirty := true
 var _canvas: Control
 ## World radius (px) a minimap click selects around.
 const CLICK_SELECT_RADIUS := 300.0
@@ -38,6 +42,11 @@ func _ready() -> void:
 	_canvas.mouse_filter = Control.MOUSE_FILTER_STOP
 	_canvas.add_to_group(Hud.BLOCKING_GROUP)
 	_canvas.draw.connect(_draw_map)
+	_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	(func():
+		var visibility := Visibility.of(get_tree())
+		if visibility:
+			visibility.updated.connect(func(team): _fog_dirty = _fog_dirty or team == Visibility.player_team(get_tree()))).call_deferred()
 	_canvas.gui_input.connect(_on_gui_input)
 	add_child(_canvas)
 	EventBus.alert_raised.connect(_on_alert)
@@ -130,10 +139,23 @@ func _draw_map() -> void:
 		var block := node as Block
 		var rect := Rect2(_to_map(block.global_position - block.size * 0.5), block.size * to_map_scale)
 		_canvas.draw_rect(rect.intersection(area), Color(0.45, 0.42, 0.38))
+	var fog_on := GameRules.fog_of_war()
+	var visibility := Visibility.of(tree)
+	if fog_on and visibility:
+		var grid := visibility.grid(Visibility.player_team(tree))
+		if _fog_dirty or _fog.texture == null:
+			_fog.update(grid)
+			_fog_dirty = false
+		var fog_area := FogTexture.area_of(grid)
+		_canvas.draw_texture_rect(_fog.texture, Rect2(_to_map(fog_area.position), fog_area.size * to_map_scale), false)
 	for node in tree.get_nodes_in_group(ScrapPickup.GROUP):
+		if fog_on and not Visibility.player_sees(tree, (node as Node2D).global_position):
+			continue
 		_canvas.draw_rect(Rect2(_to_map((node as Node2D).global_position) - Vector2.ONE * 0.5, Vector2.ONE * 1.5), Color(0.9, 0.8, 0.4, 0.7))
 	for node in tree.get_nodes_in_group(Foundry.GROUP):
 		var foundry := node as Foundry
+		if not foundry.is_players() and not Visibility.player_explored(tree, foundry.global_position):
+			continue  # not found yet
 		var center := _to_map(foundry.global_position)
 		_canvas.draw_rect(Rect2(center - Vector2(5, 5), Vector2(10, 10)), Team.color_of(foundry.team))
 		_canvas.draw_rect(Rect2(center - Vector2(5, 5), Vector2(10, 10)), Color.WHITE, false, 1.0)
@@ -141,7 +163,7 @@ func _draw_map() -> void:
 	var selected: Array = selection.get_selected() if selection else []
 	for node in tree.get_nodes_in_group(Unit.ALL_GROUP):
 		var unit := node as Unit
-		if unit == null:
+		if unit == null or not Visibility.player_sees_node(tree, unit):
 			continue
 		var point := _to_map(unit.global_position)
 		if unit.is_in_group(Unit.PLAYER_GROUP):

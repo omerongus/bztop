@@ -229,6 +229,8 @@ func _unit_at(point: Vector2, own_team: bool) -> Unit:
 		var unit := node as Unit
 		if unit == null or (unit.team == team) != own_team or (not own_team and unit.team == Team.Id.NEUTRAL):
 			continue
+		if not own_team and not Visibility.team_sees(get_tree(), team, unit.global_position):
+			continue  # hidden by the fog of war
 		var dist := unit.global_position.distance_to(point)
 		if dist <= unit.stats.radius + PICK_MARGIN and dist < best_dist:
 			best = unit
@@ -240,7 +242,8 @@ func _unit_at(point: Vector2, own_team: bool) -> Unit:
 func _enemy_building_at(point: Vector2) -> Node2D:
 	for node in get_tree().get_nodes_in_group(Foundry.GROUP):
 		var foundry := node as Foundry
-		if foundry and foundry.team != _player_team() and foundry.contains_point(point):
+		if foundry and foundry.team != _player_team() and foundry.contains_point(point) \
+				and Visibility.team_explored(get_tree(), _player_team(), foundry.global_position):
 			return foundry
 	return null
 
