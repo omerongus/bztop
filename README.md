@@ -24,7 +24,7 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/test_arena.tscn`)
 - `weapons/`: ray-cast `Projectile` (no tunnelling, never hits its shooter).
 - `core/game_rules.gd`: match rules as project settings, e.g. `gameplay/rules/friendly_fire` (default **on**).
 - `systems/`: `UnitFactory` (the only place units are created; picks the controller: none / player / the unit's own AI script) and `Respawner`.
-- `economy/`: `Economy` (per-team scrap bank, a node in the match scene, found via `Economy.of(tree)`), `ScrapPickup` (pieces on the ground, claimed by harvesters) and `ScrapField` (regrowing scrap areas).
+- `economy/`: `Economy` (per-team scrap bank, a node in the match scene, found via `Economy.of(tree)`), `ScrapPickup` (pieces on the ground, claimed by harvesters) and `ScrapField` (scrap areas). **Scrap is finite by design**: fields are stocked at match start and do not regrow (`regrow_interval` = 0 by default; a map may opt in). New scrap only enters the game from wrecks.
 - `buildings/`: `Foundry` (team base; Harvesters unload here, builds units from iteration 5).
 - Harvesters: `units/harvester.tscn` + `HarvesterController` (a `UnitAIController` with its own states `seek → return_cargo`). `CargoComponent` decides how scrap is collected: tanks bank it directly when driving over it, Harvesters carry up to their capacity. Destroyed units drop their `scrap_value` plus any cargo as scrap.
 - `effects/`: placeholder `Explosion`.

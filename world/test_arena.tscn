@@ -84,21 +84,25 @@ team = 2
 [node name="FieldNorth" type="Node2D" parent="Scrap"]
 position = Vector2(0, -650)
 script = ExtResource("13_field")
+max_pieces = 20
+radius = 160.0
 
 [node name="FieldSouth" type="Node2D" parent="Scrap"]
 position = Vector2(0, 650)
 script = ExtResource("13_field")
+max_pieces = 20
+radius = 160.0
 
 [node name="FieldBlue" type="Node2D" parent="Scrap"]
 position = Vector2(-650, 250)
 script = ExtResource("13_field")
-max_pieces = 8
+max_pieces = 12
 radius = 110.0
 
 [node name="FieldRed" type="Node2D" parent="Scrap"]
 position = Vector2(650, -250)
 script = ExtResource("13_field")
-max_pieces = 8
+max_pieces = 12
 radius = 110.0
 
 [node name="Spawns" type="Node2D" parent="."]

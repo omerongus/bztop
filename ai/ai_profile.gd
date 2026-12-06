@@ -16,7 +16,7 @@ extends Resource
 ## for this long before forgetting the target.
 @export var memory_duration := 5.0
 ## Seconds between perception updates. Higher = slower to react.
-@export var reaction_time := 0.35
+@export var reaction_time := 0.45
 ## Turret sweep speed (radians/s) while idle, so the view cone scans around. 0 = no sweep.
 @export var idle_scan_speed := 1.2
 
@@ -29,12 +29,21 @@ extends Resource
 @export var min_distance := 190.0
 ## Also fire the secondary weapon when the target is within this distance.
 @export var secondary_range := 420.0
-## Random aim offset (± degrees), re-rolled every perception update. 0 = perfect aim.
-@export var aim_error_deg := 4.0
+## Random aim offset (± degrees) against a standing target, re-rolled every
+## perception update. 0 = perfect aim.
+@export var aim_error_deg := 6.0
+## Extra aim offset (± degrees) against a target moving at full speed (scaled by
+## its speed), so dodging and strafing pay off.
+@export var moving_target_error_deg := 6.0
+## Target speed (px/s) at which moving_target_error_deg fully applies.
+@export var moving_target_reference_speed := 320.0
 ## Fire only when the turret points within this many degrees of the aim point.
 @export var fire_angle_tolerance_deg := 8.0
 ## Aim where a moving target will be when the shot arrives (see AimMath).
 @export var lead_targets := true
+## How much of the ideal lead the AI applies: 1 = perfect prediction,
+## 0 = aims at where the target is now. Below 1 shots trail fast movers.
+@export_range(0.0, 1.0) var lead_accuracy := 0.65
 
 @export_group("Movement")
 ## Shortest time before the unit flips its strafing direction.

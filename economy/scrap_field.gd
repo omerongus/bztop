@@ -1,15 +1,18 @@
 @tool
 class_name ScrapField
 extends Node2D
-## An area where scrap keeps appearing: fills up to `max_pieces` at start and
-## regrows one piece every `regrow_interval` seconds while below the limit.
+## An area of scrap. It is filled with `max_pieces` at match start.
+## Scrap is a FINITE resource by design: with the default regrow_interval of 0
+## a field never refills, so the map runs dry and teams must fight over what's
+## left (and over wrecks). A positive regrow_interval is available for special
+## maps or modes.
 
-## Most pieces this field holds at once.
+## Pieces placed at match start (and the cap when regrowing is on).
 @export var max_pieces := 12
 ## Pieces are scattered within this radius (px) of the field's centre.
 @export var radius := 140.0
-## Seconds between regrown pieces.
-@export var regrow_interval := 2.5
+## Seconds between regrown pieces. 0 = never regrows (default: scrap is finite).
+@export var regrow_interval := 0.0
 ## Scrap value of each piece.
 @export var piece_value := 5
 
@@ -27,7 +30,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if Engine.is_editor_hint():
+	if Engine.is_editor_hint() or regrow_interval <= 0.0:
 		return
 	_pieces = _pieces.filter(func(p): return is_instance_valid(p))
 	if _pieces.size() >= max_pieces:

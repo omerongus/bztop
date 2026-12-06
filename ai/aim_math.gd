@@ -28,3 +28,15 @@ static func intercept_point(origin: Vector2, target_pos: Vector2, target_vel: Ve
 	if t <= 0.0:
 		return target_pos
 	return target_pos + target_vel * t
+
+
+## Aim spread (± degrees) against a target moving at `target_speed`: the base
+## error plus a moving-target bonus that grows linearly up to `reference_speed`.
+static func aim_spread_deg(base_deg: float, moving_bonus_deg: float, target_speed: float, reference_speed: float) -> float:
+	var speed_factor := clampf(target_speed / reference_speed, 0.0, 1.0) if reference_speed > 0.0 else 0.0
+	return base_deg + moving_bonus_deg * speed_factor
+
+
+## Blends between aiming at the target (accuracy 0) and the ideal intercept (accuracy 1).
+static func partial_lead(target_pos: Vector2, intercept: Vector2, accuracy: float) -> Vector2:
+	return target_pos.lerp(intercept, clampf(accuracy, 0.0, 1.0))
