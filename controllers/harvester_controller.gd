@@ -2,12 +2,20 @@ class_name HarvesterController
 extends UnitAIController
 ## Harvester AI: find scrap → drive over it → when full (or nothing left),
 ## carry it home and unload at the nearest Foundry → repeat.
-## Runs home when shot at. Pieces are "claimed" so harvesters spread out.
+## Runs home when shot at while working. Pieces are "claimed" so harvesters
+## spread out.
+##
+## Orders: Move = drive there, then harvest from that spot (nearest scrap
+## first); Hold = park until the next order; Follow = escort the leader
+## (not working); Return = unload at the Foundry, then work. Attack orders
+## are ignored (unarmed).
 
 ## Harvester state id -> script.
 const HARVEST_STATES := {
 	&"seek": preload("res://ai/states/harvester/seek_state.gd"),
 	&"return_cargo": preload("res://ai/states/harvester/return_cargo_state.gd"),
+	&"parked": preload("res://ai/states/harvester/parked_state.gd"),
+	&"move": preload("res://ai/states/move_state.gd"),
 }
 
 ## The scrap piece this harvester is heading for (claimed by it), or null.
@@ -20,6 +28,23 @@ func _state_scripts() -> Dictionary:
 
 func _initial_state() -> StringName:
 	return &"seek"
+
+
+func after_move_state() -> StringName:
+	return &"seek"  # back to work, starting from the new spot
+
+
+func guard_state() -> StringName:
+	return &"parked"
+
+
+func order_attack(_enemy: Unit) -> void:
+	pass  # unarmed: keep doing what we were doing
+
+
+func order_return() -> void:
+	_clear_order_state()
+	machine.transition_to(&"return_cargo")
 
 
 func cargo() -> CargoComponent:
@@ -59,8 +84,10 @@ func release_scrap() -> void:
 
 func _on_damaged(amount: float, source: Node) -> void:
 	super(amount, source)
-	if machine and machine.current_id != &"return_cargo":
-		machine.transition_to(&"return_cargo")  # flee home with whatever we carry
+	# Flee home with whatever we carry, but only while working on our own:
+	# an explicit move/hold/follow order from the player is respected.
+	if machine and machine.current_id == &"seek":
+		machine.transition_to(&"return_cargo")
 
 
 func _exit_tree() -> void:

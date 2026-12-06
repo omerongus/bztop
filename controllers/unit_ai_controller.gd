@@ -15,6 +15,7 @@ const COMBAT_STATES := {
 	&"chase": preload("res://ai/states/chase_state.gd"),
 	&"attack": preload("res://ai/states/attack_state.gd"),
 	&"retreat": preload("res://ai/states/retreat_state.gd"),
+	&"move": preload("res://ai/states/move_state.gd"),
 }
 ## Seconds between navigation path recalculations while the goal stays put.
 ## Path queries are not free, so we don't recompute every frame.
@@ -23,6 +24,8 @@ const REPATH_INTERVAL := 0.25
 ## was computed (e.g. a moving target), recompute immediately instead of
 ## waiting for REPATH_INTERVAL.
 const REPATH_DISTANCE := 32.0
+## Units returning to base spread randomly within this radius (px) of the rally point.
+const RALLY_SPREAD := 90.0
 ## Distance (px) from the scan point used to steer the turret while sweeping.
 const SCAN_AIM_DISTANCE := 200.0
 
@@ -43,6 +46,19 @@ var home := Vector2.ZERO
 var machine: StateMachine
 ## True once this unit has retreated; it then fights to the death.
 var has_retreated := false
+
+## The last order given to this unit (null = acting on its own).
+var order: Order
+## Destination of the current MoveOrder.
+var move_goal := Vector2.ZERO
+## Unit being escorted (FollowOrder); `home` tracks it every frame.
+var leader: Node2D
+## This unit's slot relative to `leader`.
+var follow_offset := Vector2.ZERO
+## HoldOrder: behave like a Sentry (never chase) regardless of the profile.
+var hold_override := false
+## AttackOrder: keep this target no matter what (no switching, leash or memory loss).
+var target_locked := false
 
 ## Countdown to the next perception update (profile.reaction_time).
 var _sense_timer := 0.0
@@ -95,13 +111,118 @@ func update_intent(_unit: Node2D, delta: float) -> void:
 		_sense_timer = profile.reaction_time
 		_aim_error = randf_range(-1.0, 1.0)
 		_perceive()
-	if has_target() and not target_visible and _time_since_seen > profile.memory_duration:
+	_update_order_state()
+	if has_target() and not target_visible and not target_locked and _time_since_seen > profile.memory_duration:
 		forget_target()
 	machine.physics_update(delta)
 
 
+func _update_order_state() -> void:
+	if leader:
+		if is_instance_valid(leader) and not leader.is_queued_for_deletion():
+			home = leader.global_position + follow_offset
+		else:
+			leader = null  # leader died: guard where we are
+			home = unit.global_position
+	if target_locked and not has_target():
+		target_locked = false  # ordered target destroyed: guard here
+		home = unit.global_position
+
+
+## True when the current target is too far from home to keep chasing.
+func beyond_leash() -> bool:
+	return not target_locked and home.distance_to(target_position()) > profile.leash_radius
+
+
 func state_id() -> StringName:
 	return machine.current_id if machine else &""
+
+
+# --- Orders (see ai/orders) -------------------------------------------------
+
+## Name of the standing order shaping the unit's behaviour ("" = none), for HUD/debug.
+func order_label() -> String:
+	if target_locked:
+		return "attack"
+	if leader:
+		return "follow"
+	if hold_override:
+		return "hold"
+	if machine and machine.current_id == &"move":
+		return "move"
+	return ""
+
+
+## Whether the player/commander can give this unit orders. Specialised AIs
+## (e.g. Harvesters) may opt out.
+func accepts_orders() -> bool:
+	return true
+
+
+func give_order(new_order: Order) -> void:
+	order = new_order
+	new_order.apply(self)
+
+
+## State entered when a MoveOrder arrives. Specialised AIs override it
+## (e.g. Harvesters go back to work).
+func after_move_state() -> StringName:
+	return &"idle"
+
+
+## State that carries out Follow and Hold orders (it must move the unit to
+## `home` when it's away from it).
+func guard_state() -> StringName:
+	return &"idle"
+
+
+## True when the unit must not chase: a defensive profile or a HoldOrder.
+func holds_position() -> bool:
+	return profile.holds_position or hold_override
+
+
+func order_move(destination: Vector2) -> void:
+	_clear_order_state()
+	forget_target()
+	move_goal = destination
+	machine.transition_to(&"move")
+
+
+func order_attack(enemy: Unit) -> void:
+	_clear_order_state()
+	_set_target(enemy, can_see(enemy))
+	target_locked = true
+	machine.transition_to(&"chase")
+
+
+func order_follow(new_leader: Node2D, offset: Vector2) -> void:
+	_clear_order_state()
+	leader = new_leader
+	follow_offset = offset
+	home = leader.global_position + offset
+	machine.transition_to(guard_state())
+
+
+func order_hold() -> void:
+	_clear_order_state()
+	hold_override = true
+	home = unit.global_position
+	machine.transition_to(guard_state())
+
+
+## Go back to the Foundry rally point (repair and rearm) and guard it.
+func order_return() -> void:
+	var foundry := Foundry.nearest(unit.get_tree(), unit.team, unit.global_position)
+	if foundry == null:
+		return
+	var spread := Vector2.from_angle(randf() * TAU) * randf() * RALLY_SPREAD
+	order_move(foundry.global_position + foundry.rally_offset + spread)
+
+
+func _clear_order_state() -> void:
+	leader = null
+	hold_override = false
+	target_locked = false
 
 
 # --- Perception -------------------------------------------------------------
@@ -149,6 +270,10 @@ func should_retreat() -> bool:
 func _perceive() -> void:
 	if not has_target():
 		forget_target()
+	if target_locked and has_target():
+		target_visible = can_see(target)
+		_mark_seen()  # an ordered target is always tracked
+		return
 	var nearest := _nearest_visible_enemy()
 	if has_target():
 		target_visible = can_see(target)

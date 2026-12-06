@@ -49,6 +49,10 @@ extends Resource
 ## Defensive units (e.g. Sentries) never chase or strafe: they stay at their
 ## home position and only turn and shoot.
 @export var holds_position := false
+## Units give up chasing a target that gets further than this (px) from their
+## home (guard point, rally point, or the leader they follow). Attack orders
+## ignore it.
+@export var leash_radius := 650.0
 ## Shortest time before the unit flips its strafing direction.
 @export var strafe_interval_min := 0.8
 ## Longest time before the unit flips its strafing direction.
