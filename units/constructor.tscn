@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://components/builder.gd" id="4_builder"]
 [ext_resource type="Resource" path="res://data/buildables/gun_tower.tres" id="5_tower"]
 [ext_resource type="Resource" path="res://data/buildables/scrap_silo.tres" id="6_silo"]
+[ext_resource type="Resource" path="res://data/buildables/tech_center.tres" id="8_tech"]
 [ext_resource type="Script" path="res://data/buildable_data.gd" id="7_bd"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_cn"]
@@ -29,4 +30,4 @@ data = null
 
 [node name="Builder" type="Node" parent="."]
 script = ExtResource("4_builder")
-structures = Array[ExtResource("7_bd")]([ExtResource("5_tower"), ExtResource("6_silo")])
+structures = Array[ExtResource("7_bd")]([ExtResource("5_tower"), ExtResource("6_silo"), ExtResource("8_tech")])

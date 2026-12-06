@@ -108,17 +108,17 @@ func _land() -> void:
 			var health := HealthComponent.of(target)
 			if health:
 				var falloff := 1.0 - 0.5 * distance / maxf(data.splash_radius, 1.0)
-				health.take_damage(data.damage * falloff, shooter if is_instance_valid(shooter) else null)
+				health.take_damage(data.damage_against(target) * falloff, shooter if is_instance_valid(shooter) else null)
 	WorldView.effect(get_tree(), WorldView.EFFECT_EXPLOSION, global_position,
 		{radius = data.splash_radius, color = data.projectile_color, duration = 0.45})
 	EventBus.camera_shake_requested.emit(5.0, global_position)
 	queue_free()
 
 
-## Rough size of what a splash may catch (units: body radius; Foundry: half its block).
+## Rough size of what a splash may catch (units: body radius; deployed building: half its block).
 static func _body_radius(target: Node2D) -> float:
-	if target is Foundry and (target as Foundry).is_deployed():
-		return (target as Foundry).size.x * 0.5
+	if target is MobileBuilding and (target as MobileBuilding).is_deployed():
+		return (target as MobileBuilding).size.x * 0.5
 	if target is Unit:
 		return (target as Unit).stats.radius
 	return 0.0
@@ -127,7 +127,7 @@ static func _body_radius(target: Node2D) -> float:
 func _on_hit(hit: Dictionary) -> void:
 	var health := HealthComponent.of(hit.collider as Node)
 	if health:
-		health.take_damage(data.damage, shooter if is_instance_valid(shooter) else null)
+		health.take_damage(data.damage_against(hit.collider as Node), shooter if is_instance_valid(shooter) else null)
 	WorldView.effect(get_tree(), WorldView.EFFECT_EXPLOSION, hit.position,
 		{radius = data.impact_radius, color = data.projectile_color, duration = 0.2})
 	queue_free()

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="UnitStats" format=3]
+
+[ext_resource type="Script" path="res://data/unit_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Rocket Tank"
+short_name = "RT"
+max_speed = 220.0
+boost_multiplier = 1.4
+acceleration = 750.0
+glide_drag = 1.3
+hull_turn_speed = 6.0
+turret_turn_speed = 4.5
+radius = 20.0
+max_health = 120.0
+max_ammo = 220.0
+ammo_regen = 4.0
+vision_radius = 600.0
+scrap_value = 80
+top_part = 5

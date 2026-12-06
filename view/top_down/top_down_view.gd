@@ -17,7 +17,7 @@ static func build_visual(entity: Node, kind: StringName) -> void:
 	var visual: Node2D
 	match kind:
 		KIND_UNIT: visual = UnitVisual.new()
-		KIND_FOUNDRY: visual = FoundryVisual.new()
+		KIND_MOBILE_BUILDING: visual = MobileBuildingVisual.new()
 		KIND_BLOCK: visual = BlockVisual.new()
 		KIND_TERRAIN_ZONE: visual = TerrainZoneVisual.new()
 		KIND_SCRAP_FIELD: visual = ScrapFieldVisual.new()

@@ -7,14 +7,13 @@
 [ext_resource type="Script" path="res://components/service_aura.gd" id="5_aura"]
 [ext_resource type="Resource" path="res://data/buildables/harvester.tres" id="6_b1"]
 [ext_resource type="Resource" path="res://data/buildables/light_tank.tres" id="7_b2"]
-[ext_resource type="Resource" path="res://data/buildables/heavy_tank.tres" id="8_b3"]
 [ext_resource type="Resource" path="res://data/buildables/sentry.tres" id="9_b4"]
 [ext_resource type="Resource" path="res://data/ai/default_ai.tres" id="10_ai"]
 [ext_resource type="Script" path="res://data/buildable_data.gd" id="11_bd"]
 [ext_resource type="Script" path="res://components/hover_motor.gd" id="12_motor"]
-[ext_resource type="Script" path="res://controllers/foundry_controller.gd" id="13_ctrl"]
+[ext_resource type="Script" path="res://controllers/mobile_building_controller.gd" id="13_ctrl"]
 [ext_resource type="Script" path="res://components/drop_off.gd" id="16_drop"]
-[ext_resource type="Resource" path="res://data/buildables/artillery.tres" id="14_b5"]
+[ext_resource type="Resource" path="res://data/buildables/factory.tres" id="14_b5"]
 [ext_resource type="Resource" path="res://data/buildables/constructor.tres" id="15_b6"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_packed"]
@@ -27,7 +26,7 @@ motion_mode = 1
 script = ExtResource("1_foundry")
 stats = ExtResource("3_stats")
 ai_controller_script = ExtResource("13_ctrl")
-buildables = Array[ExtResource("11_bd")]([ExtResource("6_b1"), ExtResource("7_b2"), ExtResource("8_b3"), ExtResource("9_b4"), ExtResource("14_b5"), ExtResource("15_b6")])
+buildables = Array[ExtResource("11_bd")]([ExtResource("6_b1"), ExtResource("7_b2"), ExtResource("9_b4"), ExtResource("15_b6"), ExtResource("14_b5")])
 default_ai_profile = ExtResource("10_ai")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]

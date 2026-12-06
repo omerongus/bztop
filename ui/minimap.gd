@@ -152,19 +152,20 @@ func _draw_map() -> void:
 		if fog_on and not Visibility.player_sees(tree, (node as Node2D).global_position):
 			continue
 		_canvas.draw_rect(Rect2(_to_map((node as Node2D).global_position) - Vector2.ONE * 0.5, Vector2.ONE * 1.5), Color(0.9, 0.8, 0.4, 0.7))
-	for node in tree.get_nodes_in_group(Foundry.GROUP):
-		var foundry := node as Foundry
-		if not foundry.is_players() and not Visibility.player_explored(tree, foundry.global_position):
+	for node in tree.get_nodes_in_group(MobileBuilding.GROUP):
+		var building := node as MobileBuilding
+		if not building.is_players() and not Visibility.player_explored(tree, building.global_position):
 			continue  # not found yet
-		var center := _to_map(foundry.global_position)
-		_canvas.draw_rect(Rect2(center - Vector2(5, 5), Vector2(10, 10)), Team.color_of(foundry.team))
-		_canvas.draw_rect(Rect2(center - Vector2(5, 5), Vector2(10, 10)), Color.WHITE, false, 1.0)
+		var half := Vector2(5, 5) if building is Foundry else Vector2(4, 4)
+		var center := _to_map(building.global_position)
+		_canvas.draw_rect(Rect2(center - half, half * 2.0), Team.color_of(building.team))
+		_canvas.draw_rect(Rect2(center - half, half * 2.0), Color.WHITE, false, 1.0)
 	var selection := SelectionManager.of(tree)
 	var selected: Array = selection.get_selected() if selection else []
 	for node in tree.get_nodes_in_group(Unit.ALL_GROUP):
 		var unit := node as Unit
-		if unit == null or unit is Foundry or not Visibility.player_sees_node(tree, unit):
-			continue  # Foundries are drawn above
+		if unit == null or unit is MobileBuilding or not Visibility.player_sees_node(tree, unit):
+			continue  # Foundries and Factories are drawn above
 		var point := _to_map(unit.global_position)
 		if unit.is_in_group(Unit.PLAYER_GROUP):
 			_canvas.draw_circle(point, 3.5, Color.WHITE)

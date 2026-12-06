@@ -23,8 +23,28 @@ extends Resource
 @export var artillery_item: BuildableData
 ## Every Nth combat unit built is Artillery, unless it's a Heavy's turn (0 = never).
 @export var artillery_every := 5
-## Most orders the commander keeps in its Foundry's queue at once.
+## Most orders the commander keeps in each building's queue at once.
 @export var max_queue := 2
+
+@export_group("Tech")
+## Second production building (the Foundry builds it; it makes the Heavy
+## Tank, Artillery and the tech units).
+@export var factory_item: BuildableData
+## Build the Factory once this many combat units have been built.
+@export var factory_after_combat := 2
+## The Factory deploys this far (px) from the Foundry, beside the rally line.
+@export var factory_distance := 260.0
+## Structure unlocking the tech units (BuildableData.requires).
+@export var tech_item: BuildableData
+## The Constructor builds the Tech Center once this many waves have been sent.
+@export var tech_after_wave := 1
+## Anti-armor unit, built every `rocket_every` combat units once unlocked.
+@export var rocket_item: BuildableData
+@export var rocket_every := 4
+## Heaviest unit, built every `assault_every` combat units once unlocked
+## (its turn beats every other).
+@export var assault_item: BuildableData
+@export var assault_every := 7
 
 @export_group("Construction")
 ## Field builder (needs a Builder offering tower_item and silo_item).

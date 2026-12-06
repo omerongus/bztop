@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BuildableData" format=3]
+
+[ext_resource type="Script" path="res://data/buildable_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://units/rocket_tank.tscn" id="2"]
+[ext_resource type="Resource" path="res://data/ai/default_ai.tres" id="3"]
+[ext_resource type="Resource" path="res://data/buildables/tech_center.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Rocket Tank"
+scene = ExtResource("2")
+cost = 80
+build_time = 14.0
+ai_profile = ExtResource("3")
+requires = ExtResource("4")

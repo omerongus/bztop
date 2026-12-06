@@ -1,18 +1,26 @@
 class_name BuildPanel
 extends PanelContainer
-## Top-right panel for the player's Foundry: health, one compact button per
-## buildable (hotkey, name, cost; build time in the tooltip; disabled when
-## unaffordable or the queue is full) and the queue (click an order to cancel
-## it with a full refund). B collapses it to health + queue.
+## Top-right panel for the player's production buildings (Foundry, Factory):
+## a tab per building (Tab cycles; selecting one of them alone switches to
+## it), its health, one compact button per buildable (hotkey, name, cost;
+## build time in the tooltip; disabled when unaffordable, locked by the tech
+## tree or the queue is full) and the queue (click an order to cancel it with
+## a full refund). B collapses it to health + queue.
 ## Also handles the build hotkeys (1..N), X (cancel last) and R (rally point
-## at the cursor), so they work from anywhere on the map.
+## at the cursor) for the building shown, so they work from anywhere on the map.
 
 ## Seconds a feedback message stays visible.
 const MESSAGE_TIME := 1.5
 
-## Foundry health.
+## Building health.
 var _health := StatBar.new("FOUNDRY", Color(0.4, 0.9, 0.5))
-## Shown while the Foundry isn't deployed (it builds nothing then).
+## One tab button per player building (hidden while there is only one).
+var _tabs: HBoxContainer
+## Buildings the tabs were built for.
+var _tab_buildings: Array[MobileBuilding] = []
+## Building chosen by the player (Tab / tab click / selecting it).
+var _chosen: MobileBuilding
+## Shown while the building isn't deployed (it builds nothing then).
 var _status: Label
 ## One button per buildable, in the Foundry's order.
 var _buttons: Array[Button] = []
@@ -24,14 +32,14 @@ var _queue_row: HFlowContainer
 var _message: Label
 ## Seconds left for the message.
 var _message_timer := 0.0
-## Foundry the panel was built for (rebuilt when it changes).
-var _foundry: Foundry
+## Building the panel was built for (rebuilt when it changes).
+var _foundry: MobileBuilding
 ## Structure buttons, shown while Constructors are selected.
 var _construct_column: VBoxContainer
 ## Builder the structure buttons were built for.
 var _builder: Builder
 ## Keys of the structure buttons, in order (actions construct_1, construct_2).
-const CONSTRUCT_KEYS := ["Z", "C"]
+const CONSTRUCT_KEYS := ["Z", "C", "T"]
 
 
 func _ready() -> void:
@@ -41,6 +49,9 @@ func _ready() -> void:
 	column.add_theme_constant_override("separation", 3)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(column)
+	_tabs = HBoxContainer.new()
+	_tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_tabs)
 	column.add_child(_health)
 	_status = HudTheme.label("", true, HudTheme.WARNING)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -59,15 +70,35 @@ func _ready() -> void:
 	column.add_child(_construct_column)
 	_message = HudTheme.label("", true, HudTheme.WARNING)
 	column.add_child(_message)
-	var hint := HudTheme.label("X cancel · R rally · B hide", true, HudTheme.DIM_COLOR)
+	var hint := HudTheme.label("X cancel · R rally · B hide · Tab building", true, HudTheme.DIM_COLOR)
 	column.add_child(hint)
+	_bind_selection.call_deferred()
+
+
+func _bind_selection() -> void:
+	var selection := SelectionManager.of(get_tree())
+	if selection:
+		selection.selection_changed.connect(_on_selection_changed)
+
+
+## Selecting one of your buildings alone shows its menu.
+func _on_selection_changed(_selected) -> void:
+	var selection := SelectionManager.of(get_tree())
+	var picked := selection.get_selected() if selection else []
+	if picked.size() == 1 and picked[0] is MobileBuilding and _player_buildings().has(picked[0]):
+		_chosen = picked[0]
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	var foundry := _player_foundry()
 	if foundry == null:
 		return
-	if event.is_action_pressed("toggle_build_menu"):
+	if event.is_action_pressed("cycle_producer"):
+		var buildings := _player_buildings()
+		if buildings.size() > 1:
+			_chosen = buildings[(buildings.find(foundry) + 1) % buildings.size()]
+		get_viewport().set_input_as_handled()  # no UI focus change
+	elif event.is_action_pressed("toggle_build_menu"):
 		_build_column.visible = not _build_column.visible
 	elif event.is_action_pressed("set_rally"):
 		var view := WorldView.of(get_tree())
@@ -93,6 +124,7 @@ func _process(delta: float) -> void:
 		return
 	if foundry != _foundry:
 		_bind(foundry)
+	_update_tabs(foundry)
 	_update_constructor_buttons()
 	_health.set_values(foundry.health.current, foundry.health.max_health)
 	_status.text = status_text(foundry)
@@ -101,7 +133,9 @@ func _process(delta: float) -> void:
 	var full := foundry.production.items.size() >= foundry.production.max_size
 	for i in _buttons.size():
 		var item := foundry.buildables[i]
-		_buttons[i].disabled = full or economy == null or not economy.can_afford(foundry.team, item.cost)
+		var missing := TechTree.locked_by(get_tree(), foundry.team, item)
+		_buttons[i].disabled = full or missing != null or economy == null or not economy.can_afford(foundry.team, item.cost)
+		_buttons[i].text = "%d  %s" % [i + 1, item.display_name] + ("  · needs %s" % missing.display_name if missing else "")
 	if _queue_row.get_child_count() > 0 and foundry.production.current():
 		var first := _queue_row.get_child(0) as Button
 		first.text = "%s %d%%" % [foundry.production.current().display_name, roundi(foundry.production.current_ratio() * 100.0)]
@@ -117,6 +151,7 @@ func _update_constructor_buttons() -> void:
 		return
 	_builder = builder
 	for child in _construct_column.get_children():
+		_construct_column.remove_child(child)  # gone now, not at the end of the frame
 		child.queue_free()
 	if builder == null:
 		return
@@ -137,22 +172,47 @@ func _update_constructor_buttons() -> void:
 		_construct_column.add_child(button)
 
 
+## One tab per building; the shown one is highlighted. Hidden with a single building.
+func _update_tabs(shown: MobileBuilding) -> void:
+	var buildings := _player_buildings()
+	if buildings != _tab_buildings:
+		_tab_buildings = buildings
+		for child in _tabs.get_children():
+			_tabs.remove_child(child)  # gone now, not at the end of the frame
+			child.queue_free()
+		for building in buildings:
+			var tab := HudTheme.button(building.display_name())
+			tab.add_theme_font_size_override("font_size", HudTheme.SMALL_FONT_SIZE)
+			tab.tooltip_text = "Show the %s's build menu (Tab cycles)" % building.display_name()
+			tab.pressed.connect(func(): _chosen = building)
+			_tabs.add_child(tab)
+	_tabs.visible = buildings.size() > 1
+	for i in _tabs.get_child_count():
+		var tab := _tabs.get_child(i) as Button
+		if i < buildings.size():
+			tab.modulate = Color.WHITE if buildings[i] == shown else Color(1, 1, 1, 0.5)
+
+
 ## Why `foundry` isn't building ("" when deployed).
-static func status_text(foundry: Foundry) -> String:
+static func status_text(foundry: MobileBuilding) -> String:
 	match foundry.mode:
-		Foundry.Mode.PACKED:
+		MobileBuilding.Mode.PACKED:
 			return "PACKED: not building. Select it, then H = deploy here, E = drive + deploy"
-		Foundry.Mode.DEPLOYING:
+		MobileBuilding.Mode.DEPLOYING:
 			return "Clearing the site..." if foundry.clearing_site else "Deploying %d%%" % roundi(foundry.mode_progress * 100.0)
-		Foundry.Mode.PACKING:
+		MobileBuilding.Mode.PACKING:
 			return "Packing up %d%%" % roundi(foundry.mode_progress * 100.0)
 	return ""
 
 
 ## (Re)builds the buttons for `foundry`.
-func _bind(foundry: Foundry) -> void:
+func _bind(foundry: MobileBuilding) -> void:
+	if is_instance_valid(_foundry) and _foundry.production.queue_changed.is_connected(_refresh_queue):
+		_foundry.production.queue_changed.disconnect(_refresh_queue)
 	_foundry = foundry
+	_health.title = foundry.display_name().to_upper()
 	for child in _build_column.get_children():
+		_build_column.remove_child(child)  # gone now, not at the end of the frame
 		child.queue_free()
 	_buttons.clear()
 	for i in foundry.buildables.size():
@@ -175,6 +235,7 @@ func _bind(foundry: Foundry) -> void:
 
 func _refresh_queue() -> void:
 	for child in _queue_row.get_children():
+		_queue_row.remove_child(child)  # gone now, not at the end of the frame
 		child.queue_free()
 	if not is_instance_valid(_foundry):
 		return
@@ -197,7 +258,9 @@ func _build(index: int) -> void:
 	if foundry.build(index):
 		_say("Queued %s" % foundry.buildables[index].display_name, false)
 	else:
-		_say({"scrap": "Not enough scrap", "full": "Queue is full"}.get(foundry.production.last_error, "Can't build"), true)
+		var missing := TechTree.locked_by(get_tree(), foundry.team, foundry.buildables[index])
+		_say("Needs a %s (Constructor builds it)" % missing.display_name if missing \
+			else {"scrap": "Not enough scrap", "full": "Queue is full"}.get(foundry.production.last_error, "Can't build"), true)
 
 
 func _cancel(index: int) -> void:
@@ -207,8 +270,20 @@ func _cancel(index: int) -> void:
 			_say("Cancelled %s (+%d)" % [item.display_name, item.cost], false)
 
 
-func _player_foundry() -> Foundry:
-	return Foundry.nearest(get_tree(), Hud.player_team(get_tree()), Vector2.ZERO)
+## The building whose menu is shown: the chosen one, else the Foundry.
+func _player_foundry() -> MobileBuilding:
+	var buildings := _player_buildings()
+	if is_instance_valid(_chosen) and buildings.has(_chosen):
+		return _chosen
+	var foundry := Foundry.nearest(get_tree(), Hud.player_team(get_tree()), Vector2.ZERO)
+	return foundry if foundry else (buildings[0] if not buildings.is_empty() else null)
+
+
+## The player's Foundries and Factories, Foundries first.
+func _player_buildings() -> Array[MobileBuilding]:
+	var result := MobileBuilding.of_team_all(get_tree(), Hud.player_team(get_tree()))
+	result.sort_custom(func(a: MobileBuilding, b: MobileBuilding): return a is Foundry and not b is Foundry)
+	return result
 
 
 func _say(text: String, warning: bool) -> void:

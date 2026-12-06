@@ -1,30 +1,30 @@
-class_name FoundryController
+class_name MobileBuildingController
 extends UnitAIController
-## Drives a Foundry (mobile base). It has no weapons and no will of its own:
-## it waits for orders.
+## Drives a MobileBuilding (Foundry, Factory). It has no weapons and no will
+## of its own: it waits for orders.
 ##   Move   = pack up, drive there, deploy on arrival (if the ground allows).
 ##   Hold   = deploy where it stands.
 ##   Follow = pack up and follow the leader (deploy with Hold).
 ##   Attack / Return: ignored.
 ## A refused deploy is reported to the player as an alert.
 
-const FOUNDRY_STATES := {
+const BUILDING_STATES := {
 	&"standby": preload("res://ai/states/standby_state.gd"),
-	&"deploy": preload("res://ai/states/foundry/deploy_state.gd"),
+	&"deploy": preload("res://ai/states/building/deploy_state.gd"),
 	&"move": preload("res://ai/states/move_state.gd"),
 }
 
 
 func _state_scripts() -> Dictionary:
-	return FOUNDRY_STATES
+	return BUILDING_STATES
 
 
 func _initial_state() -> StringName:
 	return &"standby"
 
 
-func foundry() -> Foundry:
-	return unit as Foundry
+func building() -> MobileBuilding:
+	return unit as MobileBuilding
 
 
 func after_move_state() -> StringName:
@@ -36,7 +36,7 @@ func guard_state() -> StringName:
 
 
 func order_move(destination: Vector2, mode := MoveMode.Id.RUSH) -> void:
-	foundry().request_pack()
+	building().request_pack()
 	super(destination, mode)
 
 
@@ -47,7 +47,7 @@ func order_hold() -> void:
 
 
 func order_follow(new_leader: Node2D, offset: Vector2) -> void:
-	foundry().request_pack()
+	building().request_pack()
 	super(new_leader, offset)
 
 
@@ -56,14 +56,14 @@ func order_attack(_enemy: Node2D) -> void:
 
 
 func order_return() -> void:
-	pass  # it *is* the base
+	pass  # it is a base
 
 
 func order_label() -> String:
-	match foundry().mode:
-		Foundry.Mode.DEPLOYING:
+	match building().mode:
+		MobileBuilding.Mode.DEPLOYING:
 			return "deploying"
-		Foundry.Mode.PACKING:
+		MobileBuilding.Mode.PACKING:
 			return "packing"
 	return super()
 

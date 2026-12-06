@@ -24,7 +24,7 @@ var progress := 0.0
 var paused := false
 
 
-## Why the last enqueue() failed: "", "full", "scrap" or "invalid".
+## Why the last enqueue() failed: "", "full", "scrap", "locked" (see TechTree) or "invalid".
 var last_error := ""
 
 
@@ -33,6 +33,8 @@ func enqueue(item: BuildableData) -> bool:
 	last_error = ""
 	if item == null or item.scene == null:
 		last_error = "invalid"
+	elif is_inside_tree() and TechTree.locked_by(get_tree(), team, item) != null:
+		last_error = "locked"
 	elif items.size() >= max_size:
 		last_error = "full"
 	elif _economy() == null or not _economy().spend(team, item.cost):

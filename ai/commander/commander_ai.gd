@@ -5,13 +5,17 @@ extends Node
 ## same Orders (Command pattern). Every `think_interval` it:
 ##   1. repairs: sends badly damaged combat units back to the Foundry,
 ##   2. defends: sends available units at enemies near its Foundry or harvesters,
-##   3. produces: harvesters while there is scrap, sentries, then tanks,
+##   3. produces: harvesters while there is scrap, sentries, then tanks;
+##      the Foundry builds a Factory (deployed beside it) for the heavier
+##      units, and the Constructor a Tech Center for the tech units,
 ##   4. attacks: forms Squads (see Squad): growing attack waves on the enemy
 ##      Foundry and small raids on the enemy's harvesting area,
 ##   5. runs its squads (gather → engage → return) and regroups idle units,
 ##   6. keeps a Constructor busy: a Scrap Silo by a distant field on its
-##      side, then Gun Towers in front of the base.
-## Its Foundry starts packed; the commander deploys it first (_keep_deployed).
+##      side, the Tech Center, then Gun Towers in front of the base.
+## Its Foundry starts packed; the commander deploys it first, and its
+## Factory where it rolls out (_keep_deployed). Each order goes to a building
+## that offers it (_producer_for).
 
 ## Group of every CommanderAI (the debug HUD lists them).
 const GROUP := "commander_ai"
@@ -46,6 +50,8 @@ var _raid_timer := 0.0
 var _repairing := {}
 ## Sentries posted so far (used to pick the next guard slot).
 var _sentries_posted := 0
+## Buildings whose unit_built is connected (instance id -> true).
+var _bound := {}
 
 
 func _ready() -> void:
@@ -57,7 +63,14 @@ func _ready() -> void:
 func _bind_foundry() -> void:
 	foundry = _own_foundry()
 	if foundry:
-		foundry.unit_built.connect(_on_unit_built)
+		_bind_building(foundry)
+
+
+func _bind_building(building: MobileBuilding) -> void:
+	if _bound.has(building.get_instance_id()):
+		return
+	_bound[building.get_instance_id()] = true
+	building.unit_built.connect(_on_unit_built)
 
 
 func _physics_process(delta: float) -> void:
@@ -92,15 +105,23 @@ func describe() -> String:
 # --- Decisions (static so they can be unit-tested) -------------------------
 
 ## What to build next given the current counts (queued orders included).
-static func choose_build(p: CommanderProfile, harvesters: int, sentries: int, scrap_pieces: int, p_combat_built: int) -> BuildableData:
+## Combat units follow rhythms (every Nth is an Assault Tank, a Heavy, a
+## Rocket Tank or Artillery, in that priority); `can_build(item) -> bool`
+## skips what no building of ours offers or the tech tree still locks
+## (invalid Callable = everything can be built).
+static func choose_build(p: CommanderProfile, harvesters: int, sentries: int, scrap_pieces: int, p_combat_built: int,
+		can_build := Callable()) -> BuildableData:
 	if harvesters < p.desired_harvesters and scrap_pieces > 0:
 		return p.harvester_item
 	if sentries < p.desired_sentries:
 		return p.sentry_item
-	if p.heavy_every > 0 and p_combat_built % p.heavy_every == p.heavy_every - 1:
-		return p.heavy_item
-	if p.artillery_item and p.artillery_every > 0 and p_combat_built % p.artillery_every == p.artillery_every - 1:
-		return p.artillery_item
+	for rhythm in [[p.assault_item, p.assault_every], [p.heavy_item, p.heavy_every],
+			[p.rocket_item, p.rocket_every], [p.artillery_item, p.artillery_every]]:
+		var item: BuildableData = rhythm[0]
+		var every: int = rhythm[1]
+		if item and every > 0 and p_combat_built % every == every - 1 \
+				and (not can_build.is_valid() or can_build.call(item)):
+			return item
 	return p.light_item
 
 
@@ -247,38 +268,98 @@ func _defend(units: Array[Unit]) -> void:
 			ai.give_order(AttackOrder.new(_closest(threats, unit.global_position)))
 
 
-## The Foundry starts packed: deploy it where it stands (the map puts it at a
-## sensible base spot). If that ground is refused, drive toward the rally
-## point and try again there.
+## Deploys packed buildings: the Foundry where it stands (the map puts it
+## at a sensible base spot; if that ground is refused, toward the rally
+## point), a new Factory beside the Foundry (_factory_site).
 func _keep_deployed() -> void:
-	if foundry.mode != Foundry.Mode.PACKED:
-		return
-	var ai := foundry.controller as FoundryController
-	if ai == null or ai.state_id() == &"move":
-		return
-	if foundry.deploy_problem(foundry.global_position) == "":
-		ai.give_order(HoldOrder.new())
-	else:
-		ai.give_order(MoveOrder.new(foundry.global_position + foundry.rally_offset.normalized() * 150.0))
+	for building in MobileBuilding.of_team_all(get_tree(), team):
+		if building.mode != MobileBuilding.Mode.PACKED:
+			continue
+		var ai := building.controller as MobileBuildingController
+		if ai == null or ai.state_id() == &"move":
+			continue
+		var site: Variant = null
+		if building == foundry:
+			site = foundry.global_position if foundry.deploy_problem(foundry.global_position) == "" \
+				else foundry.global_position + foundry.rally_offset.normalized() * 150.0
+		else:
+			site = _factory_site(building)
+		if site == null:
+			continue
+		if building.global_position.distance_to(site) < 50.0:
+			ai.give_order(HoldOrder.new())
+		else:
+			ai.give_order(MoveOrder.new(site))
+
+
+## Where a Factory deploys: beside the Foundry, off the rally line, on
+## ground that allows it (null if none is found).
+func _factory_site(factory: MobileBuilding) -> Variant:
+	if factory.deploy_problem(factory.global_position) == "" \
+			and factory.global_position.distance_to(foundry.global_position) < profile.factory_distance * 1.6:
+		return factory.global_position  # already somewhere fine
+	var facing := foundry.rally_offset.normalized()
+	for side in [1.0, -1.0]:
+		for ring in [0.0, 70.0, 140.0]:
+			for step in (1 if ring == 0.0 else 8):
+				var point: Vector2 = foundry.global_position + facing.orthogonal() * side * profile.factory_distance \
+					+ Vector2.from_angle(TAU * step / 8.0) * ring
+				if factory.deploy_problem(point) == "":
+					return point
+	return null
 
 
 func _produce(units: Array[Unit]) -> void:
-	var queue := foundry.production.items
-	if queue.size() >= profile.max_queue:
-		return
-	var harvesters := queue.count(profile.harvester_item)
-	var sentries := queue.count(profile.sentry_item)
+	var queued: Array[BuildableData] = []
+	for building in MobileBuilding.of_team_all(get_tree(), team):
+		queued.append_array(building.production.items)
+	var harvesters := queued.count(profile.harvester_item)
+	var sentries := queued.count(profile.sentry_item)
 	for unit in units:
 		if _is_harvester(unit):
 			harvesters += 1
 		elif _is_sentry(unit):
 			sentries += 1
 	var scrap_pieces := get_tree().get_node_count_in_group(ScrapPickup.GROUP)
-	var item := choose_build(profile, harvesters, sentries, scrap_pieces, combat_built + _queued_combat())
-	if _wants_constructor(units) and item != profile.harvester_item:
-		item = profile.constructor_item
-	if item:
-		foundry.build_item(item)  # fails while we can't afford it: we simply save up
+	var item := choose_build(profile, harvesters, sentries, scrap_pieces, combat_built + _queued_combat(queued), _can_build)
+	if item != profile.harvester_item:
+		if _wants_factory(units, queued):
+			item = profile.factory_item
+		elif _wants_constructor(units):
+			item = profile.constructor_item
+	var economy := Economy.of(get_tree())
+	if item and scrap_pieces <= profile.starved_scrap_pieces and economy and not economy.can_afford(team, item.cost) \
+			and _queued_combat([item]) > 0:
+		item = profile.light_item  # no income but wrecks: don't save up for what we may never afford
+	var producer := _producer_for(item)
+	if producer:
+		producer.build_item(item)  # fails while we can't afford it: we simply save up
+
+
+## Our building that offers `item` with room in its queue (deployed ones
+## first), or null.
+func _producer_for(item: BuildableData) -> MobileBuilding:
+	if item == null:
+		return null
+	var best: MobileBuilding = null
+	for building in MobileBuilding.of_team_all(get_tree(), team):
+		if building.buildables.has(item) and building.production.items.size() < profile.max_queue \
+				and (best == null or (building.is_deployed() and not best.is_deployed())):
+			best = building
+	return best
+
+
+## Whether `item` can be ordered now: a building offers it (with queue room)
+## and the tech tree allows it.
+func _can_build(item: BuildableData) -> bool:
+	return _producer_for(item) != null and TechTree.locked_by(get_tree(), team, item) == null
+
+
+## A Factory once we have a few combat units, if we have none (or one queued).
+func _wants_factory(units: Array[Unit], queued: Array[BuildableData]) -> bool:
+	if profile.factory_item == null or combat_built < profile.factory_after_combat or queued.has(profile.factory_item):
+		return false
+	return Factory.of_team(get_tree(), team) == null
 
 
 func _wants_constructor(units: Array[Unit]) -> bool:
@@ -292,11 +373,13 @@ func _wants_constructor(units: Array[Unit]) -> bool:
 
 
 ## Gives idle Constructors a job: a silo first (if a distant field on our side
-## still has scrap), then gun towers up to desired_towers.
+## still has scrap), then the Tech Center (once we have a Factory and have
+## sent tech_after_wave waves), then gun towers up to desired_towers.
 func _construct(units: Array[Unit]) -> void:
 	var idle: Array[ConstructorController] = []
 	var towers := 0
 	var silos := 0
+	var techs := 0
 	var planned := {}
 	for unit in units:
 		var ai := unit.controller as ConstructorController
@@ -309,14 +392,22 @@ func _construct(units: Array[Unit]) -> void:
 			towers += 1
 		elif profile.silo_item and unit.scene_file_path == profile.silo_item.scene.resource_path:
 			silos += 1
+		elif profile.tech_item and unit.scene_file_path == profile.tech_item.scene.resource_path:
+			techs += 1
 	towers += planned.get(profile.tower_item, 0)
 	silos += planned.get(profile.silo_item, 0)
+	techs += planned.get(profile.tech_item, 0)
+	var wants_tech := profile.tech_item != null and wave_number >= profile.tech_after_wave \
+		and Factory.of_team(get_tree(), team) != null
 	for ai in idle:
 		var site: Variant = null
 		var item: BuildableData = null
 		if profile.silo_item and silos == 0:
 			site = _silo_site()
 			item = profile.silo_item
+		if site == null and wants_tech and techs == 0:
+			site = _tech_site()
+			item = profile.tech_item
 		if site == null and profile.tower_item and towers < profile.desired_towers and wave_number >= profile.towers_after_wave:
 			site = _tower_site(towers)
 			item = profile.tower_item
@@ -326,6 +417,8 @@ func _construct(units: Array[Unit]) -> void:
 		if ai.job == item:
 			if item == profile.silo_item:
 				silos += 1
+			elif item == profile.tech_item:
+				techs += 1
 			else:
 				towers += 1
 
@@ -350,6 +443,11 @@ func _silo_site() -> Variant:
 	if best == null:
 		return null
 	return _valid_site(profile.silo_item, (best as Vector2).move_toward(foundry.global_position, 160.0))
+
+
+## Behind the Foundry (away from the enemy), where the Tech Center is safest.
+func _tech_site() -> Variant:
+	return _valid_site(profile.tech_item, foundry.global_position - foundry.rally_offset.normalized() * 170.0)
 
 
 ## The Nth tower post: an arc in front of the Foundry, outside the sentries.
@@ -425,7 +523,9 @@ func _regroup(units: Array[Unit]) -> void:
 
 
 func _on_unit_built(unit: Unit) -> void:
-	if _is_sentry(unit):
+	if unit is MobileBuilding:
+		_bind_building(unit)  # a Factory: _keep_deployed sets it up
+	elif _is_sentry(unit):
 		unit.controller.give_order(MoveOrder.new(_sentry_slot(_sentries_posted)))
 		_sentries_posted += 1
 	elif _is_combat(unit):
@@ -494,13 +594,14 @@ func _is_combat(unit: Unit) -> bool:
 	return unit.is_armed() and unit.is_mobile() and not _is_sentry(unit) and not _is_harvester(unit)
 
 
-func _queued_combat() -> int:
-	return foundry.production.items.filter(func(b): return b == profile.light_item or b == profile.heavy_item \
-		or (b != null and b == profile.artillery_item)).size()
+## Queued orders (in `queued`) that are combat units.
+func _queued_combat(queued: Array[BuildableData]) -> int:
+	var combat := [profile.light_item, profile.heavy_item, profile.artillery_item, profile.rocket_item, profile.assault_item]
+	return queued.filter(func(b): return b != null and combat.has(b)).size()
 
 
 func _own_foundry() -> Foundry:
-	for node in get_tree().get_nodes_in_group(Foundry.GROUP):
+	for node in get_tree().get_nodes_in_group(Foundry.FOUNDRY_GROUP):
 		if (node as Foundry).team == team:
 			return node
 	return null
@@ -508,7 +609,7 @@ func _own_foundry() -> Foundry:
 
 func _enemy_foundry() -> Foundry:
 	var best: Foundry = null
-	for node in get_tree().get_nodes_in_group(Foundry.GROUP):
+	for node in get_tree().get_nodes_in_group(Foundry.FOUNDRY_GROUP):
 		var other := node as Foundry
 		if other.team != team and other.team != Team.Id.NEUTRAL and not other.is_queued_for_deletion() \
 				and (best == null or other.global_position.distance_to(foundry.global_position) < best.global_position.distance_to(foundry.global_position)):

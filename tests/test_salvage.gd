@@ -12,6 +12,11 @@ const BUILDABLES := [
 	"res://data/buildables/constructor.tres",
 	"res://data/buildables/gun_tower.tres",
 	"res://data/buildables/scrap_silo.tres",
+	"res://data/buildables/tech_center.tres",
+	"res://data/buildables/factory.tres",
+	"res://data/buildables/scout.tres",
+	"res://data/buildables/rocket_tank.tres",
+	"res://data/buildables/assault_tank.tres",
 ]
 
 

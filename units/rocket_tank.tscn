@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://units/tank.tscn" id="1_base"]
+[ext_resource type="Resource" path="res://data/units/rocket_tank.tres" id="2_stats"]
+[ext_resource type="Resource" path="res://weapons/data/rockets.tres" id="3_rockets"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_rocket"]
+radius = 20.0
+
+[node name="RocketTank" instance=ExtResource("1_base")]
+stats = ExtResource("2_stats")
+
+[node name="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_rocket")
+
+[node name="PrimaryWeapon" parent="Turret"]
+position = Vector2(26, 0)
+data = ExtResource("3_rockets")
+
+[node name="SecondaryWeapon" parent="Turret"]
+position = Vector2(26, 0)

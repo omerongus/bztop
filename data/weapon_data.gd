@@ -24,6 +24,10 @@ extends Resource
 ## Size of the impact effect in px (visual; lobbed shells use splash_radius).
 @export var impact_radius := 14.0
 
+## Damage multiplier against armored targets (UnitStats.armored): above 1
+## for anti-armor weapons (rockets), below 1 for small arms.
+@export var armor_multiplier := 1.0
+
 @export_group("Lobbed")
 ## Lobbed shells fly over everything and land where the shooter aimed
 ## (between min_range and the range), then damage all within splash_radius.
@@ -41,3 +45,11 @@ extends Resource
 @export var recoil := 0.0
 ## Camera shake strength (px) when the player fires this weapon.
 @export var fire_shake := 0.0
+
+
+## Damage this weapon deals to `target` (armored units take armor_multiplier times more).
+func damage_against(target: Node) -> float:
+	var unit := target as Unit
+	if unit and unit.stats and unit.stats.armored:
+		return damage * armor_multiplier
+	return damage

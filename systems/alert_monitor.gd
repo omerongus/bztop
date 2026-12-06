@@ -30,12 +30,14 @@ var _critical := {}
 var _idle_rich := 0.0
 ## Seconds the player's Foundry has been packed and standing still.
 var _packed_idle := 0.0
+## MobileBuildings already watched (instance id -> true).
+var _watched := {}
 
 
 func _ready() -> void:
 	EventBus.unit_spawned.connect(_on_unit_spawned)
 	EventBus.unit_destroyed.connect(_on_unit_destroyed)
-	_watch_foundries.call_deferred()
+	_watch_buildings.call_deferred()
 
 
 func _physics_process(delta: float) -> void:
@@ -47,7 +49,7 @@ func _physics_process(delta: float) -> void:
 ## Reminds the player that a packed Foundry builds nothing.
 func _check_packed(delta: float) -> void:
 	var foundry := Foundry.of_team(get_tree(), team)
-	if foundry == null or foundry.mode != Foundry.Mode.PACKED or foundry.velocity.length() > 10.0:
+	if foundry == null or foundry.mode != MobileBuilding.Mode.PACKED or foundry.velocity.length() > 10.0:
 		_packed_idle = 0.0
 		return
 	_packed_idle += delta
@@ -71,20 +73,28 @@ func _check_unspent(delta: float) -> void:
 		_raise(&"unspent", "%d scrap unspent: build at your Foundry (number keys)" % economy.get_scrap(team), foundry.global_position, false)
 
 
-func _watch_foundries() -> void:
-	for node in get_tree().get_nodes_in_group(Foundry.GROUP):
-		var foundry := node as Foundry
-		if foundry.team != team:
-			continue
-		foundry.health.damaged.connect(func(_amount, source): _on_foundry_damaged(foundry, source))
-		foundry.production.item_finished.connect(func(item: BuildableData):
-			_raise(&"built", "%s ready" % item.display_name, foundry.global_position + foundry.rally_offset, false))
-		foundry.mode_changed.connect(func(mode: Foundry.Mode):
-			if mode == Foundry.Mode.DEPLOYED:
-				_raise(&"deployed", "Foundry deployed: building, repairs and scrap unloading online", foundry.global_position, false))
+## Watches the team's Foundries and Factories (those on the map at start;
+## built ones arrive through _on_unit_spawned).
+func _watch_buildings() -> void:
+	for building in MobileBuilding.of_team_all(get_tree(), team):
+		_watch(building)
 
 
-func _on_foundry_damaged(foundry: Foundry, source: Node) -> void:
+func _watch(building: MobileBuilding) -> void:
+	if _watched.has(building.get_instance_id()):
+		return
+	_watched[building.get_instance_id()] = true
+	building.health.damaged.connect(func(_amount, source): _on_building_damaged(building, source))
+	building.unit_built.connect(func(unit: Unit):
+		var hint := ", packed: select it and press H to deploy" if unit is MobileBuilding else ""
+		_raise(&"built", "%s ready%s" % [unit.stats.display_name, hint], unit.global_position, false))
+	building.mode_changed.connect(func(mode: MobileBuilding.Mode):
+		if mode == MobileBuilding.Mode.DEPLOYED:
+			var online := "building, repairs and scrap unloading online" if building is Foundry else "production online"
+			_raise(&"deployed", "%s deployed: %s" % [building.display_name(), online], building.global_position, false))
+
+
+func _on_building_damaged(foundry: MobileBuilding, source: Node) -> void:
 	if not _is_hostile(source):
 		return
 	if foundry.health.ratio() < CRITICAL_RATIO and not _critical.has(foundry.get_instance_id()):
@@ -97,7 +107,11 @@ func _on_foundry_damaged(foundry: Foundry, source: Node) -> void:
 func _on_unit_spawned(node: Node) -> void:
 	var unit := node as Unit
 	if unit and unit.team == team:
-		unit.health.damaged.connect(func(_amount, source): _on_unit_damaged(unit, source))
+		if unit is MobileBuilding:
+			_watch.call_deferred(unit)  # once its components are ready
+
+		else:
+			unit.health.damaged.connect(func(_amount, source): _on_unit_damaged(unit, source))
 
 
 func _on_unit_damaged(unit: Unit, source: Node) -> void:

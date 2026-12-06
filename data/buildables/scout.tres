@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BuildableData" format=3]
+
+[ext_resource type="Script" path="res://data/buildable_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://units/scout.tscn" id="2"]
+[ext_resource type="Resource" path="res://data/ai/scout_ai.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Scout"
+scene = ExtResource("2")
+cost = 40
+build_time = 7.0
+ai_profile = ExtResource("3")

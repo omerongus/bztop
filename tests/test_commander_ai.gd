@@ -48,6 +48,22 @@ func test_artillery_every_nth_unless_heavy() -> void:
 	assert_eq(CommanderAI.choose_build(p, 2, 2, 10, 3), p.light_item)
 
 
+func test_tech_units_follow_their_rhythm_when_buildable() -> void:
+	var rocket := BuildableData.new()
+	var assault := BuildableData.new()
+	p.rocket_item = rocket
+	p.rocket_every = 4
+	p.assault_item = assault
+	p.assault_every = 7
+	p.heavy_every = 3
+	var everything := func(_item): return true
+	assert_eq(CommanderAI.choose_build(p, 2, 2, 10, 3, everything), rocket, "4th combat unit is a rocket tank")
+	assert_eq(CommanderAI.choose_build(p, 2, 2, 10, 6, everything), assault, "7th: assault beats every other turn")
+	var no_tech := func(item): return item != rocket and item != assault
+	assert_eq(CommanderAI.choose_build(p, 2, 2, 10, 3, no_tech), p.light_item, "locked: a light tank instead")
+	assert_eq(CommanderAI.choose_build(p, 2, 2, 10, 20, no_tech), p.heavy_item, "the heavy's turn still counts")
+
+
 func test_starved_map_sends_smaller_waves() -> void:
 	assert_eq(CommanderAI.needed_wave_size(p, 0, 50), 3, "fields full: normal wave")
 	assert_eq(CommanderAI.needed_wave_size(p, 0, p.starved_scrap_pieces), p.starved_wave_size, "fields empty: fight for wrecks")
