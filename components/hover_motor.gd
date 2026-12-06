@@ -5,6 +5,7 @@ extends Node
 ## unit-tested without physics. The owning Unit applies the result with
 ## move_and_slide().
 
+## Movement tuning (set by the Unit from its UnitStats).
 var stats: UnitStats
 
 

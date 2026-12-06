@@ -3,6 +3,7 @@ class_name GameRules
 ## Match rules. Stored as project settings so they appear in
 ## Project Settings > Gameplay and can be changed at runtime by menus.
 
+## Project setting key: whether shots can damage units of the shooter's team.
 const FRIENDLY_FIRE := "gameplay/rules/friendly_fire"
 
 

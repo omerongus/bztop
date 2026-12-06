@@ -2,9 +2,13 @@ class_name Explosion
 extends Node2D
 ## Placeholder burst: a flash plus an expanding, fading ring.
 
+## Final ring radius in px.
 var radius := 20.0
+## Ring color.
 var color := Color.ORANGE
+## Lifetime in seconds.
 var duration := 0.3
+## Seconds since the explosion started.
 var _t := 0.0
 
 

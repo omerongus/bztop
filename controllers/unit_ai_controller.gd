@@ -2,29 +2,60 @@ class_name UnitAIController
 extends Controller
 ## AI Strategy for a single unit. A StateMachine of AIStates decides intent;
 ## this class provides the shared senses and motor skills they use
-## (target selection, line of sight, pathing, aiming, firing discipline).
+## (perception, target memory, pathing, aiming, firing discipline).
+##
+## Perception is limited: the unit sees enemies only inside its view cone
+## (centred on the turret) and sight range, or very close by (awareness radius),
+## and always needs line of sight. When it loses sight of its target it goes to
+## the last known position and forgets the target after `memory_duration`.
 
+## State id -> script. The machine starts in &"idle".
 const STATES := {
 	&"idle": preload("res://ai/states/idle_state.gd"),
 	&"chase": preload("res://ai/states/chase_state.gd"),
 	&"attack": preload("res://ai/states/attack_state.gd"),
 	&"retreat": preload("res://ai/states/retreat_state.gd"),
 }
+## Seconds between navigation path recalculations while the goal stays put.
+## Path queries are not free, so we don't recompute every frame.
 const REPATH_INTERVAL := 0.25
+## If the navigation goal moves more than this many pixels since the last path
+## was computed (e.g. a moving target), recompute immediately instead of
+## waiting for REPATH_INTERVAL.
 const REPATH_DISTANCE := 32.0
+## Distance (px) from the scan point used to steer the turret while sweeping.
+const SCAN_AIM_DISTANCE := 200.0
 
+## Behaviour tuning (perception, combat, movement, retreat).
 @export var profile: AIProfile
 
+## The unit this controller drives (set in attach()).
 var unit: Unit
+## Current enemy of interest. May be out of sight: see `target_visible`.
 var target: Unit
+## Whether `target` was visible at the last perception update.
+var target_visible := false
+## Where `target` was last seen (or last shot us from).
+var last_known_position := Vector2.ZERO
+## Spawn position; idle units return here.
 var home := Vector2.ZERO
+## Runs the AIStates (idle, chase, attack, retreat).
 var machine: StateMachine
+## True once this unit has retreated; it then fights to the death.
 var has_retreated := false
 
+## Countdown to the next perception update (profile.reaction_time).
 var _sense_timer := 0.0
+## Seconds since `target` was last seen.
+var _time_since_seen := 0.0
+## Countdown to the next forced path recalculation (REPATH_INTERVAL).
 var _repath_timer := 0.0
+## Goal the current navigation path was computed for.
 var _nav_goal := Vector2.INF
+## Current aim offset in radians (re-rolled each perception update).
 var _aim_error := 0.0
+## Direction the idle turret sweep is pointing, in radians.
+var _scan_angle := 0.0
 
 
 static func create(p_profile: AIProfile) -> UnitAIController:
@@ -37,6 +68,7 @@ static func create(p_profile: AIProfile) -> UnitAIController:
 func attach(p_unit: Node2D) -> void:
 	unit = p_unit as Unit
 	home = unit.global_position
+	_scan_angle = unit.turret.global_rotation
 	if machine:
 		machine.queue_free()
 	machine = StateMachine.new()
@@ -52,13 +84,14 @@ func attach(p_unit: Node2D) -> void:
 
 func update_intent(_unit: Node2D, delta: float) -> void:
 	clear_intent()
+	_time_since_seen += delta
 	_sense_timer -= delta
 	if _sense_timer <= 0.0:
 		_sense_timer = profile.reaction_time
 		_aim_error = deg_to_rad(randf_range(-profile.aim_error_deg, profile.aim_error_deg))
-		_update_target()
-	if not has_target():
-		target = null
+		_perceive()
+	if has_target() and not target_visible and _time_since_seen > profile.memory_duration:
+		forget_target()
 	machine.physics_update(delta)
 
 
@@ -66,20 +99,38 @@ func state_id() -> StringName:
 	return machine.current_id if machine else &""
 
 
-# --- Senses -----------------------------------------------------------------
+# --- Perception -------------------------------------------------------------
 
 func has_target() -> bool:
 	return is_instance_valid(target) and not target.is_queued_for_deletion()
 
 
+func forget_target() -> void:
+	target = null
+	target_visible = false
+
+
+## The target's real position when visible, otherwise where it was last seen.
+func target_position() -> Vector2:
+	return target.global_position if target_visible else last_known_position
+
+
 func distance_to_target() -> float:
-	return unit.global_position.distance_to(target.global_position)
+	return unit.global_position.distance_to(target_position())
 
 
 func is_enemy(other: Unit) -> bool:
 	return other != unit and other.team != unit.team and other.team != Team.Id.NEUTRAL
 
 
+## View cone + range + awareness radius + line of sight.
+func can_see(other: Unit) -> bool:
+	return Vision.in_view(unit.global_position, unit.turret.global_rotation, other.global_position,
+			profile.sight_range, profile.view_angle_deg, profile.awareness_radius) \
+		and has_line_of_sight(other.global_position)
+
+
+## True when no wall blocks the straight line from the unit to `point`.
 func has_line_of_sight(point: Vector2) -> bool:
 	var query := PhysicsRayQueryParameters2D.create(unit.global_position, point, Layers.WORLD)
 	return unit.get_world_2d().direct_space_state.intersect_ray(query).is_empty()
@@ -90,37 +141,56 @@ func should_retreat() -> bool:
 		and unit.health.ratio() < profile.retreat_health_ratio
 
 
-func _update_target() -> void:
-	# Keep a known target until it gets too far away (we chase it around cover).
-	if has_target() and distance_to_target() <= profile.lose_target_range:
-		var nearest := _nearest_visible_enemy()
-		if nearest and nearest != target \
-				and unit.global_position.distance_to(nearest.global_position) < distance_to_target() * 0.6:
-			target = nearest  # switch only to a clearly closer threat
-		return
-	target = _nearest_visible_enemy()
+func _perceive() -> void:
+	if not has_target():
+		forget_target()
+	var nearest := _nearest_visible_enemy()
+	if has_target():
+		target_visible = can_see(target)
+		if target_visible:
+			_mark_seen()
+		# Switch only to a visible threat that is clearly closer.
+		if nearest and nearest != target and unit.global_position.distance_to(nearest.global_position) \
+				< unit.global_position.distance_to(target.global_position) * 0.6:
+			_set_target(nearest, true)
+	elif nearest:
+		_set_target(nearest, true)
+
+
+func _set_target(new_target: Unit, visible: bool) -> void:
+	target = new_target
+	target_visible = visible
+	_mark_seen()
+
+
+func _mark_seen() -> void:
+	last_known_position = target.global_position
+	_time_since_seen = 0.0
 
 
 func _nearest_visible_enemy() -> Unit:
 	var best: Unit = null
-	var best_dist := profile.sight_range
+	var best_dist := INF
 	for node in unit.get_tree().get_nodes_in_group(Unit.ALL_GROUP):
 		var other := node as Unit
 		if other == null or not is_enemy(other):
 			continue
 		var dist := unit.global_position.distance_to(other.global_position)
-		if dist < best_dist and has_line_of_sight(other.global_position):
+		if dist < best_dist and can_see(other):
 			best = other
 			best_dist = dist
 	return best
 
 
+## Being shot reveals the attacker's position, even from outside the view cone.
 func _on_damaged(_amount: float, source: Node) -> void:
-	# Fight back against whoever shoots us, even from outside sight range.
 	var attacker := source as Unit
-	if attacker and is_instance_valid(attacker) and is_enemy(attacker):
-		if not has_target() or distance_to_target() > unit.global_position.distance_to(attacker.global_position):
-			target = attacker
+	if attacker == null or not is_instance_valid(attacker) or not is_enemy(attacker):
+		return
+	if not has_target() or not target_visible or attacker == target:
+		target = attacker
+		target_visible = can_see(attacker)
+		_mark_seen()
 
 
 # --- Movement ---------------------------------------------------------------
@@ -157,17 +227,27 @@ func separation() -> Vector2:
 	return push
 
 
+## Sweep the turret (and with it the view cone) around while looking for enemies.
+func scan(delta: float) -> void:
+	_scan_angle = wrapf(_scan_angle + profile.idle_scan_speed * delta, -PI, PI)
+	aim_point = unit.turret.global_position + Vector2.from_angle(_scan_angle) * SCAN_AIM_DISTANCE
+
+
 # --- Weapons ----------------------------------------------------------------
 
 func aim_at_target() -> void:
 	var origin := unit.turret.global_position
-	var point := target.global_position
-	if profile.lead_targets and unit.primary and unit.primary.data:
+	var point := target_position()
+	if target_visible and profile.lead_targets and unit.primary and unit.primary.data:
 		point = AimMath.intercept_point(origin, point, target.velocity, unit.primary.data.projectile_speed)
 	aim_point = origin + (point - origin).rotated(_aim_error)
+	_scan_angle = unit.turret.global_rotation  # resume sweeping from here later
 
 
+## Sets the fire intents when the turret is on target and nothing friendly is in the way.
 func fire_if_aimed() -> void:
+	if not target_visible:
+		return
 	var origin := unit.turret.global_position
 	var desired := (aim_point - origin).angle()
 	var error := absf(angle_difference(unit.turret.global_rotation, desired))

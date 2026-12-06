@@ -4,10 +4,14 @@ extends Node
 ## Minimal finite state machine. States are child nodes keyed by id.
 ## The owner drives it by calling physics_update() each frame.
 
+## Emitted after every transition, with the previous and the new state id.
 signal state_changed(from: StringName, to: StringName)
 
+## All registered states: StringName id -> State node.
 var states := {}  # StringName -> State
+## The active state, or null before start().
 var current: State
+## Id of the active state (&"" before start()).
 var current_id: StringName = &""
 
 

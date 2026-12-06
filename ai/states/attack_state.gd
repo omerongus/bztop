@@ -1,10 +1,15 @@
 extends AIState
-## Circle-strafe around the target at a preferred distance, leading shots.
+## Circle-strafe around a visible target at a preferred distance, leading shots.
 
+## Below this speed (px/s) while touching a wall, the unit counts as blocked
+## and flips its strafing direction early.
 const STUCK_SPEED := 60.0
+## Tolerance (px) around profile.preferred_distance before moving in or out.
 const RANGE_BAND := 60.0
 
+## +1 or -1: which way the unit is circling the target.
 var strafe_sign := 1.0
+## Countdown until the next strafing direction flip.
 var strafe_timer := 0.0
 
 
@@ -20,9 +25,8 @@ func physics_update(delta: float) -> void:
 	if ai.should_retreat():
 		machine.transition_to(&"retreat")
 		return
-	var target_pos := ai.target.global_position
 	var distance := ai.distance_to_target()
-	if distance > ai.profile.attack_range * 1.2 or not ai.has_line_of_sight(target_pos):
+	if not ai.target_visible or distance > ai.profile.attack_range * 1.2:
 		machine.transition_to(&"chase")
 		return
 
@@ -32,7 +36,7 @@ func physics_update(delta: float) -> void:
 		strafe_sign = -strafe_sign
 		_reset_strafe_timer()
 
-	var to_target := (target_pos - ai.unit.global_position).normalized()
+	var to_target := (ai.target_position() - ai.unit.global_position).normalized()
 	var radial := 0.0
 	if distance > ai.profile.preferred_distance + RANGE_BAND:
 		radial = 1.0

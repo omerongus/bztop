@@ -4,11 +4,15 @@ extends Node2D
 ## A weapon mounted on a turret. Place it at the muzzle; it fires along its
 ## global +X. Handles cooldown, ammo cost, spread and spawning projectiles.
 
+## Emitted after each shot, with the firing direction (used for recoil and camera shake).
 signal fired(weapon: WeaponComponent, direction: Vector2)
 
+## Scene instantiated for every shot.
 const PROJECTILE_SCENE := preload("res://weapons/projectile.tscn")
 
+## What this weapon fires and how often (damage, speed, ammo cost...).
 @export var data: WeaponData
+## Seconds until the weapon can fire again.
 var cooldown := 0.0
 
 

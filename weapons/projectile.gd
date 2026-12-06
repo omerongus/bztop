@@ -4,12 +4,18 @@ extends Node2D
 ## position, so fast shots never tunnel. Never hits its shooter; hits allies
 ## only when friendly fire is on (GameRules).
 
+## Max units a shot may pass through per step (shooter/allies when friendly fire is off).
 const MAX_PASS_THROUGH := 4
 
+## Weapon that fired this shot (damage, speed, range, looks).
 var data: WeaponData
+## Team of the shooter.
 var team: Team.Id
+## Unit that fired (credited for damage; never hit by its own shot). May be freed mid-flight.
 var shooter: Node2D
+## Normalized flight direction.
 var direction := Vector2.RIGHT
+## Distance flown so far, in px; the shot expires at data.projectile_range.
 var traveled := 0.0
 
 

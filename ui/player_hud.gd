@@ -1,7 +1,9 @@
 extends CanvasLayer
 ## Minimal player HUD: hull and ammo of the unit the player controls.
 
+## Text output.
 @onready var label: Label = $Label
+## The player's current unit (null while dead).
 var unit: Unit
 
 

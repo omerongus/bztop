@@ -2,7 +2,9 @@ extends NavigationRegion2D
 ## Bakes the navigation mesh at startup from the static colliders below this
 ## node (walls, rocks), so level edits never need a manual re-bake.
 
+## Walkable area outline (world rectangle) before obstacles are cut out.
 @export var bounds := Rect2(-1500, -1000, 3000, 2000)
+## Clearance (px) kept from walls and rocks, so paths fit the tanks.
 @export var agent_radius := 28.0
 
 

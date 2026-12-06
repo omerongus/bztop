@@ -1,7 +1,11 @@
 extends Node2D
-## F3 world-space debug: AI state above each AI unit and its navigation path.
+## F3 world-space debug: for each AI unit, its state, target, aim line,
+## view cone, awareness radius, last known target position and nav path.
 
+## Label font size in pixels.
 const FONT_SIZE := 12
+## Points used to draw the view-cone arc.
+const ARC_POINTS := 24
 
 
 func _ready() -> void:
@@ -26,12 +30,31 @@ func _draw() -> void:
 		if ai == null:
 			continue
 		var color := Team.color_of(unit.team).lightened(0.5)
+		var pos := unit.global_position
+		_draw_perception(ai, pos, color)
 		var label := String(ai.state_id())
 		if ai.has_target():
-			label += " → %s" % ai.target.name
-			draw_line(unit.global_position, ai.aim_point, Color(color, 0.25), 1.0)
-		draw_string(font, unit.global_position + Vector2(-40, 46), label, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, color)
+			label += " → %s%s" % [ai.target.name, "" if ai.target_visible else " (lost)"]
+			draw_line(pos, ai.aim_point, Color(color, 0.25), 1.0)
+			if not ai.target_visible:
+				draw_circle(ai.last_known_position, 8.0, Color(color, 0.6), false, 1.5)
+		draw_string(font, pos + Vector2(-40, 46), label, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, color)
 		if unit.nav_agent and not unit.nav_agent.is_navigation_finished():
 			var path := unit.nav_agent.get_current_navigation_path()
 			if path.size() > 1:
 				draw_polyline(path, Color(color, 0.5), 1.5)
+
+
+func _draw_perception(ai: UnitAIController, pos: Vector2, color: Color) -> void:
+	var p := ai.profile
+	var cone_color := Color(color, 0.18)
+	if p.awareness_radius > 0.0:
+		draw_arc(pos, p.awareness_radius, 0.0, TAU, ARC_POINTS, cone_color, 1.0)
+	var facing := ai.unit.turret.global_rotation
+	if p.view_angle_deg >= 360.0:
+		draw_arc(pos, p.sight_range, 0.0, TAU, ARC_POINTS * 2, cone_color, 1.0)
+		return
+	var half := deg_to_rad(p.view_angle_deg) * 0.5
+	draw_arc(pos, p.sight_range, facing - half, facing + half, ARC_POINTS, cone_color, 1.0)
+	draw_line(pos, pos + Vector2.from_angle(facing - half) * p.sight_range, cone_color, 1.0)
+	draw_line(pos, pos + Vector2.from_angle(facing + half) * p.sight_range, cone_color, 1.0)

@@ -4,17 +4,29 @@ extends Resource
 ## Tuning data for a unit type. Edit the .tres files to balance the game.
 
 @export_group("Movement")
-@export var max_speed := 320.0          ## px/s at normal thrust
-@export var boost_multiplier := 1.6     ## max speed multiplier while boosting
-@export var acceleration := 900.0       ## px/s² toward the desired velocity
-@export var glide_drag := 1.2           ## exponential decay per second with no input (low = slidey)
-@export var hull_turn_speed := 8.0      ## rad/s, visual hull orientation
-@export var turret_turn_speed := 6.0    ## rad/s
+## Top speed in px/s without boost.
+@export var max_speed := 320.0
+## Top speed multiplier while boosting (1.6 = 60% faster).
+@export var boost_multiplier := 1.6
+## How fast velocity changes toward the input direction, in px/s².
+## Lower = more slide when changing direction.
+@export var acceleration := 900.0
+## How quickly the unit glides to a stop with no input (exponential decay per second).
+## Lower = longer glide.
+@export var glide_drag := 1.2
+## How fast the hull turns to face the movement direction, in rad/s (visual only).
+@export var hull_turn_speed := 8.0
+## How fast the turret turns toward the aim point, in rad/s. Lower = harder to aim.
+@export var turret_turn_speed := 6.0
 
 @export_group("Body")
+## Body radius in px (used for visuals and explosion size).
 @export var radius := 18.0
+## Health when fully repaired.
 @export var max_health := 100.0
 
 @export_group("Ammo")
+## Capacity of the shared ammo pool.
 @export var max_ammo := 200.0
-@export var ammo_regen := 4.0           ## per second, everywhere (service bays come later)
+## Ammo regained per second, everywhere on the map (service bays come later).
+@export var ammo_regen := 4.0

@@ -2,6 +2,7 @@ extends AIState
 ## Low health: boost away from the target (toward home when that helps) while
 ## still shooting back. Happens at most once per life.
 
+## Seconds left before the retreat ends.
 var timer := 0.0
 
 
@@ -16,9 +17,9 @@ func physics_update(delta: float) -> void:
 		machine.transition_to(&"idle")
 		return
 	var pos := ai.unit.global_position
-	var target_pos := ai.target.global_position
-	var away := (pos - target_pos).normalized()
-	var home_is_safer := ai.home.distance_to(target_pos) > pos.distance_to(target_pos)
+	var threat := ai.target_position()
+	var away := (pos - threat).normalized()
+	var home_is_safer := ai.home.distance_to(threat) > pos.distance_to(threat)
 	var dir := ai.navigate_to(ai.home) if home_is_safer else away
 	ai.move_dir = (dir + ai.separation()).limit_length(1.0)
 	ai.boost = true

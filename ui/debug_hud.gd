@@ -1,7 +1,9 @@
 extends CanvasLayer
 ## F3 debug overlay. Shows tuning-relevant numbers for the player's unit.
 
+## Text output.
 @onready var label: Label = $Label
+## The player's unit being inspected.
 var unit: Unit
 
 
