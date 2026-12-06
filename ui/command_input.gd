@@ -7,7 +7,8 @@ extends Node2D
 ##                      then everything). Harvesters are selected by
 ##                      click/box or control groups.
 ##                      E move to cursor / attack the enemy under it
-##                      F follow me   H hold   G return to base   Esc clear
+##                      F follow me   H hold   G return to base
+##                      Esc clear selection (pauses when nothing is selected)
 ##                      F1..F8 recall group   Ctrl+F1..F8 assign group
 ## Command mode (hold Ctrl): weapons off, LMB click/drag selects
 ##                      (Shift adds), RMB = move/attack at cursor.
@@ -71,8 +72,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_give_all(selection, func(_i, _n): return HoldOrder.new())
 	elif event.is_action_pressed("order_return"):
 		_give_all(selection, func(_i, _n): return ReturnOrder.new())
-	elif event.is_action_pressed("clear_selection"):
+	elif event.is_action_pressed("clear_selection") and not selection.get_selected().is_empty():
 		selection.clear()
+		get_viewport().set_input_as_handled()  # Esc cleared the selection: don't also pause
 	else:
 		for number in range(1, SelectionManager.GROUP_COUNT + 1):
 			if event.is_action_pressed("group_%d" % number):
@@ -115,7 +117,9 @@ func _handle_command_mouse(event: InputEventMouseButton, selection: SelectionMan
 
 ## Attack the enemy under `point`, or move there in formation.
 func _order_at(point: Vector2, selection: SelectionManager) -> void:
-	var enemy := _unit_at(point, false)
+	var enemy: Node2D = _unit_at(point, false)
+	if enemy == null:
+		enemy = _enemy_building_at(point)
 	if enemy:
 		_give_all(selection, func(_i, _n): return AttackOrder.new(enemy))
 		_mark(enemy.global_position, Color(1, 0.3, 0.3))
@@ -173,6 +177,15 @@ func _unit_at(point: Vector2, own_team: bool) -> Unit:
 			best = unit
 			best_dist = dist
 	return best
+
+
+## The enemy building under `point`, or null.
+func _enemy_building_at(point: Vector2) -> Node2D:
+	for node in get_tree().get_nodes_in_group(Foundry.GROUP):
+		var foundry := node as Foundry
+		if foundry and foundry.team != _player_team() and foundry.contains_point(point):
+			return foundry
+	return null
 
 
 func _player_team() -> Team.Id:

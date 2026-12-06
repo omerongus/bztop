@@ -4,6 +4,9 @@ extends StaticBody2D
 ## from scrap (ProductionQueue) and repairs/rearms nearby allies (ServiceAura).
 ## Losing it will lose the match (iteration 7).
 
+## Emitted when a unit rolls out of this Foundry (after its controller is attached).
+signal unit_built(unit: Unit)
+
 ## Group of every Foundry (see Foundry.nearest()).
 const GROUP := "foundry"
 
@@ -46,6 +49,7 @@ static func nearest(tree: SceneTree, team: Team.Id, pos: Vector2) -> Foundry:
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	add_to_group(UnitAIController.BUILDING_GROUP)  # AI units may target it
 	collision_layer = Layers.WORLD
 	collision_mask = 0
 	var shape := CollisionShape2D.new()
@@ -67,6 +71,12 @@ func build(index: int) -> bool:
 	return production.enqueue(buildables[index])
 
 
+## Queues `item` if this Foundry offers it. Returns false otherwise or when
+## the queue refuses it (see production.last_error).
+func build_item(item: BuildableData) -> bool:
+	return buildables.has(item) and production.enqueue(item)
+
+
 func _on_item_built(item: BuildableData) -> void:
 	var profile := item.ai_profile if item.ai_profile else default_ai_profile
 	var unit := UnitFactory.spawn(item.scene, team, global_position + exit_offset,
@@ -75,6 +85,7 @@ func _on_item_built(item: BuildableData) -> void:
 	if ai:
 		var spread := Vector2.from_angle(randf() * TAU) * randf() * rally_spread
 		ai.home = global_position + rally_offset + spread
+	unit_built.emit(unit)
 
 
 ## Credits the cargo of a unit standing next to the Foundry. Returns the amount unloaded.
@@ -92,6 +103,11 @@ func _on_died() -> void:
 	EventBus.camera_shake_requested.emit(20.0, global_position)
 	EventBus.building_destroyed.emit(self)
 	queue_free()
+
+
+## Whether `point` is on the building (used to click it as an attack target).
+func contains_point(point: Vector2) -> bool:
+	return Rect2(global_position - size * 0.5, size).has_point(point)
 
 
 func _draw() -> void:

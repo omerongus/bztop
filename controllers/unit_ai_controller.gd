@@ -24,6 +24,8 @@ const REPATH_INTERVAL := 0.25
 ## was computed (e.g. a moving target), recompute immediately instead of
 ## waiting for REPATH_INTERVAL.
 const REPATH_DISTANCE := 32.0
+## Group of buildings that AI units may target (see Foundry).
+const BUILDING_GROUP := "buildings"
 ## Units returning to base spread randomly within this radius (px) of the rally point.
 const RALLY_SPREAD := 90.0
 ## Distance (px) from the scan point used to steer the turret while sweeping.
@@ -34,8 +36,9 @@ const SCAN_AIM_DISTANCE := 200.0
 
 ## The unit this controller drives (set in attach()).
 var unit: Unit
-## Current enemy of interest. May be out of sight: see `target_visible`.
-var target: Unit
+## Current enemy of interest: a unit, or a building (e.g. a Foundry) when no
+## enemy unit is visible. May be out of sight: see `target_visible`.
+var target: Node2D
 ## Whether `target` was visible at the last perception update.
 var target_visible := false
 ## Where `target` was last seen (or last shot us from).
@@ -188,7 +191,7 @@ func order_move(destination: Vector2) -> void:
 	machine.transition_to(&"move")
 
 
-func order_attack(enemy: Unit) -> void:
+func order_attack(enemy: Node2D) -> void:
 	_clear_order_state()
 	_set_target(enemy, can_see(enemy))
 	target_locked = true
@@ -245,20 +248,28 @@ func distance_to_target() -> float:
 	return unit.global_position.distance_to(target_position())
 
 
-func is_enemy(other: Unit) -> bool:
-	return other != unit and other.team != unit.team and other.team != Team.Id.NEUTRAL
+## True for any hostile thing with a `team` (units and buildings).
+func is_enemy(other: Node2D) -> bool:
+	if other == null or other == unit:
+		return false
+	var other_team = other.get("team")
+	return other_team != null and other_team != unit.team and other_team != Team.Id.NEUTRAL
 
 
 ## View cone + range + awareness radius + line of sight.
-func can_see(other: Unit) -> bool:
+func can_see(other: Node2D) -> bool:
+	var exclude: Array[RID] = []
+	if other is CollisionObject2D:
+		exclude.append((other as CollisionObject2D).get_rid())  # a building must not block sight of itself
 	return Vision.in_view(unit.global_position, unit.turret.global_rotation, other.global_position,
 			profile.sight_range, profile.view_angle_deg, profile.awareness_radius) \
-		and has_line_of_sight(other.global_position)
+		and has_line_of_sight(other.global_position, exclude)
 
 
-## True when no wall blocks the straight line from the unit to `point`.
-func has_line_of_sight(point: Vector2) -> bool:
-	var query := PhysicsRayQueryParameters2D.create(unit.global_position, point, Layers.WORLD)
+## True when no wall blocks the straight line from the unit to `point`
+## (colliders in `exclude` are ignored).
+func has_line_of_sight(point: Vector2, exclude: Array[RID] = []) -> bool:
+	var query := PhysicsRayQueryParameters2D.create(unit.global_position, point, Layers.WORLD, exclude)
 	return unit.get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 
@@ -287,7 +298,7 @@ func _perceive() -> void:
 		_set_target(nearest, true)
 
 
-func _set_target(new_target: Unit, visible: bool) -> void:
+func _set_target(new_target: Node2D, visible: bool) -> void:
 	target = new_target
 	target_visible = visible
 	_mark_seen()
@@ -298,12 +309,19 @@ func _mark_seen() -> void:
 	_time_since_seen = 0.0
 
 
-func _nearest_visible_enemy() -> Unit:
-	var best: Unit = null
+## Nearest visible enemy unit; if there is none, the nearest visible enemy
+## building (so units at an enemy base attack it once its defenders are gone).
+func _nearest_visible_enemy() -> Node2D:
+	var best := _nearest_visible_in(Unit.ALL_GROUP)
+	return best if best else _nearest_visible_in(BUILDING_GROUP)
+
+
+func _nearest_visible_in(group: String) -> Node2D:
+	var best: Node2D = null
 	var best_dist := INF
-	for node in unit.get_tree().get_nodes_in_group(Unit.ALL_GROUP):
-		var other := node as Unit
-		if other == null or not is_enemy(other):
+	for node in unit.get_tree().get_nodes_in_group(group):
+		var other := node as Node2D
+		if other == null or not is_enemy(other) or other.is_queued_for_deletion():
 			continue
 		var dist := unit.global_position.distance_to(other.global_position)
 		if dist < best_dist and can_see(other):
@@ -373,12 +391,18 @@ func aim_at_target() -> void:
 	var spread := profile.aim_error_deg
 	if target_visible:
 		spread = AimMath.aim_spread_deg(profile.aim_error_deg, profile.moving_target_error_deg,
-			target.velocity.length(), profile.moving_target_reference_speed)
+			_target_velocity().length(), profile.moving_target_reference_speed)
 		if profile.lead_targets and unit.primary and unit.primary.data:
-			var ideal := AimMath.intercept_point(origin, point, target.velocity, unit.primary.data.projectile_speed)
+			var ideal := AimMath.intercept_point(origin, point, _target_velocity(), unit.primary.data.projectile_speed)
 			point = AimMath.partial_lead(point, ideal, profile.lead_accuracy)
 	aim_point = origin + (point - origin).rotated(deg_to_rad(spread) * _aim_error)
 	_scan_angle = unit.turret.global_rotation  # resume sweeping from here later
+
+
+## The target's velocity (buildings don't move).
+func _target_velocity() -> Vector2:
+	var velocity = target.get("velocity")
+	return velocity if velocity is Vector2 else Vector2.ZERO
 
 
 ## Sets the fire intents when the turret is on target and nothing friendly is in the way.
@@ -394,12 +418,13 @@ func fire_if_aimed() -> void:
 	fire_secondary = distance_to_target() <= profile.secondary_range
 
 
-## True when the first thing along the shot line is not an ally or a wall.
+## True when the first thing along the shot line is the target or another
+## enemy (unit or building), i.e. not an ally or a wall.
 func _line_of_fire_clear() -> bool:
 	var query := PhysicsRayQueryParameters2D.create(unit.turret.global_position, target.global_position,
 		Layers.WORLD | Layers.UNITS, [unit.get_rid()])
 	var hit := unit.get_world_2d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return true
-	var other := hit.collider as Unit
+	var other := hit.collider as Node2D
 	return other != null and (other == target or is_enemy(other))

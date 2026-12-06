@@ -1,13 +1,13 @@
 class_name AttackOrder
 extends Order
-## Hunt one specific enemy until it is destroyed, ignoring other targets
+## Hunt one specific enemy (unit or building) until it is destroyed, ignoring other targets
 ## and the usual leash. Afterwards the unit guards where it ended up.
 
 ## The enemy to destroy.
-var target: Unit
+var target: Node2D
 
 
-func _init(p_target: Unit) -> void:
+func _init(p_target: Node2D) -> void:
 	target = p_target
 
 

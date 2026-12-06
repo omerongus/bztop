@@ -1,0 +1,197 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/ground_grid.gd" id="1_grid"]
+[ext_resource type="Script" path="res://world/block.gd" id="2_block"]
+[ext_resource type="Script" path="res://world/nav_region.gd" id="3_nav"]
+[ext_resource type="PackedScene" path="res://buildings/foundry.tscn" id="4_foundry"]
+[ext_resource type="Script" path="res://economy/scrap_field.gd" id="5_field"]
+[ext_resource type="Script" path="res://systems/respawner.gd" id="6_respawner"]
+[ext_resource type="PackedScene" path="res://units/tank.tscn" id="7_tank"]
+[ext_resource type="PackedScene" path="res://units/harvester.tscn" id="8_harvester"]
+[ext_resource type="Resource" path="res://data/ai/default_ai.tres" id="9_ai"]
+[ext_resource type="Script" path="res://ai/commander/commander_ai.gd" id="10_commander"]
+[ext_resource type="Resource" path="res://data/ai/commander_normal.tres" id="11_cprofile"]
+[ext_resource type="PackedScene" path="res://world/match_systems.tscn" id="12_systems"]
+
+[node name="Map01" type="Node2D"]
+
+[node name="Ground" type="Node2D" parent="."]
+script = ExtResource("1_grid")
+area = Rect2(-2000, -1200, 4000, 2400)
+
+[node name="Nav" type="NavigationRegion2D" parent="."]
+script = ExtResource("3_nav")
+bounds = Rect2(-2000, -1200, 4000, 2400)
+
+[node name="Walls" type="Node2D" parent="Nav"]
+
+[node name="North" type="StaticBody2D" parent="Nav/Walls"]
+position = Vector2(0, -1232)
+script = ExtResource("2_block")
+size = Vector2(4128, 64)
+
+[node name="South" type="StaticBody2D" parent="Nav/Walls"]
+position = Vector2(0, 1232)
+script = ExtResource("2_block")
+size = Vector2(4128, 64)
+
+[node name="West" type="StaticBody2D" parent="Nav/Walls"]
+position = Vector2(-2032, 0)
+script = ExtResource("2_block")
+size = Vector2(64, 2400)
+
+[node name="East" type="StaticBody2D" parent="Nav/Walls"]
+position = Vector2(2032, 0)
+script = ExtResource("2_block")
+size = Vector2(64, 2400)
+
+[node name="Obstacles" type="Node2D" parent="Nav"]
+
+[node name="RidgeNorthW" type="StaticBody2D" parent="Nav/Obstacles"]
+position = Vector2(-1150, -420)
+script = ExtResource("2_block")
+size = Vector2(120, 520)
+
+[node name="RidgeNorthE" type="StaticBody2D" parent="Nav/Obstacles"]
+position = Vector2(1150, 420)
+script = ExtResource("2_block")
+size = Vector2(120, 520)
+
+[node name="RidgeSouthW" type="StaticBody2D" parent="Nav/Obstacles"]
+position = Vector2(-1150, 620)
+script = ExtResource("2_block")
+size = Vector2(120, 360)
+
+[node name="RidgeSouthE" type="StaticBody2D" parent="Nav/Obstacles"]
+position = Vector2(1150, -620)
+script = ExtResource("2_block")
+size = Vector2(120, 360)
+
+[node name="RockMidW" type="StaticBody2D" parent="Nav/Obstacles"]
+position = Vector2(-450, -150)
+script = ExtResource("2_block")
+size = Vector2(260, 120)
+
+[node name="RockMidE" type="StaticBody2D" parent="Nav/Obstacles"]
+position = Vector2(450, 150)
+script = ExtResource("2_block")
+size = Vector2(260, 120)
+
+[node name="BarNorth" type="StaticBody2D" parent="Nav/Obstacles"]
+position = Vector2(0, -700)
+script = ExtResource("2_block")
+size = Vector2(400, 100)
+
+[node name="BarSouth" type="StaticBody2D" parent="Nav/Obstacles"]
+position = Vector2(0, 700)
+script = ExtResource("2_block")
+size = Vector2(400, 100)
+
+[node name="BoulderSW" type="StaticBody2D" parent="Nav/Obstacles"]
+position = Vector2(-600, 850)
+script = ExtResource("2_block")
+size = Vector2(200, 200)
+
+[node name="BoulderNE" type="StaticBody2D" parent="Nav/Obstacles"]
+position = Vector2(600, -850)
+script = ExtResource("2_block")
+size = Vector2(200, 200)
+
+[node name="CentreRock" type="StaticBody2D" parent="Nav/Obstacles"]
+position = Vector2(0, 0)
+script = ExtResource("2_block")
+size = Vector2(160, 160)
+
+[node name="Bases" type="Node2D" parent="Nav"]
+
+[node name="BlueFoundry" parent="Nav/Bases" instance=ExtResource("4_foundry")]
+position = Vector2(-1750, 0)
+
+[node name="RedFoundry" parent="Nav/Bases" instance=ExtResource("4_foundry")]
+position = Vector2(1750, 0)
+team = 2
+exit_offset = Vector2(-110, 0)
+rally_offset = Vector2(-240, 0)
+
+[node name="Scrap" type="Node2D" parent="."]
+
+[node name="FieldNorth" type="Node2D" parent="Scrap"]
+position = Vector2(0, -980)
+script = ExtResource("5_field")
+max_pieces = 18
+radius = 150.0
+
+[node name="FieldSouth" type="Node2D" parent="Scrap"]
+position = Vector2(0, 980)
+script = ExtResource("5_field")
+max_pieces = 18
+radius = 150.0
+
+[node name="FieldMidW" type="Node2D" parent="Scrap"]
+position = Vector2(-320, 420)
+script = ExtResource("5_field")
+max_pieces = 14
+radius = 120.0
+
+[node name="FieldMidE" type="Node2D" parent="Scrap"]
+position = Vector2(320, -420)
+script = ExtResource("5_field")
+max_pieces = 14
+radius = 120.0
+
+[node name="FieldHomeBlueA" type="Node2D" parent="Scrap"]
+position = Vector2(-1500, -760)
+script = ExtResource("5_field")
+max_pieces = 12
+radius = 110.0
+
+[node name="FieldHomeRedA" type="Node2D" parent="Scrap"]
+position = Vector2(1500, 760)
+script = ExtResource("5_field")
+max_pieces = 12
+radius = 110.0
+
+[node name="FieldHomeBlueB" type="Node2D" parent="Scrap"]
+position = Vector2(-1500, 780)
+script = ExtResource("5_field")
+max_pieces = 8
+radius = 100.0
+
+[node name="FieldHomeRedB" type="Node2D" parent="Scrap"]
+position = Vector2(1500, -780)
+script = ExtResource("5_field")
+max_pieces = 8
+radius = 100.0
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="PlayerSpawn" type="Marker2D" parent="Spawns"]
+position = Vector2(-1560, -160)
+script = ExtResource("6_respawner")
+unit_scene = ExtResource("7_tank")
+controller_kind = 1
+
+[node name="BlueHarvester" type="Marker2D" parent="Spawns"]
+position = Vector2(-1600, 220)
+script = ExtResource("6_respawner")
+unit_scene = ExtResource("8_harvester")
+controller_kind = 2
+ai_profile = ExtResource("9_ai")
+respawn = false
+
+[node name="RedHarvester" type="Marker2D" parent="Spawns"]
+position = Vector2(1600, -220)
+script = ExtResource("6_respawner")
+unit_scene = ExtResource("8_harvester")
+team = 2
+controller_kind = 2
+ai_profile = ExtResource("9_ai")
+respawn = false
+
+[node name="RedCommander" type="Node" parent="."]
+script = ExtResource("10_commander")
+team = 2
+profile = ExtResource("11_cprofile")
+
+[node name="MatchSystems" parent="." instance=ExtResource("12_systems")]
+map_bounds = Rect2(-2000, -1200, 4000, 2400)
