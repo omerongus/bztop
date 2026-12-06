@@ -28,10 +28,10 @@ func test_rifle_is_weak_against_armor() -> void:
 
 
 func test_shot_through_the_hatch_snipes() -> void:
-	assert_true(Cockpit.passes_through(Vector2(-12, 0), 4.0, Vector2(0, -18), Vector2(-0.55, 1)))  # aimed at the hatch
-	assert_true(Cockpit.passes_through(Vector2(-12, 0), 4.0, Vector2(-12, -18), Vector2.DOWN))
+	assert_true(Cockpit.passes_through(Vector2(12, 0), 4.0, Vector2(0, -18), Vector2(0.55, 1)))  # aimed at the hatch
+	assert_true(Cockpit.passes_through(Vector2(12, 0), 4.0, Vector2(12, -18), Vector2.DOWN))
 
 
 func test_shot_past_the_hatch_does_not() -> void:
-	assert_false(Cockpit.passes_through(Vector2(-12, 0), 4.0, Vector2(0, -18), Vector2.DOWN))  # through the centre
-	assert_false(Cockpit.passes_through(Vector2(-12, 0), 4.0, Vector2(-20, 0), Vector2.LEFT))  # hatch behind the entry point
+	assert_false(Cockpit.passes_through(Vector2(12, 0), 4.0, Vector2(0, -18), Vector2.DOWN))  # through the centre
+	assert_false(Cockpit.passes_through(Vector2(12, 0), 4.0, Vector2(20, 0), Vector2.RIGHT))  # hatch behind the entry point

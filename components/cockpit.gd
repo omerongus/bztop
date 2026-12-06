@@ -12,9 +12,10 @@ extends Node
 @export var eject_speed := 320.0
 ## Seconds an ejected pilot can't be hurt (time to run from the wreck).
 @export var eject_grace := 1.5
-## Where the crew sits: the hatch, relative to the hull (x = forward), in
+## Where the crew sits: the hatch at the front of the hull (the cockpit),
+## relative to the hull (x = forward), in
 ## fractions of the body radius. A sniping shot must go through it.
-@export var hatch_offset := Vector2(-0.72, 0.0)
+@export var hatch_offset := Vector2(0.72, 0.0)
 ## Radius of the hatch in px.
 @export var hatch_radius := 4.0
 ## Off for units that inherit a tank scene but are not crewed vehicles
