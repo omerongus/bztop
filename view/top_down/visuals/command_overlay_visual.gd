@@ -5,7 +5,8 @@ extends Node2D
 ## a tether to the unit they follow or attack; a hold bracket), fading
 ## markers where orders were given, order acknowledgements (a line from each
 ## unit to what it was told to go to / follow / attack, the order's name,
-## a pulse on a followed or attacked unit; see Order.feedback), the structure
+## a pulse on a followed or attacked unit; see Order.feedback), the vehicle a pilot on
+## foot can get into (Crew), the structure
 ## being placed and the player's construction sites (with progress). The drag box
 ## is drawn by CommandInput itself, in screen space (view-independent).
 
@@ -31,6 +32,7 @@ func _draw() -> void:
 			if unit:
 				_draw_standing_order(unit)
 	_draw_construction_sites()
+	_draw_board_prompt()
 	var input := CommandInput.of(get_tree())
 	if input == null:
 		return
@@ -168,3 +170,17 @@ func _draw_construction_sites() -> void:
 				draw_arc(ai.site, radius, TAU * i / segments, TAU * (i + 1) / segments, 4, Color(color, 0.7), 1.5)
 		if ai.progress > 0.0:
 			draw_arc(ai.site, radius + 5.0, -PI / 2, -PI / 2 + TAU * ai.job_ratio(), 32, color, 3.0)
+
+
+## On foot: a pulsing ring and "Space: get in" on the vehicle the pilot would board.
+func _draw_board_prompt() -> void:
+	var pilot := get_tree().get_first_node_in_group(Unit.PLAYER_GROUP) as Unit
+	if pilot == null or not pilot.stats.on_foot:
+		return
+	var vehicle := Crew.nearest_boardable(pilot)
+	if vehicle == null:
+		return
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 180.0)
+	var color := Color(0.5, 1.0, 0.6, 0.6 + 0.4 * pulse)
+	draw_arc(vehicle.global_position, vehicle.stats.radius + 10.0 + pulse * 4.0, 0.0, TAU, 28, color, 2.0)
+	_centered(ThemeDB.fallback_font, vehicle.global_position + Vector2(0, -vehicle.stats.radius - 22.0), "SPACE  get in", 12, color)

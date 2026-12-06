@@ -38,6 +38,10 @@ func _process(_delta: float) -> void:
 		_title.add_theme_color_override("font_color", HudTheme.WARNING)
 		return
 	_title.text = unit.stats.display_name.to_upper()
+	if unit.stats.on_foot:
+		_title.text += "  ·  ON FOOT  ·  Space: get in"
+	elif unit.cockpit:
+		_title.text += "  ·  Space: get out"
 	_title.add_theme_color_override("font_color", HudTheme.TEXT_COLOR)
 	_terrain.text = "%s: %s" % [unit.terrain.display_name, unit.terrain.describe()] if unit.terrain else "Open ground"
 	_terrain.add_theme_color_override("font_color", HudTheme.WARNING if unit.terrain and unit.terrain.speed_multiplier < 1.0 else HudTheme.DIM_COLOR)

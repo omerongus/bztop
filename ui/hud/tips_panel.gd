@@ -24,6 +24,7 @@ const TIPS := [
 	["Artillery shells anything your team can see, over walls: keep a Scout, tank or tower in front as its eyes.", &""],
 	["Move mode (V): Sweep fights what it meets on the way; Rush races there around slow ground. Hold Alt for the other one.", &""],
 	["Command: Q selects units near you (tap again for more), then E sends them to the cursor.", &"_selected"],
+	["Space gets you out of your tank (it waits, EMPTY) and back into any empty vehicle of yours. If your tank is destroyed you eject: get to an empty vehicle or back to base.", &""],
 	["Scrap fields run out (ON MAP, top bar). Then destroyed units are the scrap: wrecks drop their cost.", &""],
 ]
 

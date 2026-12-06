@@ -31,14 +31,30 @@ var _timer: SceneTreeTimer
 func _ready() -> void:
 	if controller_kind == UnitFactory.ControllerKind.PLAYER:
 		add_to_group(PLAYER_GROUP)
+		EventBus.player_unit_changed.connect(_on_player_body_changed)
 	if enabled:
 		spawn.call_deferred()
 
 
 func spawn() -> void:
-	unit = UnitFactory.spawn(unit_scene, team, global_position, SpawnLayers.units(get_tree()),
-		controller_kind, ai_profile)
-	unit.destroyed.connect(_on_unit_destroyed)
+	_watch(UnitFactory.spawn(unit_scene, team, global_position, SpawnLayers.units(get_tree()),
+		controller_kind, ai_profile))
+
+
+## Tracks `body` as the unit kept alive (replacing the previous one).
+func _watch(body: Unit) -> void:
+	if is_instance_valid(unit) and unit != body and unit.destroyed.is_connected(_on_unit_destroyed):
+		unit.destroyed.disconnect(_on_unit_destroyed)
+	unit = body
+	if not unit.destroyed.is_connected(_on_unit_destroyed):
+		unit.destroyed.connect(_on_unit_destroyed)
+
+
+## The player got out of (or into) a vehicle: the player is alive as long as
+## their current body is, so a respawn only follows the pilot's death.
+func _on_player_body_changed(body: Node) -> void:
+	if body is Unit and (body as Unit).team == team:
+		_watch(body)
 
 
 func _on_unit_destroyed(_unit: Unit) -> void:

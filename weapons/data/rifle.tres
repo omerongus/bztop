@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://data/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Rifle"
+damage = 14.0
+fire_interval = 0.7
+ammo_cost = 4.0
+spread_deg = 0.8
+projectile_speed = 1900.0
+projectile_range = 640.0
+projectile_color = Color(0.85, 0.95, 1, 1)
+projectile_width = 1.5
+impact_radius = 6.0
+armor_multiplier = 0.3
+recoil = 0.0
+fire_shake = 0.3

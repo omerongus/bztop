@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UnitStats" format=3]
+
+[ext_resource type="Script" path="res://data/unit_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Pilot"
+short_name = "P"
+max_speed = 105.0
+boost_multiplier = 1.45
+acceleration = 1400.0
+glide_drag = 12.0
+hull_turn_speed = 14.0
+turret_turn_speed = 14.0
+radius = 7.0
+max_health = 40.0
+on_foot = true
+max_ammo = 40.0
+ammo_regen = 2.0
+vision_radius = 420.0
+scrap_value = 0
+hull_shape = 3
+top_part = 8
