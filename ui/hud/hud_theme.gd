@@ -3,7 +3,7 @@ class_name HudTheme
 ## until the UI asset pass (one place to restyle everything).
 
 ## Panel background.
-const PANEL_COLOR := Color(0.06, 0.07, 0.06, 0.82)
+const PANEL_COLOR := Color(0.06, 0.07, 0.06, 0.7)
 ## Panel and button borders.
 const BORDER_COLOR := Color(0.45, 0.5, 0.42, 0.7)
 ## Default text color.
@@ -15,9 +15,9 @@ const ACCENT := Color(0.55, 0.8, 1.0)
 ## Warning text (not enough scrap, destroyed).
 const WARNING := Color(1, 0.5, 0.4)
 ## Base font size.
-const FONT_SIZE := 14
+const FONT_SIZE := 12
 ## Font size of hints and secondary text.
-const SMALL_FONT_SIZE := 12
+const SMALL_FONT_SIZE := 11
 
 ## The shared Theme, built on first use.
 static var _theme: Theme
@@ -40,15 +40,17 @@ static func label(text := "", small := false, color := TEXT_COLOR) -> Label:
 	return l
 
 
-## A HUD button that never takes keyboard focus (so WASD/Space keep driving).
+## A HUD button that never takes keyboard focus (so WASD/Space keep driving)
+## and blocks firing while the mouse is over it (Hud.BLOCKING_GROUP).
 static func button(text := "") -> Button:
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
+	b.add_to_group(Hud.BLOCKING_GROUP)
 	return b
 
 
-static func _box(bg: Color, border: Color, margin := 8.0) -> StyleBoxFlat:
+static func _box(bg: Color, border: Color, margin := 5.0) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = bg
 	box.border_color = border
@@ -63,10 +65,10 @@ static func _build() -> Theme:
 	t.default_font_size = FONT_SIZE
 	t.set_stylebox("panel", "PanelContainer", _box(PANEL_COLOR, BORDER_COLOR))
 	t.set_color("font_color", "Label", TEXT_COLOR)
-	t.set_stylebox("normal", "Button", _box(Color(0.14, 0.16, 0.14, 0.95), BORDER_COLOR, 5.0))
-	t.set_stylebox("hover", "Button", _box(Color(0.2, 0.24, 0.2, 0.95), ACCENT, 5.0))
-	t.set_stylebox("pressed", "Button", _box(Color(0.1, 0.2, 0.28, 0.95), ACCENT, 5.0))
-	t.set_stylebox("disabled", "Button", _box(Color(0.1, 0.1, 0.1, 0.8), Color(BORDER_COLOR, 0.3), 5.0))
+	t.set_stylebox("normal", "Button", _box(Color(0.14, 0.16, 0.14, 0.95), BORDER_COLOR, 3.0))
+	t.set_stylebox("hover", "Button", _box(Color(0.2, 0.24, 0.2, 0.95), ACCENT, 3.0))
+	t.set_stylebox("pressed", "Button", _box(Color(0.1, 0.2, 0.28, 0.95), ACCENT, 3.0))
+	t.set_stylebox("disabled", "Button", _box(Color(0.1, 0.1, 0.1, 0.8), Color(BORDER_COLOR, 0.3), 3.0))
 	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	t.set_color("font_color", "Button", TEXT_COLOR)
 	t.set_color("font_hover_color", "Button", Color.WHITE)

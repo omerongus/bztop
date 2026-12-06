@@ -14,7 +14,7 @@ var _speed: Label
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_stylebox_override("panel", HudTheme._box(HudTheme.PANEL_COLOR, Color(0, 0, 0, 0), 6.0))
+	add_theme_stylebox_override("panel", HudTheme._box(HudTheme.PANEL_COLOR, Color(0, 0, 0, 0), 3.0))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 28)
 	add_child(row)

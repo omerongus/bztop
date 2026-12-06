@@ -15,7 +15,7 @@ var _secondary := StatBar.new("", Color(0.55, 0.8, 1.0))
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 4)
+	column.add_theme_constant_override("separation", 2)
 	add_child(column)
 	_title = HudTheme.label()
 	column.add_child(_title)

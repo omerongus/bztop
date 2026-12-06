@@ -1,16 +1,17 @@
 class_name Hud
 extends CanvasLayer
 ## Player HUD root: lays out the panels (TopBar, TankPanel, BuildPanel,
-## SelectionPanel) with the shared HudTheme. Panels that catch the mouse are
-## in BLOCKING_GROUP: clicking them never fires the tank's weapons
-## (see PlayerController and blocks_mouse()).
+## SelectionPanel) with the shared HudTheme. Only interactive controls
+## (buttons, unit icons, the minimap) are in BLOCKING_GROUP: clicking them
+## never fires the tank's weapons (see PlayerController and blocks_mouse()),
+## while panel backgrounds let shots and world clicks through.
 
-## Group of HUD controls that take mouse clicks.
+## Group of HUD controls that take mouse clicks (and block firing).
 const BLOCKING_GROUP := "hud_blocking"
 ## Gap (px) between panels and the screen edges.
-const MARGIN := 12.0
+const MARGIN := 8.0
 ## Height (px) of the top bar; panels below it start lower.
-const TOP_BAR_HEIGHT := 32.0
+const TOP_BAR_HEIGHT := 24.0
 
 
 func _ready() -> void:

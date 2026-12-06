@@ -1,13 +1,14 @@
 extends CanvasLayer
 ## Placeholder minimap (bottom-right): obstacles, scrap, Foundries, units,
-## the camera's view and pings at alert positions. Right-click orders the
-## selected units there (move, or attack what's there). Reads everything from
+## the camera's view and pings at alert positions.
+## Left-click selects your units around that spot, left-drag box-selects
+## (Shift adds): remote selection. Right-click orders the selection there. Reads everything from
 ## groups, so it needs no wiring beyond the map bounds.
 
 ## Minimap width in px (height follows the map's aspect ratio).
-const WIDTH := 220.0
+const WIDTH := 180.0
 ## Gap to the screen edges.
-const MARGIN := 12.0
+const MARGIN := 8.0
 ## Seconds an alert ping stays visible.
 const PING_TIME := 3.0
 
@@ -16,8 +17,19 @@ const PING_TIME := 3.0
 
 ## Drawing surface.
 var _canvas: Control
+## World radius (px) a minimap click selects around.
+const CLICK_SELECT_RADIUS := 300.0
+## Minimap px of drag before a click becomes a box.
+const DRAG_THRESHOLD := 4.0
+
 ## Active pings: [{position, age, urgent}].
 var _pings: Array[Dictionary] = []
+## Whether the left button is held on the minimap.
+var _dragging := false
+## Minimap position where the left press started.
+var _drag_start := Vector2.ZERO
+## Current minimap mouse position during a drag.
+var _drag_end := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -53,14 +65,45 @@ func _process(delta: float) -> void:
 
 
 func _on_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and _dragging:
+		_drag_end = event.position
+		_canvas.accept_event()
+		return
 	var click := event as InputEventMouseButton
-	if click and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT:
-		var world := map_bounds.position + click.position / _canvas.size * map_bounds.size
+	if click == null:
+		return
+	if click.button_index == MOUSE_BUTTON_RIGHT and click.pressed:
+		var world := _to_world(click.position)
 		var command_input := get_tree().get_first_node_in_group("command_input")
 		if command_input:
 			command_input.order_at(world)
 			_pings.append({"position": world, "age": 0.0, "urgent": false})
-		_canvas.accept_event()
+	elif click.button_index == MOUSE_BUTTON_LEFT:
+		if click.pressed:
+			_dragging = true
+			_drag_start = click.position
+			_drag_end = click.position
+		elif _dragging:
+			_dragging = false
+			_select(click.position, click.shift_pressed)
+	_canvas.accept_event()
+
+
+## Selects own units around the clicked spot, or inside the dragged box.
+func _select(release: Vector2, additive: bool) -> void:
+	var selection := SelectionManager.of(get_tree())
+	if selection == null:
+		return
+	if release.distance_to(_drag_start) < DRAG_THRESHOLD:
+		selection.select_near(_to_world(release), CLICK_SELECT_RADIUS, additive)
+	else:
+		var a := _to_world(_drag_start)
+		selection.select_in_rect(Rect2(a, _to_world(release) - a), additive)
+
+
+## Minimap position -> world position.
+func _to_world(point: Vector2) -> Vector2:
+	return map_bounds.position + point / _canvas.size * map_bounds.size
 
 
 ## World position -> minimap position.
@@ -106,4 +149,8 @@ func _draw_map() -> void:
 		var t: float = ping.age / PING_TIME
 		var color := Color(1, 0.35, 0.3) if ping.urgent else Color(0.6, 0.85, 1)
 		_canvas.draw_arc(_to_map(ping.position), 4.0 + 14.0 * t, 0.0, TAU, 20, Color(color, 1.0 - t), 1.5)
+	if _dragging and _drag_start.distance_to(_drag_end) >= DRAG_THRESHOLD:
+		var box := Rect2(_drag_start, _drag_end - _drag_start).abs()
+		_canvas.draw_rect(box, Color(0.4, 1, 0.4, 0.15))
+		_canvas.draw_rect(box, Color(0.4, 1, 0.4, 0.8), false, 1.0)
 	_canvas.draw_rect(area, Color(1, 1, 1, 0.4), false, 1.0)

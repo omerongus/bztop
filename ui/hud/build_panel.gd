@@ -1,8 +1,9 @@
 class_name BuildPanel
 extends PanelContainer
-## Top-right panel for the player's Foundry: health, one button per buildable
-## (name, cost, build time, hotkey; disabled when unaffordable or the queue
-## is full) and the queue (click an order to cancel it with a full refund).
+## Top-right panel for the player's Foundry: health, one compact button per
+## buildable (hotkey, name, cost; build time in the tooltip; disabled when
+## unaffordable or the queue is full) and the queue (click an order to cancel
+## it with a full refund). B collapses it to health + queue.
 ## Also handles the build hotkeys (1..N), X (cancel last) and R (rally point
 ## at the cursor), so they work from anywhere on the map.
 
@@ -26,27 +27,33 @@ var _foundry: Foundry
 
 
 func _ready() -> void:
-	add_to_group(Hud.BLOCKING_GROUP)
-	custom_minimum_size = Vector2(240, 0)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE  # only the buttons catch clicks
+	custom_minimum_size = Vector2(170, 0)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 6)
+	column.add_theme_constant_override("separation", 3)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(column)
 	column.add_child(_health)
 	_build_column = VBoxContainer.new()
+	_build_column.add_theme_constant_override("separation", 2)
+	_build_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_build_column)
-	column.add_child(HudTheme.label("QUEUE  (click to cancel)", true, HudTheme.DIM_COLOR))
 	_queue_row = HFlowContainer.new()
+	_queue_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_queue_row)
 	_message = HudTheme.label("", true, HudTheme.WARNING)
 	column.add_child(_message)
-	column.add_child(HudTheme.label("[X] cancel last   [R] rally at cursor", true, HudTheme.DIM_COLOR))
+	var hint := HudTheme.label("X cancel · R rally · B hide", true, HudTheme.DIM_COLOR)
+	column.add_child(hint)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	var foundry := _player_foundry()
 	if foundry == null:
 		return
-	if event.is_action_pressed("set_rally"):
+	if event.is_action_pressed("toggle_build_menu"):
+		_build_column.visible = not _build_column.visible
+	elif event.is_action_pressed("set_rally"):
 		var camera := get_viewport().get_camera_2d()
 		if camera:
 			foundry.set_rally_point(camera.get_global_mouse_position())
@@ -89,8 +96,15 @@ func _bind(foundry: Foundry) -> void:
 	_buttons.clear()
 	for i in foundry.buildables.size():
 		var item := foundry.buildables[i]
-		var button := HudTheme.button("%d   %s\n     %d scrap  ·  %d s" % [i + 1, item.display_name, item.cost, roundi(item.build_time)])
+		var button := HudTheme.button("%d  %s" % [i + 1, item.display_name])
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.tooltip_text = "%s: %d scrap, %d s" % [item.display_name, item.cost, roundi(item.build_time)]
+		var cost := HudTheme.label("%d" % item.cost, true, Color(0.95, 0.85, 0.5))
+		cost.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+		cost.offset_left = -30.0
+		cost.offset_right = -6.0
+		cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		button.add_child(cost)
 		button.pressed.connect(_build.bind(i))
 		_build_column.add_child(button)
 		_buttons.append(button)
@@ -105,12 +119,12 @@ func _refresh_queue() -> void:
 		return
 	var items := _foundry.production.items
 	if items.is_empty():
-		_queue_row.add_child(HudTheme.label("empty", true, HudTheme.DIM_COLOR))
+		_queue_row.add_child(HudTheme.label("queue empty", true, HudTheme.DIM_COLOR))
 		return
 	for i in items.size():
 		var button := HudTheme.button(items[i].display_name)
 		button.add_theme_font_size_override("font_size", HudTheme.SMALL_FONT_SIZE)
-		button.tooltip_text = "Cancel (refund %d)" % items[i].cost
+		button.tooltip_text = "Click to cancel (refund %d)" % items[i].cost
 		button.pressed.connect(_cancel.bind(i))
 		_queue_row.add_child(button)
 
