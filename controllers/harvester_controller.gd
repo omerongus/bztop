@@ -38,7 +38,7 @@ func guard_state() -> StringName:
 	return &"parked"
 
 
-func order_attack(_enemy: Unit) -> void:
+func order_attack(_enemy: Node2D) -> void:
 	pass  # unarmed: keep doing what we were doing
 
 

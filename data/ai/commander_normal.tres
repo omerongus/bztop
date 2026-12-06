@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CommanderProfile" format=3]
+
+[ext_resource type="Script" path="res://ai/commander/commander_profile.gd" id="1"]
+[ext_resource type="Resource" path="res://data/buildables/harvester.tres" id="2"]
+[ext_resource type="Resource" path="res://data/buildables/light_tank.tres" id="3"]
+[ext_resource type="Resource" path="res://data/buildables/heavy_tank.tres" id="4"]
+[ext_resource type="Resource" path="res://data/buildables/sentry.tres" id="5"]
+
+[resource]
+script = ExtResource("1")
+harvester_item = ExtResource("2")
+light_item = ExtResource("3")
+heavy_item = ExtResource("4")
+sentry_item = ExtResource("5")

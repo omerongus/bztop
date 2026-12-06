@@ -3,7 +3,7 @@
 Top-down hovertank action-RTS in Godot 4.7 (2D, GDScript). Original IP: own names, units and lore.
 
 ## Run
-Open the project in Godot 4.7 and press F5 (main scene: `world/test_arena.tscn`).
+Open the project in Godot 4.7 and press F5 (main scene: `world/map_01.tscn`). Destroy the Red Foundry to win; lose yours and you lose. `world/test_arena.tscn` is a sandbox for tuning (no commander, no win/lose).
 
 ## Controls
 | Action | Input |
@@ -16,9 +16,10 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/test_arena.tscn`)
 | Cancel last build order (full refund) | X |
 | **Commanding (any time)** | |
 | Select your combat units near you (tap again: wider, then all) | Q |
-| Order at cursor: move there / attack the enemy under it | E |
+| Order at cursor: move there / attack the enemy unit or building under it | E |
 | Follow me / Hold position / Return to base | F / H / G |
 | Clear selection | Esc |
+| Pause menu (resume, restart, friendly fire, quit) | P, or Esc with nothing selected |
 | Recall / assign control group | F1–F8 / Ctrl+F1–F8 |
 | **Command mode (hold Ctrl)**: weapons off | |
 | Select unit / box select (Shift adds) | LMB click / drag |
@@ -44,6 +45,10 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/test_arena.tscn`)
 - `effects/`: placeholder `Explosion`.
 - Feedback flows through signals: `HealthComponent.damaged/died`, `WeaponComponent.fired`, and `EventBus.player_unit_changed` / `camera_shake_requested` for the camera and HUD.
 - `world/`: `Block` (self-building obstacle), ground grid, `camera_rig` (smoothing + mouse look-ahead), `nav_region` (bakes the navmesh at startup from the walls/rocks under it).
+- Commander AI (`ai/commander/`): `CommanderAI` plays one team with the same tools as the player (Foundry `build_item()` + Orders). Each `think_interval` it defends its Foundry, builds (Harvesters while scrap remains, Sentries posted in front of the base, then Light/Heavy tanks) and, after `first_wave_delay`, sends growing attack waves at the enemy Foundry. Tuning: `CommanderProfile` (`data/ai/commander_normal.tres`). AI units target enemy units first and enemy buildings when no unit is in sight.
+- Match: `MatchController` (a team loses with its last Foundry, `EventBus.match_ended`), `ui/pause_menu.gd`, `ui/game_over_screen.gd` (placeholder menus built in code by `MenuPanel`).
+- `world/match_systems.tscn`: everything a map needs besides terrain (Economy, Selection, MatchController, unit/projectile layers, input, camera with map limits, HUDs, menus). A map = ground + `Nav` (walls, obstacles, bases) + scrap fields + spawns + commander(s) + one MatchSystems instance.
+- `world/map_01.tscn`: 4000×2400, point-symmetric; contested scrap north/south of the centre, home fields near each base, ridges forming chokepoints.
 - `tests/`: `McpTestSuite` suites (files need `@tool`), run with godot-ai `test_run`.
 
 ## Conventions
@@ -62,5 +67,5 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/test_arena.tscn`)
 4. ✅ Economy: scrap, Harvester, Foundry deposit
 5. ✅ Production: Foundry build queue, build menu
 6. ✅ Commanding: selection + orders (Command pattern), control groups
-7. Commander AI + win/lose on `map_01`
+7. ✅ Commander AI + win/lose on `map_01`
 8. Gameplay polish pass, then assets
