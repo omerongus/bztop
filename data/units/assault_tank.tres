@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UnitStats" format=3]
+
+[ext_resource type="Script" path="res://data/unit_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Assault Tank"
+short_name = "AT"
+max_speed = 150.0
+boost_multiplier = 1.25
+acceleration = 450.0
+glide_drag = 1.8
+hull_turn_speed = 3.5
+turret_turn_speed = 2.5
+radius = 28.0
+max_health = 420.0
+armored = true
+max_ammo = 320.0
+ammo_regen = 5.0
+vision_radius = 550.0
+scrap_value = 150
+hull_shape = 1
+top_part = 6

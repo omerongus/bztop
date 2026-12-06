@@ -48,6 +48,18 @@ func _draw() -> void:
 			draw_line(Vector2(-6, 0), Vector2(r + 10.0, 0), Color(0.95, 0.8, 0.3), 3.0)
 			draw_circle(Vector2(r + 10.0, 0), 3.5, Color(0.95, 0.8, 0.3))
 			draw_circle(Vector2.ZERO, 7.0, color.lightened(0.1))
+		UnitStats.TopPart.ROCKETS:  # two launcher pods
+			for y in [-6.0, 6.0]:
+				draw_rect(Rect2(Vector2(-6, y - 4.0), Vector2(22, 8)), color.lightened(0.25))
+				draw_circle(Vector2(16, y), 2.5, Color(1, 0.5, 0.3))
+		UnitStats.TopPart.TWIN:  # big turret, two barrels
+			for y in [-5.0, 5.0]:
+				draw_rect(Rect2(Vector2(0, y - 2.5), Vector2(r + 12.0, 5)), color.lightened(0.3))
+			draw_circle(Vector2.ZERO, 12.0, color.lightened(0.1))
+		UnitStats.TopPart.DISH:  # sensor dish (Tech Center)
+			draw_arc(Vector2(4, 0), r * 0.55, -PI * 0.4, PI * 0.4, 12, color.lightened(0.4), 4.0)
+			draw_line(Vector2.ZERO, Vector2(r * 0.6, 0), color.lightened(0.4), 2.0)
+			draw_circle(Vector2.ZERO, 8.0, color.lightened(0.1))
 	draw_set_transform(Vector2.ZERO)
 	var drop := unit.get_node_or_null("DropOff") as DropOff
 	if drop and drop.enabled and unit.team == Visibility.player_team(get_tree()):

@@ -22,9 +22,8 @@ static func site_problem(node: Node2D, item: BuildableData, site: Vector2, exclu
 	var problem := Placement.problem(node, site, shape, exclude, check_units)
 	if problem != "":
 		return problem
-	for node2 in node.get_tree().get_nodes_in_group(Foundry.GROUP):
-		var foundry := node2 as Foundry
-		if foundry.mode != Foundry.Mode.PACKED and Rect2(foundry.global_position - foundry.size * 0.5, foundry.size) \
-				.grow(item.footprint_radius).has_point(site):
-			return "on a Foundry"
+	for node2 in node.get_tree().get_nodes_in_group(MobileBuilding.GROUP):
+		var building := node2 as MobileBuilding
+		if building.mode != MobileBuilding.Mode.PACKED and building.footprint().grow(item.footprint_radius).has_point(site):
+			return "on a " + building.display_name()
 	return ""

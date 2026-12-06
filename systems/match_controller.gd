@@ -48,7 +48,7 @@ func _on_building_destroyed(building: Node) -> void:
 	if is_over or not building is Foundry:
 		return
 	var loser: Team.Id = (building as Foundry).team
-	for node in get_tree().get_nodes_in_group(Foundry.GROUP):
+	for node in get_tree().get_nodes_in_group(Foundry.FOUNDRY_GROUP):
 		if node != building and (node as Foundry).team == loser and not node.is_queued_for_deletion():
 			return  # the team still has a Foundry
 	is_over = true
@@ -57,7 +57,7 @@ func _on_building_destroyed(building: Node) -> void:
 
 
 func _other_team(loser: Team.Id) -> Team.Id:
-	for node in get_tree().get_nodes_in_group(Foundry.GROUP):
+	for node in get_tree().get_nodes_in_group(Foundry.FOUNDRY_GROUP):
 		var foundry := node as Foundry
 		if foundry.team != loser and not foundry.is_queued_for_deletion():
 			return foundry.team

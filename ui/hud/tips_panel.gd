@@ -18,8 +18,11 @@ const TIPS := [
 	["You are BLUE. Protect YOUR FOUNDRY (west) and destroy the ENEMY FOUNDRY (east) to win.", &""],
 	["Your Foundry starts PACKED and builds nothing until deployed. Select it (Ctrl+click it, or its button in the army roster below), then H deploys it here, or E drives it to the cursor and deploys there.", &"_deployed", true],
 	["Scrap is money. Drive your tank over yellow scrap (it holds 15) and unload it next to your Foundry.", &"_delivered"],
-	["Build from anywhere: 1 Harvester (gathers scrap by itself) · 2 Light Tank · 3 Heavy · 4 Sentry · 5 Artillery · 6 Constructor.", &"_built"],
-	["Artillery shells anything your team can see, over walls: keep a tank or tower in front as its eyes. Constructors build Gun Towers (Z) and Scrap Silos (C, unload points near the fields).", &""],
+	["Build from anywhere: 1 Harvester (gathers scrap by itself) · 2 Scout · 3 Sentry · 4 Constructor · 5 Factory. Tanks need a Factory.", &"_built"],
+	["The Factory rolls out packed: select it and press H (or E) to deploy it. It builds every tank: Light, Heavy, Artillery; Tab switches the build menu between your buildings.", &""],
+	["Constructors build Gun Towers (Z), Scrap Silos (C, unload points near the fields) and the Tech Center (T), which unlocks the Factory's Rocket Tank (anti-armor) and Assault Tank.", &""],
+	["Artillery shells anything your team can see, over walls: keep a Scout, tank or tower in front as its eyes.", &""],
+	["Move mode (V): Sweep fights what it meets on the way; Rush races there around slow ground. Hold Alt for the other one.", &""],
 	["Command: Q selects units near you (tap again for more), then E sends them to the cursor.", &"_selected"],
 	["Scrap fields run out (ON MAP, top bar). Then destroyed units are the scrap: wrecks drop their cost.", &""],
 ]
@@ -84,7 +87,7 @@ func _delivered() -> bool:
 
 func _deployed() -> bool:
 	var foundry := Foundry.of_team(get_tree(), Hud.player_team(get_tree()))
-	return foundry == null or foundry.mode != Foundry.Mode.PACKED
+	return foundry == null or foundry.mode != MobileBuilding.Mode.PACKED
 
 
 func _built() -> bool:

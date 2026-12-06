@@ -13,6 +13,7 @@ glide_drag = 3.0
 hull_turn_speed = 1.6
 turret_turn_speed = 1.0
 radius = 42.0
+armored = true
 max_health = 1500.0
 max_ammo = 0.0
 ammo_regen = 0.0

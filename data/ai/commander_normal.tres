@@ -9,6 +9,11 @@
 [ext_resource type="Resource" path="res://data/buildables/constructor.tres" id="7"]
 [ext_resource type="Resource" path="res://data/buildables/gun_tower.tres" id="8"]
 [ext_resource type="Resource" path="res://data/buildables/scrap_silo.tres" id="9"]
+[ext_resource type="Resource" path="res://data/buildables/factory.tres" id="10"]
+[ext_resource type="Resource" path="res://data/buildables/tech_center.tres" id="11"]
+[ext_resource type="Resource" path="res://data/buildables/rocket_tank.tres" id="12"]
+[ext_resource type="Resource" path="res://data/buildables/assault_tank.tres" id="13"]
+[ext_resource type="Resource" path="res://data/buildables/scout.tres" id="14"]
 
 [resource]
 script = ExtResource("1")
@@ -20,3 +25,8 @@ artillery_item = ExtResource("6")
 constructor_item = ExtResource("7")
 tower_item = ExtResource("8")
 silo_item = ExtResource("9")
+factory_item = ExtResource("10")
+tech_item = ExtResource("11")
+rocket_item = ExtResource("12")
+assault_item = ExtResource("13")
+scout_item = ExtResource("14")

@@ -29,6 +29,9 @@ extends Resource
 @export var radius := 18.0
 ## Health when fully repaired.
 @export var max_health := 100.0
+## Heavy plating: weapons deal WeaponData.armor_multiplier times their damage
+## (rockets more, see WeaponData.damage_against).
+@export var armored := false
 
 @export_group("Ammo")
 ## Capacity of the shared ammo pool.
@@ -51,7 +54,7 @@ extends Resource
 ## Hull silhouette, independent of how it is drawn (every view mode reads it).
 enum HullShape { WEDGE, BOX, PAD }
 ## What sits on top of the hull.
-enum TopPart { TURRET, HOPPER, NONE, ARTILLERY, CRANE }
+enum TopPart { TURRET, HOPPER, NONE, ARTILLERY, CRANE, ROCKETS, TWIN, DISH }
 
 @export_group("Look")
 @export var hull_shape := HullShape.WEDGE

@@ -36,7 +36,7 @@ enum Mode { TOP_DOWN, ISOMETRIC, THREE_D }
 
 ## Visual kinds entities register with (see attach()).
 const KIND_UNIT := &"unit"
-const KIND_FOUNDRY := &"foundry"
+const KIND_MOBILE_BUILDING := &"mobile_building"
 const KIND_BLOCK := &"block"
 const KIND_TERRAIN_ZONE := &"terrain_zone"
 const KIND_SCRAP_FIELD := &"scrap_field"

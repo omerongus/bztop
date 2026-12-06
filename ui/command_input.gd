@@ -17,7 +17,7 @@ extends Node
 ##                      F follow me   H hold   G return to base
 ##                      Esc clear selection (pauses when nothing is selected)
 ##                      F1..F8 recall group   Ctrl+F1..F8 assign group
-## Constructors:        Z / C place a Gun Tower / Scrap Silo at the cursor
+## Constructors:        Z / C / T place a Gun Tower / Scrap Silo / Tech Center
 ##                      (LMB or E confirms, Shift keeps placing, RMB / Esc
 ##                      cancels; weapons hold fire meanwhile).
 ## Command mode (hold Ctrl): weapons off, LMB click/drag selects
@@ -198,7 +198,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if placing and _handle_placement_input(event):
 		get_viewport().set_input_as_handled()
 		return
-	for number in range(1, 3):
+	for number in range(1, 4):
 		if event.is_action_pressed("construct_%d" % number):
 			_start_construct(number - 1)
 			return
@@ -242,7 +242,7 @@ func _handle_placement_input(event: InputEvent) -> bool:
 	return false
 
 
-## Z / C: place the selected Constructor's first / second structure.
+## Z / C / T: place the selected Constructor's first / second / third structure.
 func _start_construct(index: int) -> void:
 	var builders := selected_constructors()
 	if builders.is_empty():
@@ -285,7 +285,7 @@ func _handle_command_mouse(event: InputEventMouseButton, selection: SelectionMan
 				# The Foundry is only selected on purpose (click it or its roster
 				# button), so a box over the army never drags the base along.
 				_select_on_screen(Rect2(_press_screen, Vector2.ZERO).expand(_mouse_screen()), selection, event.shift_pressed,
-					func(n): return not n is Foundry)
+					func(n): return not n is MobileBuilding)
 	elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 		_order_at(_mouse_ground(), selection)
 
@@ -377,11 +377,11 @@ func _unit_at(point: Vector2, own_team: bool) -> Unit:
 
 ## The enemy building under `point`, or null.
 func _enemy_building_at(point: Vector2) -> Node2D:
-	for node in get_tree().get_nodes_in_group(Foundry.GROUP):
-		var foundry := node as Foundry
-		if foundry and foundry.team != _player_team() and foundry.contains_point(point) \
-				and Visibility.team_explored(get_tree(), _player_team(), foundry.global_position):
-			return foundry
+	for node in get_tree().get_nodes_in_group(MobileBuilding.GROUP):
+		var building := node as MobileBuilding
+		if building and building.team != _player_team() and building.contains_point(point) \
+				and Visibility.team_explored(get_tree(), _player_team(), building.global_position):
+			return building
 	return null
 
 
