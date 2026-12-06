@@ -3,7 +3,9 @@ extends Node
 ## Only match-wide, cross-cutting events belong here; everything else uses
 ## local signals between a node and its components.
 
+## Emitted by every Unit when it enters the game.
 signal unit_spawned(unit: Node)
+## Emitted by every Unit when it is destroyed (just before it is freed).
 signal unit_destroyed(unit: Node)
 ## Emitted when the player takes control of a unit (spawn, respawn, later: hopping vehicles).
 signal player_unit_changed(unit: Node)

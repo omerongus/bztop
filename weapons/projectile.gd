@@ -1,14 +1,21 @@
 class_name Projectile
 extends Node2D
 ## Ray-cast projectile: each physics step casts from the previous to the next
-## position, so fast shots never tunnel. Ignores units of its own team.
+## position, so fast shots never tunnel. Never hits its shooter; hits allies
+## only when friendly fire is on (GameRules).
 
+## Max units a shot may pass through per step (shooter/allies when friendly fire is off).
 const MAX_PASS_THROUGH := 4
 
+## Weapon that fired this shot (damage, speed, range, looks).
 var data: WeaponData
+## Team of the shooter.
 var team: Team.Id
+## Unit that fired (credited for damage; never hit by its own shot). May be freed mid-flight.
 var shooter: Node2D
+## Normalized flight direction.
 var direction := Vector2.RIGHT
+## Distance flown so far, in px; the shot expires at data.projectile_range.
 var traveled := 0.0
 
 
@@ -39,15 +46,19 @@ func _cast(from: Vector2, to: Vector2) -> Dictionary:
 	var space := get_world_2d().direct_space_state
 	var query := PhysicsRayQueryParameters2D.create(from, to, Layers.WORLD | Layers.UNITS)
 	var exclude: Array[RID] = []
+	var friendly_fire := GameRules.friendly_fire()
 	for i in MAX_PASS_THROUGH:
 		query.exclude = exclude
 		var result := space.intersect_ray(query)
 		if result.is_empty():
 			return {}
 		var collider: Object = result.collider
-		if collider is Unit and (collider as Unit).team == team:
-			exclude.append(result.rid)
-			continue
+		if collider is Unit:
+			var target := collider as Unit
+			var is_shooter := is_instance_valid(shooter) and target == shooter
+			if not GameRules.can_hit(team, target.team, is_shooter, friendly_fire):
+				exclude.append(result.rid)
+				continue
 		return result
 	return {}
 

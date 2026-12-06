@@ -2,7 +2,9 @@ class_name SpawnLayers
 ## Where runtime-spawned nodes go. Levels put a node in the matching group;
 ## otherwise we fall back to the current scene.
 
+## Group of the node that holds projectiles and effects.
 const PROJECTILES := "projectile_layer"
+## Group of the node that holds spawned units.
 const UNITS := "unit_layer"
 
 

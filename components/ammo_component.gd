@@ -3,10 +3,14 @@ class_name AmmoComponent
 extends Node
 ## Shared ammo pool for all of a unit's weapons. Regenerates slowly.
 
+## Emitted whenever the ammo amount changes.
 signal changed(current: float, maximum: float)
 
+## Capacity of the pool (set from UnitStats.max_ammo by the Unit).
 @export var max_ammo := 200.0
+## Ammo regained per second, everywhere on the map.
 @export var regen_per_second := 4.0
+## Ammo available right now.
 var current := 200.0
 
 

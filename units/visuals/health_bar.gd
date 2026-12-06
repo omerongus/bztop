@@ -1,8 +1,10 @@
 extends Node2D
 ## Small bar above a unit; hidden while at full health.
 
+## Bar size in px.
 const SIZE := Vector2(36, 4)
 
+## Health component of the parent unit.
 var health: HealthComponent
 
 

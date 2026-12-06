@@ -4,26 +4,44 @@ extends CharacterBody2D
 ## (HoverMotor, Health, Ammo, Weapons) and driven by a Controller (Strategy),
 ## so the same scene works for the player and for the AI.
 
+## Emitted once when the unit dies, just before it is freed.
 signal destroyed(unit: Unit)
 
+## Group containing the unit the player currently controls.
 const PLAYER_GROUP := "player_unit"
+## Group containing every live unit (used by AI perception).
+const ALL_GROUP := "units"
 
+## Tuning for this unit type (speed, health, ammo...).
 @export var stats: UnitStats
+## Owning team; decides color, enemies and friendly fire.
 @export var team: Team.Id = Team.Id.BLUE
 
+## Turns movement intent into velocity.
 @onready var motor: HoverMotor = $HoverMotor
+## Hit points; the unit dies when they reach 0.
 @onready var health: HealthComponent = $Health
+## Shared ammo pool for all weapons.
 @onready var ammo: AmmoComponent = $Ammo
+## Hull visual; rotates toward the movement direction.
 @onready var hull: Node2D = $Hull
+## Turret pivot; rotates toward the aim point and carries the weapons.
 @onready var turret: Node2D = $Turret
+## Weapon fired by fire_primary (optional).
 @onready var primary: WeaponComponent = get_node_or_null("Turret/PrimaryWeapon")
+## Weapon fired by fire_secondary (optional).
 @onready var secondary: WeaponComponent = get_node_or_null("Turret/SecondaryWeapon")
+## Path-finding agent used by AI movement (optional).
+@onready var nav_agent: NavigationAgent2D = get_node_or_null("NavAgent")
 
+## Who drives this unit (player, AI, or null for an empty vehicle).
 var controller: Controller
+## Running hit-flash animation, killed when a new hit arrives.
 var _flash_tween: Tween
 
 
 func _ready() -> void:
+	add_to_group(ALL_GROUP)
 	motor.stats = stats
 	health.setup(stats.max_health)
 	ammo.setup(stats.max_ammo, stats.ammo_regen)
@@ -47,6 +65,8 @@ func set_controller(new_controller: Controller) -> void:
 			controller.reparent(self)
 		else:
 			add_child(controller)
+	if controller:
+		controller.attach(self)
 	if is_player_controlled():
 		add_to_group(PLAYER_GROUP)
 		EventBus.player_unit_changed.emit(self)

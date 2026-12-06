@@ -2,15 +2,24 @@ extends Camera2D
 ## Follows the player's unit with smoothing, looks ahead toward the mouse
 ## cursor, and shakes on request (EventBus.camera_shake_requested).
 
-@export var follow_speed := 8.0          ## higher = snappier follow
-@export_range(0.0, 0.9) var look_ahead := 0.35  ## fraction of cursor offset
-@export var max_look_ahead := 260.0      ## px (world units)
+## How quickly the camera catches up with its target. Higher = snappier.
+@export var follow_speed := 8.0
+## How far the view shifts toward the cursor, as a fraction of the cursor's
+## distance from the screen centre. 0 = always centred on the tank.
+@export_range(0.0, 0.9) var look_ahead := 0.35
+## Maximum look-ahead shift in px.
+@export var max_look_ahead := 260.0
 @export_group("Shake")
-@export var max_shake := 20.0            ## px
-@export var shake_decay := 60.0          ## px/s
+## Strongest allowed shake, in px.
+@export var max_shake := 20.0
+## How fast the shake fades, in px per second.
+@export var shake_decay := 60.0
+## Shakes further than this (px) from the camera are ignored; closer ones scale linearly.
 @export var shake_falloff_distance := 1200.0
 
+## Node followed by the camera (the player's unit).
 var target: Node2D
+## Current shake amplitude in px, decaying over time.
 var _shake := 0.0
 
 

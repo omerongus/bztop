@@ -3,12 +3,18 @@ class_name HealthComponent
 extends Node
 ## Hit points. Emits `damaged` on every hit and `died` exactly once.
 
+## Emitted on every hit, with the damage actually applied and who caused it (may be null).
 signal damaged(amount: float, source: Node)
+## Emitted when health is restored, with the amount actually healed.
 signal healed(amount: float)
+## Emitted once, when health reaches 0.
 signal died
 
+## Health when fully repaired (set from UnitStats.max_health by the Unit).
 @export var max_health := 100.0
+## Health right now, between 0 and max_health.
 var current := 100.0
+## True once health reached 0; dead components ignore damage and healing.
 var is_dead := false
 
 
