@@ -15,6 +15,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func update_intent(unit: Node2D, _delta: float) -> void:
 	move_dir = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if FirstPersonView.is_on(unit.get_tree()):  # relative to where the pilot looks
+		move_dir = FirstPersonView.of(unit.get_tree()).move_dir(move_dir)
 	aim_point = WorldView.mouse_on_ground(unit)  # ground point under the cursor, in any view
 	boost = Input.is_action_pressed("boost")
 	# No firing in command mode or while clicking the HUD.

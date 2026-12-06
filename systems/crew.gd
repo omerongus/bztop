@@ -4,7 +4,7 @@ class_name Crew
 ## another, so the player's input, the camera and the HUD follow whatever
 ## body the player has now (EventBus.player_unit_changed).
 ##   hop(body)   in a vehicle: get out (Cockpit.eject); on foot: get into
-##               the nearest empty vehicle in reach (board).
+##               the nearest empty vehicle in reach, of any team (board).
 ## Vehicles that can be left have a Cockpit component; pilots have
 ## UnitStats.on_foot.
 
@@ -40,18 +40,24 @@ static func transfer(from: Unit, to: Unit) -> void:
 			ai.leader = to
 
 
-## The pilot `pilot` gets into `vehicle`: it takes over the vehicle and the
-## pilot's body disappears.
+## The pilot `pilot` gets into `vehicle`: it takes over the vehicle (an
+## enemy one changes sides, disguised: Unit.disguise_team) and the pilot's
+## body disappears.
 static func board(pilot: Unit, vehicle: Unit) -> void:
+	if vehicle.team != pilot.team:  # stolen: it still looks like one of theirs
+		vehicle.disguise_team = vehicle.team
+		vehicle.team = pilot.team
+		EventBus.alert_raised.emit("Disguised in a %s %s: they ignore you until you attack"
+			% [Team.Id.keys()[vehicle.disguise_team].capitalize(), vehicle.stats.display_name], vehicle.global_position, false)
 	transfer(pilot, vehicle)
 	pilot.remove_from_group(Unit.ALL_GROUP)
 	pilot.queue_free()
 
 
-## Whether `pilot` may get into `vehicle` now.
+## Whether `pilot` may get into `vehicle` now (any empty vehicle, even an enemy's).
 static func can_board(pilot: Unit, vehicle: Unit) -> bool:
 	return vehicle != pilot and vehicle.cockpit != null and vehicle.cockpit.is_empty() \
-		and vehicle.team == pilot.team and not vehicle.health.is_dead \
+		and not vehicle.health.is_dead \
 		and in_reach(pilot.global_position, vehicle.global_position, pilot.stats.radius + vehicle.stats.radius)
 
 

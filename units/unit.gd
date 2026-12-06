@@ -13,6 +13,8 @@ const PLAYER_GROUP := "player_unit"
 const WRECK_PIECE_VALUE := 5
 ## Group containing every live unit (used by AI perception).
 const ALL_GROUP := "units"
+## A vehicle at least this fast (px/s) that hits an enemy pilot runs it over.
+const RUN_OVER_SPEED := 90.0
 
 ## Tuning for this unit type (speed, health, ammo...).
 @export var stats: UnitStats
@@ -46,6 +48,9 @@ const ALL_GROUP := "units"
 
 ## Who drives this unit (player, AI, or null for an empty vehicle).
 var controller: Controller
+## Team this unit passes for, or -1: a vehicle stolen from that team keeps
+## its colours, and that team's AI leaves it alone until it attacks (reveal()).
+var disguise_team := -1
 ## Ground under the unit (null = open ground); updated every physics frame.
 var terrain: TerrainType
 
@@ -134,7 +139,10 @@ func _physics_process(delta: float) -> void:
 
 	_apply_terrain()
 	velocity = motor.step(velocity, move_dir, boost, delta) if is_mobile() else Vector2.ZERO  # structures don't drift
+	var speed := velocity.length()
 	move_and_slide()
+	if speed >= RUN_OVER_SPEED and not stats.on_foot:
+		_run_over_pilots()
 
 	if move_dir != Vector2.ZERO:
 		hull.rotation = wrapf(rotate_toward(hull.rotation, move_dir.angle(), stats.hull_turn_speed * delta), -PI, PI)
@@ -146,6 +154,14 @@ func _physics_process(delta: float) -> void:
 			primary.try_fire(ammo, team, self, aim)
 		if controller.fire_secondary and secondary:
 			secondary.try_fire(ammo, team, self, aim)
+
+
+## Kills the enemy pilots this vehicle just drove into.
+func _run_over_pilots() -> void:
+	for i in get_slide_collision_count():
+		var other := get_slide_collision(i).get_collider() as Unit
+		if other and other.stats.on_foot and other.team != team:
+			other.health.take_damage(other.health.max_health * 10.0, self)
 
 
 ## Applies the ground under the unit to its speed and weapons.
@@ -164,8 +180,32 @@ func _on_weapon_fired(weapon: WeaponComponent, direction: Vector2) -> void:
 		EventBus.camera_shake_requested.emit(weapon.data.fire_shake, global_position)
 
 
-func _on_damaged(_amount: float, _source: Node) -> void:
-	pass  # hit feedback is drawn by the view (see the unit's visual)
+func _on_damaged(_amount: float, source: Node) -> void:
+	# Hit feedback is drawn by the view (see the unit's visual). Damage from a
+	# disguised vehicle of another team blows its cover.
+	var attacker := source as Unit
+	if attacker and is_instance_valid(attacker) and attacker.disguise_team >= 0 and attacker.team != team:
+		attacker.reveal()
+
+
+## Team whose colours this unit shows (its disguise, or its own).
+func look_team() -> Team.Id:
+	return disguise_team as Team.Id if disguise_team >= 0 else team
+
+
+## Whether units of `other_team` take this unit for one of their own.
+func passes_for(other_team: Team.Id) -> bool:
+	return disguise_team >= 0 and disguise_team == other_team
+
+
+## Drops the disguise: the team it fooled treats it as an enemy again.
+func reveal() -> void:
+	if disguise_team < 0:
+		return
+	var fooled := disguise_team
+	disguise_team = -1
+	if is_player_controlled():
+		EventBus.alert_raised.emit("Cover blown! %s units attack you now" % Team.Id.keys()[fooled].capitalize(), global_position, true)
 
 
 func _on_died() -> void:

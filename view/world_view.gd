@@ -90,10 +90,16 @@ static func effect(tree: SceneTree, kind: StringName, ground_pos: Vector2, param
 	var view := of(tree)
 	if view:
 		view.spawn_effect(kind, ground_pos, params)
+	var first_person := FirstPersonView.of(tree)
+	if first_person:
+		first_person.spawn_effect(kind, ground_pos, params)
 
 
-## Ground point under the mouse (falls back to the canvas mouse without a view).
+## Ground point under the mouse (falls back to the canvas mouse without a
+## view); in first person, the ground point under the crosshair.
 static func mouse_on_ground(node: CanvasItem) -> Vector2:
+	if FirstPersonView.is_on(node.get_tree()):
+		return FirstPersonView.of(node.get_tree()).crosshair_ground()
 	var view := of(node.get_tree())
 	return view.mouse_ground() if view else node.get_global_mouse_position()
 

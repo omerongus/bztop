@@ -24,7 +24,7 @@ const TIPS := [
 	["Artillery shells anything your team can see, over walls: keep a Scout, tank or tower in front as its eyes.", &""],
 	["Move mode (V): Sweep fights what it meets on the way; Rush races there around slow ground. Hold Alt for the other one.", &""],
 	["Command: Q selects units near you (tap again for more), then E sends them to the cursor.", &"_selected"],
-	["Space gets you out of your tank (it waits, EMPTY) and back into any empty vehicle of yours. If your tank is destroyed you eject: get to an empty vehicle or back to base.", &""],
+	["Space gets you out of your tank (it waits, EMPTY) and into any empty vehicle. On foot you see in first person (Y: top-down); shoot a tank's cockpit hatch (the light dot at its front) with your rifle to kill its crew, then steal it: its team ignores you until you attack. Watch out: tanks run pilots over.", &""],
 	["Scrap fields run out (ON MAP, top bar). Then destroyed units are the scrap: wrecks drop their cost.", &""],
 ]
 

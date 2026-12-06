@@ -24,6 +24,9 @@ extends Resource
 ## Size of the impact effect in px (visual; lobbed shells use splash_radius).
 @export var impact_radius := 14.0
 
+## Sniper: a shot through a crewed vehicle's hatch (Cockpit) kills its crew,
+## whatever its health, leaving it empty.
+@export var snipes := false
 ## Damage multiplier against armored targets (UnitStats.armored): above 1
 ## for anti-armor weapons (rockets), below 1 for small arms.
 @export var armor_multiplier := 1.0

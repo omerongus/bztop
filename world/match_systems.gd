@@ -2,7 +2,8 @@ class_name MatchSystems
 extends Node2D
 ## Everything a playable map needs besides its terrain: economy, selection,
 ## match rules, spawn layers, player input, the WorldView (presentation and
-## camera, chosen by WorldView.configured_mode()) and HUD/menus. A map scene
+## camera, chosen by WorldView.configured_mode()), the FirstPersonView used on
+## foot, and HUD/menus. A map scene
 ## only contains ground, walls/rocks, bases, scrap, spawns and AI commanders,
 ## plus one instance of this scene (put it last so units draw on top).
 
@@ -27,3 +28,4 @@ func _ready() -> void:
 	add_child(view)
 	move_child(view, $Units.get_index())  # effects and overlays over the map, under the HUD layers
 	view.set_bounds(map_bounds, camera_margin)
+	add_child(FirstPersonView.new())  # the pilot's view on foot (over the map, under the HUD)

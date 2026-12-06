@@ -1,5 +1,6 @@
 extends AIState
 ## Circle-strafe around a visible target at a preferred distance, leading shots.
+## A vehicle attacking a pilot on foot drives straight over it instead.
 
 ## Below this speed (px/s) while touching a wall, the unit counts as blocked
 ## and flips its strafing direction early.
@@ -35,6 +36,13 @@ func physics_update(delta: float) -> void:
 		ai.fire_if_aimed()
 		return
 
+	if _can_run_over():
+		ai.move_dir = (ai.target_position() - ai.unit.global_position).normalized()
+		ai.boost = true
+		ai.aim_at_target()
+		ai.fire_if_aimed()
+		return
+	ai.boost = false
 	strafe_timer -= delta
 	var blocked := ai.unit.get_slide_collision_count() > 0 and ai.unit.velocity.length() < STUCK_SPEED
 	if strafe_timer <= 0.0 or (blocked and strafe_timer < ai.profile.strafe_interval_min * 0.5):
@@ -52,6 +60,15 @@ func physics_update(delta: float) -> void:
 	ai.move_dir = (to_target.orthogonal() * strafe_sign + to_target * radial + ai.separation()).limit_length(1.0)
 	ai.aim_at_target()
 	ai.fire_if_aimed()
+
+
+func exit() -> void:
+	ai.boost = false
+
+
+func _can_run_over() -> bool:
+	var pilot := ai.target as Unit
+	return pilot != null and pilot.stats.on_foot and ai.unit.is_mobile() and not ai.unit.stats.on_foot
 
 
 func _reset_strafe_timer() -> void:

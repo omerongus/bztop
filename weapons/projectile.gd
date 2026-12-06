@@ -34,6 +34,7 @@ func setup(p_data: WeaponData, p_team: Team.Id, p_shooter: Node2D, origin: Vecto
 
 
 func _ready() -> void:
+	add_to_group(FirstPersonView.PROJECTILE_GROUP)
 	WorldView.attach(self, WorldView.KIND_PROJECTILE)
 
 
@@ -128,6 +129,9 @@ func _on_hit(hit: Dictionary) -> void:
 	var health := HealthComponent.of(hit.collider as Node)
 	if health:
 		health.take_damage(data.damage_against(hit.collider as Node), shooter if is_instance_valid(shooter) else null)
+	var cockpit: Cockpit = (hit.collider as Unit).cockpit if hit.collider is Unit else null
+	if cockpit and cockpit.can_be_sniped(data, hit.position, direction):
+		cockpit.snipe()
 	WorldView.effect(get_tree(), WorldView.EFFECT_EXPLOSION, hit.position,
 		{radius = data.impact_radius, color = data.projectile_color, duration = 0.2})
 	queue_free()

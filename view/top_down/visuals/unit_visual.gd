@@ -4,7 +4,9 @@ extends Node2D
 ## with the unit's Hull pivot, turret or cargo hopper (UnitStats.top_part)
 ## rotated with its Turret pivot, a health bar while damaged, and a hit flash.
 ## Pilots on foot are a small figure with a rifle; vehicles nobody drives
-## (empty cockpit) are greyed out and marked EMPTY.
+## (empty cockpit) are greyed out and marked EMPTY. Crewed vehicles show
+## their hatch (the sniper's target); a stolen vehicle keeps its old colours
+## (Unit.look_team) and, while yours, says DISGUISED.
 
 ## Health bar size in px.
 const BAR_SIZE := Vector2(36, 4)
@@ -35,10 +37,14 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	if unit == null or unit.stats == null:
 		return
-	var color := Team.color_of(unit.team)
+	var color := Team.color_of(unit.look_team())
 	var r := unit.stats.radius
 	draw_set_transform(Vector2.ZERO, unit.hull.rotation)
 	_draw_hull(r, color)
+	if unit.cockpit:
+		var hatch := unit.cockpit.hatch_offset * r
+		draw_circle(hatch, unit.cockpit.hatch_radius, Color(0.75, 0.95, 1.0, 0.9))
+		draw_arc(hatch, unit.cockpit.hatch_radius, 0.0, TAU, 12, Color(0.1, 0.15, 0.2), 1.0)
 	draw_set_transform(Vector2.ZERO, unit.turret.rotation)
 	match unit.stats.top_part:
 		UnitStats.TopPart.TURRET:
@@ -71,10 +77,15 @@ func _draw() -> void:
 	var drop := unit.get_node_or_null("DropOff") as DropOff
 	if drop and drop.enabled and unit.team == Visibility.player_team(get_tree()):
 		draw_arc(Vector2.ZERO, drop.radius, 0.0, TAU, 32, Color(color, 0.25), 1.0)  # unload ring (Scrap Silo)
-	if _is_empty() and unit.team == Visibility.player_team(get_tree()):
+	var tag := ""
+	if _is_empty():
+		tag = "EMPTY"
+	elif unit.disguise_team >= 0 and unit.team == Visibility.player_team(get_tree()):
+		tag = "DISGUISED"
+	if tag != "":
 		var font := ThemeDB.fallback_font
-		var width := font.get_string_size("EMPTY", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-		draw_string(font, Vector2(-width * 0.5, r + 16.0), "EMPTY", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.85, 0.85, 0.85, 0.8))
+		var width := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		draw_string(font, Vector2(-width * 0.5, r + 16.0), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.85, 0.85, 0.85, 0.8))
 	_draw_health_bar(Vector2(0, -r - 16.0))
 
 
