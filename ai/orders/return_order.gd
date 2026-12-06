@@ -11,3 +11,7 @@ func apply(ai: UnitAIController) -> void:
 
 func describe() -> String:
 	return "return"
+
+
+func feedback(ai: UnitAIController) -> Dictionary:
+	return {label = "RETURN", color = Order.RETURN_COLOR, target = ai.move_goal if ai.move_active else null}

@@ -21,3 +21,7 @@ func apply(ai: UnitAIController) -> void:
 
 func describe() -> String:
 	return "follow"
+
+
+func feedback(_ai: UnitAIController) -> Dictionary:
+	return {label = "FOLLOW", color = Order.FOLLOW_COLOR, target = leader if is_instance_valid(leader) else null}

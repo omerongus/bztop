@@ -21,3 +21,7 @@ func apply(ai: UnitAIController) -> void:
 
 func describe() -> String:
 	return MoveMode.label(mode).to_lower()
+
+
+func feedback(ai: UnitAIController) -> Dictionary:
+	return {label = describe().to_upper(), color = MoveMode.color(ai.move_mode), target = ai.move_goal}

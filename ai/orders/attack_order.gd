@@ -18,3 +18,7 @@ func apply(ai: UnitAIController) -> void:
 
 func describe() -> String:
 	return "attack"
+
+
+func feedback(_ai: UnitAIController) -> Dictionary:
+	return {label = "ATTACK", color = Order.ATTACK_COLOR, target = target if is_instance_valid(target) else null}
