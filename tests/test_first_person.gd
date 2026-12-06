@@ -54,3 +54,16 @@ func test_prism_faces_point_outward_for_both_windings() -> void:
 				assert_true(is_equal_approx(middle.y, 5.0), "the top is at the top")
 			else:
 				assert_true(normal.dot(middle - centre) > 0.0, "walls face outward")
+
+
+## Rocks and walls are static: their proxy must be placed where the block is
+## when it is made (they are never updated afterwards).
+func test_block_proxy_sits_where_the_block_is() -> void:
+	var block := Block.new()
+	block.position = Vector2(1500, -300)
+	block.size = Vector2(120, 520)
+	(Engine.get_main_loop() as SceneTree).root.add_child(block)  # global_position needs the tree
+	var proxy := view._make_proxy(block)
+	assert_eq(proxy.position, FirstPersonView._to_3d(Vector2(1500, -300)))
+	proxy.free()
+	block.free()
