@@ -1,7 +1,7 @@
 class_name Hud
 extends CanvasLayer
 ## Player HUD root: lays out the panels (TopBar, TankPanel, BuildPanel,
-## SelectionPanel) with the shared HudTheme. Only interactive controls
+## SelectionPanel, TipsPanel) with the shared HudTheme. Only interactive controls
 ## (buttons, unit icons, the minimap) are in BLOCKING_GROUP: clicking them
 ## never fires the tank's weapons (see PlayerController and blocks_mouse()),
 ## while panel backgrounds let shots and world clicks through.
@@ -32,6 +32,8 @@ func _ready() -> void:
 		Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_END)
 	_place(root, SelectionPanel.new(), Vector2(0.5, 1), Vector2(0, -MARGIN),
 		Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_BEGIN)
+	_place(root, TipsPanel.new(), Vector2(0.5, 0), Vector2(0, TOP_BAR_HEIGHT + MARGIN + 40.0),
+		Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END)
 
 
 ## True when the mouse is over a HUD control that takes clicks.

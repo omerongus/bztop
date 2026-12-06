@@ -157,18 +157,23 @@ func _draw() -> void:
 	draw_rect(r, color, false, 3.0)
 	draw_rect(r.grow(-size.x * 0.3), color.darkened(0.2))
 	draw_arc(Vector2.ZERO, deposit_radius, 0.0, TAU, 48, Color(color, 0.2), 1.0)
+	var font := ThemeDB.fallback_font
+	if _is_players():
+		_draw_centered(font, Vector2(0, -deposit_radius - 4.0), "UNLOAD SCRAP", 11, Color(color, 0.45))
 	# Health bar (always shown) under the building.
 	var bar := Rect2(-size.x * 0.5, size.y * 0.5 + 8.0, size.x, BAR_HEIGHT)
 	draw_rect(bar, Color(0, 0, 0, 0.6))
 	var ratio := health.ratio() if health else 1.0
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), Color(1, 0.3, 0.2).lerp(Color(0.3, 1, 0.4), ratio))
+	_draw_centered(font, bar.position + Vector2(bar.size.x * 0.5, BAR_HEIGHT + 15.0),
+		"YOUR FOUNDRY" if _is_players() else "ENEMY FOUNDRY", 13, color.lightened(0.35))
 	# Production progress above the building.
 	var item := production.current() if production else null
 	if item:
 		var top := Rect2(-size.x * 0.5, -size.y * 0.5 - 8.0 - BAR_HEIGHT, size.x, BAR_HEIGHT)
 		draw_rect(top, Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(top.position, Vector2(top.size.x * production.current_ratio(), top.size.y)), color.lightened(0.3))
-		draw_string(ThemeDB.fallback_font, top.position + Vector2(0, -4), item.display_name,
+		draw_string(font, top.position + Vector2(0, -4), "Building " + item.display_name,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
 	# Rally point of the player's own Foundry.
 	if _is_players():
@@ -178,6 +183,20 @@ func _draw() -> void:
 			rally_offset + Vector2(14, -21), rally_offset + Vector2(0, -16)]), color.lightened(0.4))
 
 
+## The Foundry of `team`, or null.
+static func of_team(tree: SceneTree, team: Team.Id) -> Foundry:
+	for node in tree.get_nodes_in_group(GROUP):
+		if (node as Foundry).team == team and not node.is_queued_for_deletion():
+			return node
+	return null
+
+
 func _is_players() -> bool:
 	var match_controller := MatchController.of(get_tree()) if is_inside_tree() else null
 	return match_controller == null or match_controller.player_team == team
+
+
+## Draws `text` centred horizontally on `pos` (baseline at pos.y).
+func _draw_centered(font: Font, pos: Vector2, text: String, font_size: int, color: Color) -> void:
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	draw_string(font, pos - Vector2(width * 0.5, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)

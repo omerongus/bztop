@@ -1,12 +1,17 @@
 class_name AlertMonitor
 extends Node
 ## Decides what is worth telling the player and raises EventBus.alert_raised:
-## base or harvesters under attack, base critical, harvester lost, unit ready.
+## base or harvesters under attack, base critical, harvester lost, unit ready,
+## scrap left unspent.
 ## Repeated alerts of one kind are throttled. Display is up to the UI
 ## (AlertFeed, Minimap pings).
 
 ## Minimum seconds between two alerts of the same kind.
-const COOLDOWNS := {&"base": 10.0, &"harvester": 8.0, &"lost": 2.0}
+const COOLDOWNS := {&"base": 10.0, &"harvester": 8.0, &"lost": 2.0, &"unspent": 45.0}
+## "Unspent scrap" is raised when at least this much scrap sits in the bank...
+const UNSPENT_SCRAP := 100
+## ...with nothing in production for this many seconds.
+const UNSPENT_SECONDS := 15.0
 ## Below this Foundry health ratio, "Base critical!" is raised (once).
 const CRITICAL_RATIO := 0.3
 
@@ -19,6 +24,8 @@ var _clock := 0.0
 var _last := {}
 ## Foundries already reported as critical (instance id -> true).
 var _critical := {}
+## Seconds the player has had UNSPENT_SCRAP or more with an idle Foundry.
+var _idle_rich := 0.0
 
 
 func _ready() -> void:
@@ -29,6 +36,22 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_clock += delta
+	_check_unspent(delta)
+
+
+## Reminds the player to spend a scrap pile while the Foundry sits idle.
+func _check_unspent(delta: float) -> void:
+	var economy := Economy.of(get_tree())
+	var foundry := Foundry.of_team(get_tree(), team)
+	if economy == null or foundry == null:
+		return
+	if economy.get_scrap(team) >= UNSPENT_SCRAP and foundry.production.items.is_empty():
+		_idle_rich += delta
+	else:
+		_idle_rich = 0.0
+	if _idle_rich >= UNSPENT_SECONDS:
+		_idle_rich = 0.0
+		_raise(&"unspent", "%d scrap unspent: build at your Foundry (1-4)" % economy.get_scrap(team), foundry.global_position, false)
 
 
 func _watch_foundries() -> void:

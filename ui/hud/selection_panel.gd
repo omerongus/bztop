@@ -77,7 +77,7 @@ func _process(_delta: float) -> void:
 		_group_buttons[i].visible = members > 0 or assigning
 	var count := selection.get_selected().size()
 	if count == 0:
-		_footer.text = "Click a type to select it anywhere · Q nearby · Ctrl+drag box · minimap drag"
+		_footer.text = "Q select near you · click a type above · Ctrl+drag box · then E to order"
 	else:
 		var more := "  (+%d)" % (count - MAX_ICONS) if count > MAX_ICONS else ""
 		_footer.text = "%d selected%s · E move/attack · F follow · H hold · G return · Esc clear" % [count, more]
@@ -99,7 +99,7 @@ func _update_roster(selection: SelectionManager) -> void:
 	for child in _roster.get_children():
 		child.queue_free()
 	for stats in types:
-		var button := HudTheme.button("%s %d" % [stats.short_name, counts[stats]])
+		var button := HudTheme.button("%s ×%d" % [stats.display_name, counts[stats]])
 		button.add_theme_font_size_override("font_size", HudTheme.SMALL_FONT_SIZE)
 		button.tooltip_text = "Select all %ss (Shift adds)" % stats.display_name
 		button.pressed.connect(_select_type.bind(stats))

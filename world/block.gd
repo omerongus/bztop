@@ -9,8 +9,17 @@ extends StaticBody2D
 	set(value):
 		size = value
 		_rebuild()
-## Placeholder fill color.
-@export var color := Color(0.35, 0.33, 0.3)
+## How the block looks: rock (obstacles inside the map) or the map boundary.
+enum Style { ROCK, BOUNDARY }
+
+## Placeholder fill color (rocks).
+@export var color := Color(0.4, 0.33, 0.26)
+## Visual style; BOUNDARY draws dark hazard stripes so the map edge doesn't
+## look like a rock or a mountain.
+@export var style := Style.ROCK:
+	set(value):
+		style = value
+		queue_redraw()
 
 
 ## Group of every Block (the minimap draws them).
@@ -40,5 +49,28 @@ func _rebuild() -> void:
 
 func _draw() -> void:
 	var r := Rect2(-size * 0.5, size)
+	if style == Style.BOUNDARY:
+		draw_rect(r, Color(0.08, 0.08, 0.08))
+		_draw_stripes(r, Color(0.55, 0.45, 0.15, 0.35))
+		draw_rect(r, Color(0.55, 0.45, 0.15, 0.6), false, 2.0)
+		return
 	draw_rect(r, color)
-	draw_rect(r, color.lightened(0.2), false, 2.0)
+	draw_rect(r.grow(-6.0), color.darkened(0.15))  # bevel: reads as a raised rock
+	draw_rect(r, color.lightened(0.25), false, 2.0)
+
+
+## Diagonal stripes clipped to `r` (boundary walls).
+func _draw_stripes(r: Rect2, stripe: Color) -> void:
+	var step := 28.0
+	var span := r.size.x + r.size.y
+	var t := 0.0
+	while t < span:
+		# Segment of the line x + y = r.position.x + r.position.y + t inside r.
+		var a := Vector2(r.position.x + t, r.position.y)
+		var b := Vector2(r.position.x, r.position.y + t)
+		if a.x > r.end.x:
+			a = Vector2(r.end.x, r.position.y + (a.x - r.end.x))
+		if b.y > r.end.y:
+			b = Vector2(r.position.x + (b.y - r.end.y), r.end.y)
+		draw_line(a, b, stripe, 6.0)
+		t += step

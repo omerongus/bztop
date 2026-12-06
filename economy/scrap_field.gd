@@ -55,3 +55,7 @@ func _draw() -> void:
 	# Faint ground marking so fields are readable without assets.
 	draw_circle(Vector2.ZERO, radius + 20.0, Color(0.6, 0.55, 0.4, 0.08))
 	draw_arc(Vector2.ZERO, radius + 20.0, 0.0, TAU, 48, Color(0.6, 0.55, 0.4, 0.25), 1.5)
+	if not Engine.is_editor_hint():
+		var font := ThemeDB.fallback_font
+		var width := font.get_string_size("SCRAP FIELD", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		draw_string(font, Vector2(-width * 0.5, -radius - 26.0), "SCRAP FIELD", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.8, 0.72, 0.5, 0.45))
