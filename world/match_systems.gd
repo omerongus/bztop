@@ -1,7 +1,8 @@
 class_name MatchSystems
 extends Node2D
 ## Everything a playable map needs besides its terrain: economy, selection,
-## match rules, spawn layers, player input, camera and HUD/menus. A map scene
+## match rules, spawn layers, player input, the WorldView (presentation and
+## camera, chosen by WorldView.configured_mode()) and HUD/menus. A map scene
 ## only contains ground, walls/rocks, bases, scrap, spawns and AI commanders,
 ## plus one instance of this scene (put it last so units draw on top).
 
@@ -21,9 +22,7 @@ func _ready() -> void:
 	($MatchController as MatchController).player_team = player_team
 	($AlertMonitor as AlertMonitor).team = player_team
 	$Minimap.map_bounds = map_bounds
-	var camera := $Camera as Camera2D
-	var area := map_bounds.grow(camera_margin)
-	camera.limit_left = int(area.position.x)
-	camera.limit_top = int(area.position.y)
-	camera.limit_right = int(area.end.x)
-	camera.limit_bottom = int(area.end.y)
+	var view := WorldView.create(WorldView.configured_mode())
+	add_child(view)
+	move_child(view, $Units.get_index())  # effects and overlays over the map, under the HUD layers
+	view.set_bounds(map_bounds, camera_margin)

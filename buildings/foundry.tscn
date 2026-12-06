@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://buildings/foundry.gd" id="1_foundry"]
 [ext_resource type="Script" path="res://components/health_component.gd" id="2_health"]
-[ext_resource type="Script" path="res://units/visuals/health_bar.gd" id="3_bar"]
 [ext_resource type="Script" path="res://buildings/production_queue.gd" id="4_queue"]
 [ext_resource type="Script" path="res://components/service_aura.gd" id="5_aura"]
 [ext_resource type="Resource" path="res://data/buildables/harvester.tres" id="6_b1"]
@@ -19,10 +18,6 @@ default_ai_profile = ExtResource("10_ai")
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("2_health")
-
-[node name="HealthBar" type="Node2D" parent="."]
-position = Vector2(0, -76)
-script = ExtResource("3_bar")
 
 [node name="Production" type="Node" parent="."]
 script = ExtResource("4_queue")

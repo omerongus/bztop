@@ -54,9 +54,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_build_menu"):
 		_build_column.visible = not _build_column.visible
 	elif event.is_action_pressed("set_rally"):
-		var camera := get_viewport().get_camera_2d()
-		if camera:
-			foundry.set_rally_point(camera.get_global_mouse_position())
+		var view := WorldView.of(get_tree())
+		if view:
+			foundry.set_rally_point(view.mouse_ground())
 			_say("Rally point set", false)
 	elif event.is_action_pressed("build_cancel"):
 		var item: BuildableData = foundry.production.cancel_last()

@@ -1,7 +1,10 @@
-extends Node2D
+class_name CommandInput
+extends Node
 ## Turns player input into selection changes and Orders for the selected units.
-## Lives in the world (it draws selection rings, the drag box and order
-## markers in world space).
+## View-independent: every cursor position goes through the WorldView (ground
+## point under the mouse, ground -> screen for box and on-screen selection).
+## It draws only the drag box, in screen space; selection rings and order
+## markers (see `markers`) are drawn by the view.
 ##
 ## Hotkeys (any time):  Q select combat units near you (tap again: wider,
 ##                      then everything). Harvesters are selected by
@@ -37,15 +40,17 @@ var _radius_step := 0
 var _last_select_time := -10.0
 ## Whether the left mouse button is held in command mode.
 var _pressing := false
-## Screen position where the current LMB press started.
+## Screen position where the current LMB press started (drag box corner).
 var _press_screen := Vector2.ZERO
-## World position where the current LMB press started (drag box corner).
-var _press_world := Vector2.ZERO
+## Screen-space layer showing the drag box.
+var _box_layer: CanvasLayer
+var _box: Control
 ## Unit clicked last in command mode, and when (for double-clicks).
 var _last_clicked: Unit
 var _last_click_time := -10.0
-## Fading markers for issued orders: {pos: Vector2, color: Color, t: float}.
-var _markers: Array[Dictionary] = []
+## Fading markers for issued orders: {pos: Vector2 (ground), color: Color,
+## t: float seconds left}. Drawn by the view.
+var markers: Array[Dictionary] = []
 
 
 ## Group of the CommandInput (the minimap gives orders through it).
@@ -53,8 +58,19 @@ const GROUP := "command_input"
 
 
 func _ready() -> void:
-	z_index = 90
 	add_to_group(GROUP)
+	_box_layer = CanvasLayer.new()
+	_box_layer.layer = 5
+	add_child(_box_layer)
+	_box = Control.new()
+	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_box.draw.connect(_draw_box)
+	_box_layer.add_child(_box)
+
+
+static func of(tree: SceneTree) -> CommandInput:
+	return tree.get_first_node_in_group(GROUP) as CommandInput if tree else null
 
 
 ## Orders the selected units to `point` (attack what's there, or move).
@@ -65,12 +81,12 @@ func order_at(point: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
-	for m in _markers:
+	for m in markers:
 		m.t -= delta
-	_markers.assign(_markers.filter(func(m): return m.t > 0.0))
+	markers.assign(markers.filter(func(m): return m.t > 0.0))
 	if not Input.is_action_pressed("command_mode"):
 		_pressing = false
-	queue_redraw()
+	_box.queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -83,7 +99,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("select_near"):
 		_select_near(selection)
 	elif event.is_action_pressed("order_here"):
-		_order_at(get_global_mouse_position(), selection)
+		_order_at(_mouse_ground(), selection)
 	elif event.is_action_pressed("order_follow"):
 		_order_follow(selection)
 	elif event.is_action_pressed("order_hold"):
@@ -119,12 +135,11 @@ func _handle_command_mouse(event: InputEventMouseButton, selection: SelectionMan
 	if event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_pressing = true
-			_press_screen = event.position
-			_press_world = get_global_mouse_position()
+			_press_screen = _mouse_screen()
 		elif _pressing:
 			_pressing = false
-			if event.position.distance_to(_press_screen) < DRAG_THRESHOLD:
-				var clicked := _unit_at(get_global_mouse_position(), true)
+			if _mouse_screen().distance_to(_press_screen) < DRAG_THRESHOLD:
+				var clicked := _unit_at(_mouse_ground(), true)
 				var now := Time.get_ticks_msec() / 1000.0
 				if clicked and is_instance_valid(_last_clicked) and clicked == _last_clicked \
 						and now - _last_click_time <= DOUBLE_CLICK_TIME:
@@ -134,17 +149,25 @@ func _handle_command_mouse(event: InputEventMouseButton, selection: SelectionMan
 				_last_clicked = clicked
 				_last_click_time = now
 			else:
-				selection.select_in_rect(Rect2(_press_world, get_global_mouse_position() - _press_world), event.shift_pressed)
+				_select_on_screen(Rect2(_press_screen, Vector2.ZERO).expand(_mouse_screen()), selection, event.shift_pressed,
+					func(_n): return true)
 	elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
-		_order_at(get_global_mouse_position(), selection)
+		_order_at(_mouse_ground(), selection)
 
 
 ## Double-click: every unit of the clicked unit's type currently on screen.
 func _select_type_on_screen(clicked: Unit, selection: SelectionManager, additive: bool) -> void:
-	var view := get_viewport().get_visible_rect()
-	var to_world := get_viewport().get_canvas_transform().affine_inverse()
-	var area := Rect2(to_world * view.position, Vector2.ZERO).expand(to_world * view.end)
-	selection.select_where(func(n): return (n as Unit).stats == clicked.stats and area.has_point(n.global_position), additive)
+	_select_on_screen(get_viewport().get_visible_rect(), selection, additive,
+		func(n): return (n as Unit).stats == clicked.stats)
+
+
+## Selects the units shown inside the screen rectangle `screen_rect` that pass
+## `accept(unit)`. Works in any view: positions are projected to the screen.
+func _select_on_screen(screen_rect: Rect2, selection: SelectionManager, additive: bool, accept: Callable) -> void:
+	var view := WorldView.of(get_tree())
+	if view == null:
+		return
+	selection.select_where(func(n): return accept.call(n) and screen_rect.has_point(view.ground_to_screen(n.global_position)), additive)
 
 
 # --- Orders -----------------------------------------------------------------
@@ -232,26 +255,27 @@ func _player_position() -> Vector2:
 	var player := get_tree().get_first_node_in_group(Unit.PLAYER_GROUP) as Node2D
 	if player:
 		return player.global_position
-	return get_viewport().get_camera_2d().get_screen_center_position()
+	var view := WorldView.of(get_tree())
+	return view.screen_to_ground(get_viewport().get_visible_rect().get_center()) if view else Vector2.ZERO
 
 
 func _mark(pos: Vector2, color: Color) -> void:
-	_markers.append({pos = pos, color = color, t = MARKER_TIME})
+	markers.append({pos = pos, color = color, t = MARKER_TIME})
 
 
-func _draw() -> void:
-	var selection := SelectionManager.of(get_tree())
-	if selection:
-		for node in selection.get_selected():
-			var unit := node as Unit
-			var r := (unit.stats.radius if unit else 18.0) + 8.0
-			draw_arc(node.global_position, r, 0.0, TAU, 24, Color(0.5, 1.0, 0.6, 0.9), 2.0)
-	if _pressing:
-		var rect := Rect2(_press_world, get_global_mouse_position() - _press_world).abs()
-		draw_rect(rect, Color(0.5, 1.0, 0.6, 0.12))
-		draw_rect(rect, Color(0.5, 1.0, 0.6, 0.8), false, 1.5)
-	for m in _markers:
-		var k: float = m.t / MARKER_TIME
-		var c: Color = m.color
-		c.a = k
-		draw_arc(m.pos, lerpf(26.0, 8.0, k), 0.0, TAU, 20, c, 2.0)
+func _mouse_screen() -> Vector2:
+	return get_viewport().get_mouse_position()
+
+
+func _mouse_ground() -> Vector2:
+	var view := WorldView.of(get_tree())
+	return view.mouse_ground() if view else Vector2.ZERO
+
+
+## Drag box, in screen space.
+func _draw_box() -> void:
+	if not _pressing:
+		return
+	var rect := Rect2(_press_screen, Vector2.ZERO).expand(_mouse_screen())
+	_box.draw_rect(rect, Color(0.5, 1.0, 0.6, 0.12))
+	_box.draw_rect(rect, Color(0.5, 1.0, 0.6, 0.8), false, 1.5)

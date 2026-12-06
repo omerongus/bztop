@@ -1,9 +1,9 @@
 # SCRAPFRONT (working title)
 
-Top-down hovertank action-RTS in Godot 4.7 (2D, GDScript). Original IP: own names, units and lore.
+Hovertank action-RTS in Godot 4.7 (GDScript). Original IP: own names, units and lore. Shown top-down for now; the code keeps simulation and presentation apart so an isometric or 3D view (or a player option between them) can be added later — see *Presentation* below.
 
 ## Run
-Open the project in Godot 4.7 and press F5 (main scene: `world/map_01.tscn`). Destroy the Red Foundry to win; lose yours and you lose. `world/test_arena.tscn` is a sandbox for tuning (no commander, no win/lose).
+Open the project in Godot 4.7 and press F5 (main scene: `world/map_01.tscn`). Destroy the Red Foundry to win; lose yours and you lose. `world/test_arena.tscn` is a small sandbox for tuning (no commander).
 
 ## Controls
 | Action | Input |
@@ -38,11 +38,24 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/map_01.tscn`). De
 | Game speed x1 / x2 / x4 (testing) | F11 |
 
 ## Architecture
+
+### Presentation (simulation vs view)
+The game is simulated on a **flat 2D ground plane**: every Node2D position is a ground coordinate (px), rotations are headings on that plane (`Unit.hull` / `Unit.turret` are logical pivots), physics, navigation and AI are 2D. **Nothing in the simulation draws itself or converts the mouse.** A `WorldView` (`view/world_view.gd`, Strategy + Abstract Factory) presents the plane:
+- entities call `WorldView.attach(self, kind)` in `_ready()`; the view builds their visual (`KIND_UNIT`, `KIND_FOUNDRY`, `KIND_BLOCK`, `KIND_TERRAIN_ZONE`, `KIND_SCRAP_FIELD`, `KIND_SCRAP`, `KIND_PROJECTILE`, `KIND_GROUND`);
+- transient effects go through `WorldView.effect(tree, EFFECT_EXPLOSION, ground_pos, params)`;
+- every screen/ground conversion goes through the view: `mouse_ground()`, `screen_to_ground()`, `ground_to_screen()`, `visible_ground_area()` (aiming, rally point, command clicks; box and on-screen selection project units to the screen, so they work in any projection);
+- the camera belongs to the view (`set_bounds()`).
+
+`TopDownView` (`view/top_down/`) is the only implementation: visuals are Node2D children of their entities (`view/top_down/visuals/*_visual.gd`), `CameraRig` follows the player, plus the command overlay (selection rings, order markers) and the F12 debug overlay. Looks that every view needs are data, not drawing code: `UnitStats.hull_shape` / `top_part`, `Block.style`, `TerrainType.color` / `pattern`. Levels are authored top-down in the editor (`@tool` entities use the top-down factory there).
+
+The mode is the project setting `gameplay/view/mode` (`WorldView.Mode`: TOP_DOWN, ISOMETRIC, THREE_D); unimplemented modes fall back to top-down with a warning. **Adding a mode** = one new `WorldView` subclass (its factory, effects, camera and the four conversions) plus a branch in `WorldView.create()`. An isometric view would draw visuals at projected positions with depth sorting; a 3D view would mirror entities as Node3Ds over the plane and raycast the mouse onto it. HUD and minimap already work through the view. The `world_view` test suite fails if a script outside `view/` and `ui/` gets a `_draw()` or reads the mouse in canvas space.
+
+### Modules
 - `core/`: `EventBus` (only autoload, Observer), `Team`, `Layers`.
 - `components/`: composable unit parts. `HoverMotor` is a pure movement model (`step()`).
 - `controllers/`: Strategy pattern. A `Controller` fills an intent (move/aim/fire/boost); `PlayerController` reads input, `UnitAIController` runs an AI state machine. Any `Unit` can be driven by either. Controllers get the unit via `attach(unit)`, not `_ready()`.
 - `ai/`: generic `StateMachine`/`State`, `AimMath` (target leading), `AIProfile` resources (`data/ai/*.tres`), and the unit states `idle → chase → attack (strafe, lead) → retreat`. AI perception is limited (`ai/vision.gd`): a view cone centred on the turret (`view_angle_deg`, `sight_range`), a small all-around `awareness_radius`, line of sight, and a `memory_duration` during which the unit searches the target's last known position.
-- `units/`: `Unit` (CharacterBody2D) wires components to its controller. Placeholder `_draw()` visuals.
+- `units/`: `Unit` (CharacterBody2D) wires components to its controller. Its look comes from the view.
 - `data/`: `UnitStats` and `WeaponData` scripts; unit `.tres` in `data/units/`, weapon `.tres` in `weapons/data/`. **Tune here, not in code.**
 - `weapons/`: ray-cast `Projectile` (no tunnelling, never hits its shooter).
 - `core/game_rules.gd`: match rules as project settings, e.g. `gameplay/rules/friendly_fire` (default **on**).
@@ -53,14 +66,13 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/map_01.tscn`). De
 - Commanding: `SelectionManager` (selection + control groups, no input code, unit-tested) and `ui/command_input.gd` (keys/mouse → selection and `Order`s). Orders (`ai/orders/`: Move, Attack, Follow, Hold, Return) are Command objects applied to a unit's `UnitAIController`, so the Commander AI can reuse them. `Formation` spreads group destinations. Units leash to their guard point/leader (`AIProfile.leash_radius`). Each controller adapts orders through hooks (`after_move_state`, `guard_state`, `order_return`, `order_attack`): Harvesters move then harvest from there, park on Hold, escort on Follow, unload on Return and ignore Attack. Q selects armed units only; select Harvesters by click/box or control groups.
 - Units: Light Tank (`units/tank.tscn`), Heavy Tank and Sentry are inherited scenes of the tank with their own stats/weapons. Sentries use `data/ai/sentry_ai.tres` (`holds_position`: never chase, just turn and shoot).
 - Harvesters: `units/harvester.tscn` + `HarvesterController` (a `UnitAIController` with its own states `seek → return_cargo`). `CargoComponent` decides how scrap is collected: every unit carries what it drives over, up to its capacity (Harvesters 30, tanks 15), and unloads automatically next to its Foundry. Your tank can grab scrap, but Harvesters are the real economy. Destroyed units drop their `scrap_value` plus any cargo as scrap.
-- `effects/`: placeholder `Explosion`.
 - Feedback flows through signals: `HealthComponent.damaged/died`, `WeaponComponent.fired`, and `EventBus.player_unit_changed` / `camera_shake_requested` for the camera and HUD.
-- `world/`: `Block` (self-building obstacle), ground grid, `camera_rig` (smoothing + mouse look-ahead), `nav_region` (bakes the navmesh at startup from the walls/rocks under it).
+- `world/`: `Ground` (the play area), `Block` (self-building obstacle: `ROCK` or map `BOUNDARY`), `nav_region` (bakes the navmesh at startup from the walls/rocks under it). The camera (smoothing + mouse look-ahead) is `view/top_down/camera_rig.gd`.
 - Commander AI (`ai/commander/`): `CommanderAI` plays one team with the same tools as the player (Foundry `build_item()` + Orders). Each `think_interval` it sends badly damaged units home for repair, defends its Foundry and harvesters, builds (Harvesters while scrap remains, Sentries posted in front of the base, then Light/Heavy tanks), and runs `Squad`s: growing attack waves (gather in front of the enemy base → fight nearby units, otherwise hit the Foundry → go home when broken) and small raids on the scrap the enemy harvests. Idle units regroup at the rally point. Tuning: `CommanderProfile` (`data/ai/commander_normal.tres`). AI units target enemy units first and enemy buildings when no unit is in sight.
 - HUD (`ui/hud/`): `Hud` lays out the panels with the shared `HudTheme` (placeholder style in code; also used by the menus): `TopBar` (scrap, units, time, speed), `TankPanel` (hull/ammo/cargo/reload `StatBar`s, respawn countdown), `BuildPanel` (build buttons + clickable queue, build/rally hotkeys), `SelectionPanel` (army roster by type, control groups, `UnitIcon`s, order hints). Only interactive controls (buttons, icons, minimap) join `Hud.BLOCKING_GROUP`; `PlayerController` doesn't fire while the mouse is over one, and panel backgrounds let shots through. Unit names come from `UnitStats.display_name` / `short_name`. Plan for the rest: issue #15.
 - Alerts: `AlertMonitor` (rules: base/harvester under attack, base critical, harvester lost, unit ready; throttled) raises `EventBus.alert_raised`; `AlertFeed` and the `Minimap` (pings) display them.
 - Match: `MatchController` (a team loses with its last Foundry, `EventBus.match_ended`), `ui/pause_menu.gd`, `ui/game_over_screen.gd` (placeholder menus built in code by `MenuPanel`).
-- `world/match_systems.tscn`: everything a map needs besides terrain (Economy, Selection, MatchController, unit/projectile layers, input, camera with map limits, HUDs, menus). A map = ground + `Nav` (walls, obstacles, bases) + scrap fields + spawns + commander(s) + one MatchSystems instance.
+- `world/match_systems.tscn`: everything a map needs besides terrain (Economy, Selection, MatchController, unit/projectile layers, input, HUDs, menus; it creates the `WorldView` with the map limits). A map = ground + `Nav` (walls, obstacles, bases) + scrap fields + spawns + commander(s) + one MatchSystems instance.
 - `world/map_01.tscn`: 4000×2400, point-symmetric; contested scrap north/south of the centre (half in swamp), home fields near each base, ridges and two mountain ranges forming chokepoints, a lake in the centre, high ground overlooking the middle, rubble on the flanks.
 - Scrap is finite: fields never regrow, so the map runs dry in a few minutes. Destroyed units drop their build cost as scrap (`UnitStats.scrap_value`, kept equal to the cost) times the **salvage multiplier** rule, plus any cargo they carried. The rule defaults to x1, so scrap is conserved; change it in Project Settings → `gameplay/rules/salvage_multiplier` or in the pause menu (0–200 %) and fighting becomes the income once the fields are empty. The top bar shows the scrap left on the map (`ON MAP`). When the map holds `starved_scrap_pieces` or fewer pieces, the Red commander attacks with smaller waves (`starved_wave_size`) to start the fights that produce wrecks, and its raids fall back to hunting harvesters.
 - Onboarding & clarity: `TipsPanel` (ui/hud) coaches the first minutes, one tip at a time, each advancing when the player does it (unload scrap, queue a build, select units) or after a timeout; toggle it in the pause menu (`gameplay/ui/show_tips`). Foundries are labelled YOUR/ENEMY FOUNDRY, and their rings UNLOAD SCRAP and REPAIR + REARM; scrap fields are labelled. Shots are tinted by team colour, map-edge walls (`Block.Style.BOUNDARY`) are dark and striped, rocks are brown and bevelled, units draw above buildings. `AlertMonitor` also warns when 100+ scrap sits unspent with an idle Foundry.

@@ -1,6 +1,8 @@
+class_name DebugOverlayVisual
 extends Node2D
-## F12 world-space debug: for each AI unit, its state, target, aim line,
-## view cone, awareness radius, last known target position and nav path.
+## Top-down F12 world-space debug (owned by TopDownView): for each AI unit,
+## its state, target, aim line, view cone, awareness radius, last known target
+## position and nav path.
 
 ## Label font size in pixels.
 const FONT_SIZE := 12

@@ -19,6 +19,3 @@ data = ExtResource("3_cannon")
 
 [node name="SecondaryWeapon" parent="Turret"]
 position = Vector2(32, 0)
-
-[node name="HealthBar" parent="."]
-position = Vector2(0, -40)

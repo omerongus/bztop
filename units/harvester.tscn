@@ -6,9 +6,6 @@
 [ext_resource type="Script" path="res://components/hover_motor.gd" id="4_motor"]
 [ext_resource type="Script" path="res://components/health_component.gd" id="5_health"]
 [ext_resource type="Script" path="res://components/cargo_component.gd" id="6_cargo"]
-[ext_resource type="Script" path="res://units/visuals/hull_visual.gd" id="7_hull"]
-[ext_resource type="Script" path="res://units/visuals/cargo_visual.gd" id="8_cargo_vis"]
-[ext_resource type="Script" path="res://units/visuals/health_bar.gd" id="9_bar"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
 radius = 20.0
@@ -35,17 +32,10 @@ script = ExtResource("6_cargo")
 capacity = 30
 
 [node name="Hull" type="Node2D" parent="."]
-script = ExtResource("7_hull")
-boxy = true
 
 [node name="Turret" type="Node2D" parent="."]
-script = ExtResource("8_cargo_vis")
 
 [node name="NavAgent" type="NavigationAgent2D" parent="."]
 path_desired_distance = 24.0
 target_desired_distance = 24.0
 radius = 22.0
-
-[node name="HealthBar" type="Node2D" parent="."]
-position = Vector2(0, -36)
-script = ExtResource("9_bar")

@@ -3,14 +3,11 @@
 [ext_resource type="Script" path="res://units/unit.gd" id="1_unit"]
 [ext_resource type="Resource" path="res://data/units/light_tank.tres" id="2_stats"]
 [ext_resource type="Script" path="res://components/hover_motor.gd" id="3_motor"]
-[ext_resource type="Script" path="res://units/visuals/hull_visual.gd" id="4_hull"]
-[ext_resource type="Script" path="res://units/visuals/turret_visual.gd" id="5_turret"]
 [ext_resource type="Script" path="res://components/health_component.gd" id="6_health"]
 [ext_resource type="Script" path="res://components/ammo_component.gd" id="7_ammo"]
 [ext_resource type="Script" path="res://components/weapon_component.gd" id="8_weapon"]
 [ext_resource type="Resource" path="res://weapons/data/cannon.tres" id="9_cannon"]
 [ext_resource type="Resource" path="res://weapons/data/machine_gun.tres" id="10_mg"]
-[ext_resource type="Script" path="res://units/visuals/health_bar.gd" id="11_bar"]
 [ext_resource type="Script" path="res://components/cargo_component.gd" id="12_cargo"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
@@ -40,10 +37,8 @@ script = ExtResource("12_cargo")
 capacity = 15
 
 [node name="Hull" type="Node2D" parent="."]
-script = ExtResource("4_hull")
 
 [node name="Turret" type="Node2D" parent="."]
-script = ExtResource("5_turret")
 
 [node name="PrimaryWeapon" type="Node2D" parent="Turret"]
 position = Vector2(28, 0)
@@ -59,7 +54,3 @@ data = ExtResource("10_mg")
 path_desired_distance = 24.0
 target_desired_distance = 24.0
 radius = 20.0
-
-[node name="HealthBar" type="Node2D" parent="."]
-position = Vector2(0, -34)
-script = ExtResource("11_bar")

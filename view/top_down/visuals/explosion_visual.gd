@@ -1,6 +1,7 @@
-class_name Explosion
+class_name ExplosionVisual
 extends Node2D
-## Placeholder burst: a flash plus an expanding, fading ring.
+## Top-down effect (WorldView.EFFECT_EXPLOSION): a flash plus an expanding,
+## fading ring.
 
 ## Final ring radius in px.
 var radius := 20.0
@@ -12,18 +13,8 @@ var duration := 0.3
 var _t := 0.0
 
 
-static func spawn(tree: SceneTree, pos: Vector2, p_radius: float, p_color: Color, p_duration := 0.3) -> Explosion:
-	var layer := SpawnLayers.projectiles(tree)
-	if layer == null:
-		return null
-	var e := Explosion.new()
-	e.radius = p_radius
-	e.color = p_color
-	e.duration = p_duration
-	e.global_position = pos
-	e.z_index = 2  # over units
-	layer.add_child(e)
-	return e
+func _ready() -> void:
+	z_index = 2  # over units
 
 
 func _process(delta: float) -> void:

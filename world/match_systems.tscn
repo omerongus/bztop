@@ -5,8 +5,6 @@
 [ext_resource type="Script" path="res://systems/selection_manager.gd" id="3_select"]
 [ext_resource type="Script" path="res://systems/match_controller.gd" id="4_match"]
 [ext_resource type="Script" path="res://ui/command_input.gd" id="5_cmd"]
-[ext_resource type="Script" path="res://ui/debug_world_overlay.gd" id="6_overlay"]
-[ext_resource type="Script" path="res://world/camera_rig.gd" id="7_cam"]
 [ext_resource type="Script" path="res://ui/debug_hud.gd" id="10_dhud"]
 [ext_resource type="Script" path="res://ui/pause_menu.gd" id="11_pause"]
 [ext_resource type="Script" path="res://ui/game_over_screen.gd" id="12_over"]
@@ -34,14 +32,8 @@ script = ExtResource("13_alerts")
 
 [node name="Projectiles" type="Node2D" parent="." groups=["projectile_layer"]]
 
-[node name="CommandInput" type="Node2D" parent="."]
+[node name="CommandInput" type="Node" parent="."]
 script = ExtResource("5_cmd")
-
-[node name="DebugOverlay" type="Node2D" parent="."]
-script = ExtResource("6_overlay")
-
-[node name="Camera" type="Camera2D" parent="."]
-script = ExtResource("7_cam")
 
 [node name="DebugHud" type="CanvasLayer" parent="."]
 script = ExtResource("10_dhud")
