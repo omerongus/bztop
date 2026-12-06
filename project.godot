@@ -29,6 +29,10 @@ window/stretch/aspect="expand"
 
 enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg")
 
+[gameplay]
+
+rules/friendly_fire=true
+
 [input]
 
 move_up={

@@ -1,4 +1,4 @@
-A# SCRAPFRONT (working title)
+# SCRAPFRONT (working title)
 
 Top-down hovertank action-RTS in Godot 4.7 (2D, GDScript). Original IP: own names, units and lore.
 
@@ -20,7 +20,8 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/test_arena.tscn`)
 - `controllers/`: Strategy pattern. A `Controller` fills an intent (move/aim/fire/boost); `PlayerController` reads input, and the AI controller comes later. Any `Unit` can be driven by either.
 - `units/`: `Unit` (CharacterBody2D) wires components to its controller. Placeholder `_draw()` visuals.
 - `data/`: `UnitStats` and `WeaponData` scripts; unit `.tres` in `data/units/`, weapon `.tres` in `weapons/data/`. **Tune here, not in code.**
-- `weapons/`: ray-cast `Projectile` (no tunnelling, ignores own team = no friendly fire).
+- `weapons/`: ray-cast `Projectile` (no tunnelling, never hits its shooter).
+- `core/game_rules.gd`: match rules as project settings, e.g. `gameplay/rules/friendly_fire` (default **on**).
 - `systems/`: `UnitFactory` (the only place units are created) and `Respawner`.
 - `effects/`: placeholder `Explosion`.
 - Feedback flows through signals: `HealthComponent.damaged/died`, `WeaponComponent.fired`, and `EventBus.player_unit_changed` / `camera_shake_requested` for the camera and HUD.
