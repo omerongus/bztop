@@ -41,9 +41,14 @@ static func transfer(from: Unit, to: Unit) -> void:
 
 
 ## The pilot `pilot` gets into `vehicle`: it takes over the vehicle (an
-## enemy one changes sides) and the pilot's body disappears.
+## enemy one changes sides, disguised: Unit.disguise_team) and the pilot's
+## body disappears.
 static func board(pilot: Unit, vehicle: Unit) -> void:
-	vehicle.team = pilot.team
+	if vehicle.team != pilot.team:  # stolen: it still looks like one of theirs
+		vehicle.disguise_team = vehicle.team
+		vehicle.team = pilot.team
+		EventBus.alert_raised.emit("Disguised in a %s %s: they ignore you until you attack"
+			% [Team.Id.keys()[vehicle.disguise_team].capitalize(), vehicle.stats.display_name], vehicle.global_position, false)
 	transfer(pilot, vehicle)
 	pilot.remove_from_group(Unit.ALL_GROUP)
 	pilot.queue_free()

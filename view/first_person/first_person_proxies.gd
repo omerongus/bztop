@@ -1,7 +1,7 @@
 class_name FirstPersonProxies
 ## Builds the 3D stand-ins FirstPersonView shows for 2D entities (placeholder
 ## shapes, like the top-down visuals): vehicles are a hovering hull with a
-## turret, structures a pad, pilots a capsule, terrain zones flat or extruded
+## turret and a glowing hatch, structures a pad, pilots a capsule, terrain zones flat or extruded
 ## polygons, shots glowing streaks. `material` is a Callable(Color) ->
 ## Material shared by the view.
 
@@ -12,7 +12,7 @@ const S := FirstPersonView.SCALE
 static func unit(u: Unit, material: Callable) -> Node3D:
 	var root := Node3D.new()
 	var r := u.stats.radius * S
-	var color := Team.color_of(u.team)
+	var color := Team.color_of(u.look_team())
 	var hull := MeshInstance3D.new()
 	hull.name = "Hull"
 	var turret := Node3D.new()
@@ -39,6 +39,21 @@ static func unit(u: Unit, material: Callable) -> Node3D:
 		turret.position.y = 0.5 + r * 0.9 + r * 0.3
 	hull.material_override = material.call(color.darkened(0.3))
 	root.add_child(hull)
+	if u.cockpit:  # the hatch on top of the hull: the sniper's target
+		var hatch := MeshInstance3D.new()
+		var dome := SphereMesh.new()
+		dome.radius = u.cockpit.hatch_radius * S
+		dome.height = dome.radius * 1.2
+		hatch.mesh = dome
+		var off := u.cockpit.hatch_offset * r
+		hatch.position = Vector3(off.x, r * 0.45, off.y)
+		var glass := StandardMaterial3D.new()
+		glass.albedo_color = Color(0.7, 0.95, 1.0)
+		glass.emission_enabled = true
+		glass.emission = Color(0.4, 0.8, 1.0)
+		glass.emission_energy_multiplier = 0.8
+		hatch.material_override = glass
+		hull.add_child(hatch)
 	if u.stats.top_part != UnitStats.TopPart.NONE and not u.stats.on_foot:
 		var head := MeshInstance3D.new()
 		var head_box := BoxMesh.new()
@@ -73,7 +88,7 @@ static func update_unit(u: Unit, proxy: Node3D, material: Callable) -> void:
 	proxy.get_node("Turret").rotation.y = -u.turret.global_rotation
 	var empty := u.cockpit != null and u.cockpit.is_empty()
 	proxy.get_node("Empty").visible = empty
-	var color := Team.color_of(u.team).darkened(0.3)
+	var color := Team.color_of(u.look_team()).darkened(0.3)
 	(proxy.get_node("Hull") as MeshInstance3D).material_override = material.call(color.darkened(0.4) if empty else color)
 
 

@@ -299,6 +299,8 @@ func distance_to_target() -> float:
 func is_enemy(other: Node2D) -> bool:
 	if other == null or other == unit:
 		return false
+	if other is Unit and (other as Unit).passes_for(unit.team):
+		return false  # a disguised (stolen) vehicle, until it attacks
 	var other_team = other.get("team")
 	return other_team != null and other_team != unit.team and other_team != Team.Id.NEUTRAL
 

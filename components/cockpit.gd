@@ -4,7 +4,7 @@ extends Node
 ## climbs out beside it (Crew.hop), and ejects when the vehicle is destroyed
 ## while the player drives it. A vehicle with an empty cockpit has no
 ## controller: it stops and waits for a pilot, of any team: a vehicle whose
-## crew was sniped (snipe()) can be stolen.
+## crew was sniped through its hatch (snipe()) can be stolen.
 
 ## The body the pilot gets out as (a Unit with UnitStats.on_foot).
 @export var pilot_scene: PackedScene = preload("res://units/pilot.tscn")
@@ -12,6 +12,11 @@ extends Node
 @export var eject_speed := 320.0
 ## Seconds an ejected pilot can't be hurt (time to run from the wreck).
 @export var eject_grace := 1.5
+## Where the crew sits: the hatch, relative to the hull (x = forward), in
+## fractions of the body radius. A sniping shot must go through it.
+@export var hatch_offset := Vector2(-0.72, 0.0)
+## Radius of the hatch in px.
+@export var hatch_radius := 4.0
 ## Off for units that inherit a tank scene but are not crewed vehicles
 ## (structures, Constructors): Unit.cockpit is then null.
 @export var enabled := true
@@ -47,14 +52,28 @@ func eject(destroyed := false) -> Unit:
 	return pilot
 
 
-## Whether `weapon` hitting this vehicle now kills its crew: an AI crew
-## (the player can't be sniped yet), the weapon snipes, and the hull is at or
-## below its threshold (half of it for armored vehicles).
-func can_be_sniped(weapon: WeaponData) -> bool:
-	if weapon.snipe_below <= 0.0 or is_empty() or vehicle.is_player_controlled() or vehicle.health.is_dead:
+## The hatch in ground coordinates.
+func hatch_position() -> Vector2:
+	return vehicle.global_position + (hatch_offset * vehicle.stats.radius).rotated(vehicle.hull.global_rotation)
+
+
+## Whether a shot from `weapon` that hit the vehicle at `point`, flying along
+## `direction`, kills the crew: a sniping weapon, an AI crew (the player
+## can't be sniped yet) and a shot through the hatch. Health doesn't matter.
+func can_be_sniped(weapon: WeaponData, point: Vector2, direction: Vector2) -> bool:
+	if not weapon.snipes or is_empty() or vehicle.is_player_controlled() or vehicle.health.is_dead:
 		return false
-	var threshold: float = weapon.snipe_below * (0.5 if vehicle.stats.armored else 1.0)
-	return vehicle.health.ratio() <= threshold
+	return passes_through(hatch_position(), hatch_radius, point, direction)
+
+
+## Whether a shot entering at `point` along `direction` crosses the circle
+## (`center`, `radius`) on its way through the body.
+static func passes_through(center: Vector2, radius: float, point: Vector2, direction: Vector2) -> bool:
+	var dir := direction.normalized()
+	var to_center := center - point
+	if to_center.dot(dir) < -radius:
+		return false  # the hatch is behind where the shot came in
+	return absf(to_center.cross(dir)) <= radius
 
 
 ## Kills the crew: the vehicle stops, empty, until a pilot takes it.
