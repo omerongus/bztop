@@ -15,12 +15,17 @@
 [ext_resource type="Script" path="res://economy/scrap_field.gd" id="13_field"]
 [ext_resource type="PackedScene" path="res://units/harvester.tscn" id="14_harvester"]
 [ext_resource type="Script" path="res://ui/build_menu.gd" id="15_build"]
+[ext_resource type="Script" path="res://systems/selection_manager.gd" id="16_select"]
+[ext_resource type="Script" path="res://ui/command_input.gd" id="17_cmd"]
 
 [node name="TestArena" type="Node2D"]
 
 [node name="Economy" type="Node" parent="."]
 script = ExtResource("11_economy")
 starting_scrap = 60
+
+[node name="Selection" type="Node" parent="."]
+script = ExtResource("16_select")
 
 [node name="Ground" type="Node2D" parent="."]
 script = ExtResource("1_grid")
@@ -156,6 +161,9 @@ respawn_delay = 10.0
 
 [node name="Projectiles" type="Node2D" parent="." groups=["projectile_layer"]]
 
+[node name="CommandInput" type="Node2D" parent="."]
+script = ExtResource("17_cmd")
+
 [node name="DebugOverlay" type="Node2D" parent="."]
 script = ExtResource("10_overlay")
 
@@ -170,7 +178,7 @@ anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = -40.0
+offset_top = -64.0
 offset_right = 600.0
 offset_bottom = -12.0
 grow_vertical = 0

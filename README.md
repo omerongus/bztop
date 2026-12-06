@@ -14,7 +14,16 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/test_arena.tscn`)
 | Fire cannon / machine gun | LMB / RMB |
 | Build at your Foundry (Harvester / Light Tank / Heavy Tank / Sentry) | 1 / 2 / 3 / 4 |
 | Cancel last build order (full refund) | X |
-| Debug overlay (HUD + AI states/paths) | F3 |
+| **Commanding (any time)** | |
+| Select your units near you (tap again: wider, then all) | Q |
+| Order at cursor: move there / attack the enemy under it | E |
+| Follow me / Hold position / Return to base | F / H / G |
+| Clear selection | Esc |
+| Recall / assign control group | F1–F8 / Ctrl+F1–F8 |
+| **Command mode (hold Ctrl)**: weapons off | |
+| Select unit / box select (Shift adds) | LMB click / drag |
+| Order at cursor (move / attack) | RMB |
+| Debug overlay (HUD + AI states, orders, paths) | F12 |
 
 ## Architecture
 - `core/`: `EventBus` (only autoload, Observer), `Team`, `Layers`.
@@ -29,6 +38,7 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/test_arena.tscn`)
 - `economy/`: `Economy` (per-team scrap bank, a node in the match scene, found via `Economy.of(tree)`), `ScrapPickup` (pieces on the ground, claimed by harvesters) and `ScrapField` (scrap areas). **Scrap is finite by design**: fields are stocked at match start and do not regrow (`regrow_interval` = 0 by default; a map may opt in). New scrap only enters the game from wrecks.
 - `buildings/`: `Foundry` (team base): Harvesters unload here; it builds units through its `ProductionQueue` (paid when queued, built in order, refunded on cancel) and repairs/rearms nearby allies with a `ServiceAura`. Built units are AI-driven and gather at the Foundry's rally point.
 - `data/buildables/*.tres`: what can be built (`BuildableData`: name, scene, cost, build time, AI profile). The Foundry's `buildables` list sets the menu order and hotkeys.
+- Commanding: `SelectionManager` (selection + control groups, no input code, unit-tested) and `ui/command_input.gd` (keys/mouse → selection and `Order`s). Orders (`ai/orders/`: Move, Attack, Follow, Hold, Return) are Command objects applied to a unit's `UnitAIController`, so the Commander AI can reuse them. `Formation` spreads group destinations. Units leash to their guard point/leader (`AIProfile.leash_radius`). Harvesters ignore orders for now.
 - Units: Light Tank (`units/tank.tscn`), Heavy Tank and Sentry are inherited scenes of the tank with their own stats/weapons. Sentries use `data/ai/sentry_ai.tres` (`holds_position`: never chase, just turn and shoot).
 - Harvesters: `units/harvester.tscn` + `HarvesterController` (a `UnitAIController` with its own states `seek → return_cargo`). `CargoComponent` decides how scrap is collected: tanks bank it directly when driving over it, Harvesters carry up to their capacity. Destroyed units drop their `scrap_value` plus any cargo as scrap.
 - `effects/`: placeholder `Explosion`.
@@ -51,6 +61,6 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/test_arena.tscn`)
 3. ✅ Enemy tank AI (FSM + navigation)
 4. ✅ Economy: scrap, Harvester, Foundry deposit
 5. ✅ Production: Foundry build queue, build menu
-6. Commanding: selection + orders (Command pattern)
+6. ✅ Commanding: selection + orders (Command pattern), control groups
 7. Commander AI + win/lose on `map_01`
 8. Gameplay polish pass, then assets

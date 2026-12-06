@@ -22,6 +22,11 @@ func _initial_state() -> StringName:
 	return &"seek"
 
 
+## Harvesters run their own economy loop and ignore unit orders (MVP).
+func accepts_orders() -> bool:
+	return false
+
+
 func cargo() -> CargoComponent:
 	return unit.cargo
 

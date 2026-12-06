@@ -13,11 +13,15 @@ func physics_update(delta: float) -> void:
 	if ai.should_retreat():
 		machine.transition_to(&"retreat")
 		return
+	if ai.beyond_leash():
+		ai.forget_target()  # don't get lured away from the guard point / leader
+		machine.transition_to(&"idle")
+		return
 	if ai.target_visible and ai.distance_to_target() <= ai.profile.attack_range:
 		machine.transition_to(&"attack")
 		return
 	var goal := ai.target_position()
-	if ai.profile.holds_position:
+	if ai.holds_position():
 		ai.aim_point = goal  # can't chase: keep watching where the target went
 		return
 	if not ai.target_visible and ai.unit.global_position.distance_to(goal) <= ARRIVE_DISTANCE:

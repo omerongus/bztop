@@ -30,7 +30,7 @@ func physics_update(delta: float) -> void:
 		machine.transition_to(&"chase")
 		return
 
-	if ai.profile.holds_position:
+	if ai.holds_position():
 		ai.aim_at_target()
 		ai.fire_if_aimed()
 		return

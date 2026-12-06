@@ -1,0 +1,202 @@
+extends Node2D
+## Turns player input into selection changes and Orders for the selected units.
+## Lives in the world (it draws selection rings, the drag box and order
+## markers in world space).
+##
+## Hotkeys (any time):  Q select near you (tap again: wider, then everything)
+##                      E move to cursor / attack the enemy under it
+##                      F follow me   H hold   G return to base   Esc clear
+##                      F1..F8 recall group   Ctrl+F1..F8 assign group
+## Command mode (hold Ctrl): weapons off, LMB click/drag selects
+##                      (Shift adds), RMB = move/attack at cursor.
+
+## Selection radii (px) for successive Q taps; the last one selects everything.
+const SELECT_RADII := [450.0, 1000.0, INF]
+## Seconds within which another Q tap widens the selection.
+const MULTI_TAP_TIME := 0.5
+## Mouse travel (screen px) before a click becomes a drag box.
+const DRAG_THRESHOLD := 8.0
+## Distance (px) between units in a move formation.
+const FORMATION_SPACING := 70.0
+## Distance (px) between units escorting the player.
+const ESCORT_SPACING := 80.0
+## Extra distance (px) around a unit's body that still counts as "under the cursor".
+const PICK_MARGIN := 12.0
+## Seconds an order marker stays visible.
+const MARKER_TIME := 0.7
+
+## Index into SELECT_RADII of the last Q tap.
+var _radius_step := 0
+## Time (s, engine ticks) of the last Q tap.
+var _last_select_time := -10.0
+## Whether the left mouse button is held in command mode.
+var _pressing := false
+## Screen position where the current LMB press started.
+var _press_screen := Vector2.ZERO
+## World position where the current LMB press started (drag box corner).
+var _press_world := Vector2.ZERO
+## Fading markers for issued orders: {pos: Vector2, color: Color, t: float}.
+var _markers: Array[Dictionary] = []
+
+
+func _ready() -> void:
+	z_index = 90
+
+
+func _process(delta: float) -> void:
+	for m in _markers:
+		m.t -= delta
+	_markers.assign(_markers.filter(func(m): return m.t > 0.0))
+	if not Input.is_action_pressed("command_mode"):
+		_pressing = false
+	queue_redraw()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var selection := SelectionManager.of(get_tree())
+	if selection == null:
+		return
+	if event is InputEventMouseButton and Input.is_action_pressed("command_mode"):
+		_handle_command_mouse(event, selection)
+		return
+	if event.is_action_pressed("select_near"):
+		_select_near(selection)
+	elif event.is_action_pressed("order_here"):
+		_order_at(get_global_mouse_position(), selection)
+	elif event.is_action_pressed("order_follow"):
+		_order_follow(selection)
+	elif event.is_action_pressed("order_hold"):
+		_give_all(selection, func(_i, _n): return HoldOrder.new())
+	elif event.is_action_pressed("order_return"):
+		_give_all(selection, func(_i, _n): return ReturnOrder.new())
+	elif event.is_action_pressed("clear_selection"):
+		selection.clear()
+	else:
+		for number in range(1, SelectionManager.GROUP_COUNT + 1):
+			if event.is_action_pressed("group_%d" % number):
+				if Input.is_action_pressed("command_mode"):
+					selection.assign_group(number)
+				else:
+					selection.recall_group(number)
+				return
+
+
+# --- Selection --------------------------------------------------------------
+
+func _select_near(selection: SelectionManager) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _last_select_time <= MULTI_TAP_TIME:
+		_radius_step = mini(_radius_step + 1, SELECT_RADII.size() - 1)
+	else:
+		_radius_step = 0
+	_last_select_time = now
+	selection.select_near(_player_position(), SELECT_RADII[_radius_step])
+
+
+func _handle_command_mouse(event: InputEventMouseButton, selection: SelectionManager) -> void:
+	if event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_pressing = true
+			_press_screen = event.position
+			_press_world = get_global_mouse_position()
+		elif _pressing:
+			_pressing = false
+			if event.position.distance_to(_press_screen) < DRAG_THRESHOLD:
+				selection.click_select(_unit_at(get_global_mouse_position(), true), event.shift_pressed)
+			else:
+				selection.select_in_rect(Rect2(_press_world, get_global_mouse_position() - _press_world), event.shift_pressed)
+	elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+		_order_at(get_global_mouse_position(), selection)
+
+
+# --- Orders -----------------------------------------------------------------
+
+## Attack the enemy under `point`, or move there in formation.
+func _order_at(point: Vector2, selection: SelectionManager) -> void:
+	var enemy := _unit_at(point, false)
+	if enemy:
+		_give_all(selection, func(_i, _n): return AttackOrder.new(enemy))
+		_mark(enemy.global_position, Color(1, 0.3, 0.3))
+		return
+	var units := selection.get_selected()
+	# Closest unit takes the closest slot, so paths cross less.
+	units.sort_custom(func(a, b): return a.global_position.distance_squared_to(point) < b.global_position.distance_squared_to(point))
+	var slots := Formation.grid(point, units.size(), FORMATION_SPACING)
+	for i in units.size():
+		_give(units[i], MoveOrder.new(slots[i]))
+	if not units.is_empty():
+		_mark(point, Color(0.4, 1, 0.5))
+
+
+func _order_follow(selection: SelectionManager) -> void:
+	var player := get_tree().get_first_node_in_group(Unit.PLAYER_GROUP) as Node2D
+	if player == null:
+		return
+	var slots := Formation.escort(Vector2.ZERO, selection.get_selected().size(), ESCORT_SPACING)
+	_give_all(selection, func(i, _n): return FollowOrder.new(player, slots[i]))
+
+
+## Gives each selected unit the order returned by `make_order(index, unit)`.
+func _give_all(selection: SelectionManager, make_order: Callable) -> void:
+	var units := selection.get_selected()
+	for i in units.size():
+		_give(units[i], make_order.call(i, units[i]))
+
+
+func _give(node: Node2D, order: Order) -> void:
+	var ai := (node as Unit).controller as UnitAIController if node is Unit else null
+	if ai and ai.accepts_orders():
+		ai.give_order(order)
+
+
+# --- Helpers ----------------------------------------------------------------
+
+## The unit under `point`: one of ours (`own_team`) or an enemy.
+func _unit_at(point: Vector2, own_team: bool) -> Unit:
+	var team := _player_team()
+	var best: Unit = null
+	var best_dist := INF
+	for node in get_tree().get_nodes_in_group(Unit.ALL_GROUP):
+		var unit := node as Unit
+		if unit == null or (unit.team == team) != own_team or (not own_team and unit.team == Team.Id.NEUTRAL):
+			continue
+		var dist := unit.global_position.distance_to(point)
+		if dist <= unit.stats.radius + PICK_MARGIN and dist < best_dist:
+			best = unit
+			best_dist = dist
+	return best
+
+
+func _player_team() -> Team.Id:
+	var selection := SelectionManager.of(get_tree())
+	return selection.team if selection else Team.Id.BLUE
+
+
+## The player's tank position, or the screen centre while the player is dead.
+func _player_position() -> Vector2:
+	var player := get_tree().get_first_node_in_group(Unit.PLAYER_GROUP) as Node2D
+	if player:
+		return player.global_position
+	return get_viewport().get_camera_2d().get_screen_center_position()
+
+
+func _mark(pos: Vector2, color: Color) -> void:
+	_markers.append({pos = pos, color = color, t = MARKER_TIME})
+
+
+func _draw() -> void:
+	var selection := SelectionManager.of(get_tree())
+	if selection:
+		for node in selection.get_selected():
+			var unit := node as Unit
+			var r := (unit.stats.radius if unit else 18.0) + 8.0
+			draw_arc(node.global_position, r, 0.0, TAU, 24, Color(0.5, 1.0, 0.6, 0.9), 2.0)
+	if _pressing:
+		var rect := Rect2(_press_world, get_global_mouse_position() - _press_world).abs()
+		draw_rect(rect, Color(0.5, 1.0, 0.6, 0.12))
+		draw_rect(rect, Color(0.5, 1.0, 0.6, 0.8), false, 1.5)
+	for m in _markers:
+		var k: float = m.t / MARKER_TIME
+		var c: Color = m.color
+		c.a = k
+		draw_arc(m.pos, lerpf(26.0, 8.0, k), 0.0, TAU, 20, c, 2.0)

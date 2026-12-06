@@ -11,6 +11,6 @@ func physics_update(delta: float) -> void:
 		return
 	if ai.unit.global_position.distance_to(ai.home) > HOME_TOLERANCE:
 		ai.move_dir = (ai.navigate_to(ai.home) + ai.separation()).limit_length(1.0)
-	elif not ai.profile.holds_position:
+	elif not ai.holds_position():
 		ai.move_dir = ai.separation() * 0.5  # spread out at the rally point
 	ai.scan(delta)

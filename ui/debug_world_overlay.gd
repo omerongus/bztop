@@ -1,5 +1,5 @@
 extends Node2D
-## F3 world-space debug: for each AI unit, its state, target, aim line,
+## F12 world-space debug: for each AI unit, its state, target, aim line,
 ## view cone, awareness radius, last known target position and nav path.
 
 ## Label font size in pixels.
@@ -33,6 +33,8 @@ func _draw() -> void:
 		var pos := unit.global_position
 		_draw_perception(ai, pos, color)
 		var label := String(ai.state_id())
+		if ai.order_label() != "":
+			label += " {%s}" % ai.order_label()
 		if ai.has_target():
 			label += " → %s%s" % [ai.target.name, "" if ai.target_visible else " (lost)"]
 			draw_line(pos, ai.aim_point, Color(color, 0.25), 1.0)

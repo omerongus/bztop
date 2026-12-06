@@ -24,8 +24,24 @@ func _process(_delta: float) -> void:
 	var economy := Economy.of(get_tree())
 	var scrap := "SCRAP %d" % economy.get_scrap(team) if economy else ""
 	if not is_instance_valid(unit):
-		label.text = "DESTROYED — respawning…     " + scrap
+		label.text = _command_line() + "\nDESTROYED — respawning…     " + scrap
 		return
-	var ammo := "AMMO %3d / %d" % [floori(unit.ammo.current), int(unit.ammo.max_ammo)] if unit.ammo else ""
+	var ammo_text := "AMMO %3d / %d" % [floori(unit.ammo.current), int(unit.ammo.max_ammo)] if unit.ammo else ""
 	label.text = "HULL %3d / %d     %s     %s" % [
-		ceili(unit.health.current), int(unit.health.max_health), ammo, scrap]
+		ceili(unit.health.current), int(unit.health.max_health), ammo_text, scrap]
+	label.text = _command_line() + "\n" + label.text
+
+
+## Selection, control groups and command-mode indicator.
+func _command_line() -> String:
+	var selection := SelectionManager.of(get_tree())
+	if selection == null:
+		return ""
+	var parts := ["SELECTED %d" % selection.get_selected().size()]
+	for number in range(1, SelectionManager.GROUP_COUNT + 1):
+		var size := selection.get_group(number).size()
+		if size > 0:
+			parts.append("F%d:%d" % [number, size])
+	if Input.is_action_pressed("command_mode"):
+		parts.append("[COMMAND MODE]")
+	return "   ".join(parts)
