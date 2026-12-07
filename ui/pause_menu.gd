@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Pause menu (P, or Esc when nothing is selected): resume, restart, match
+## Pause menu (P, or Esc when nothing is selected): resume, restart, switch map, match
 ## rules (friendly fire, salvage multiplier, fog of war), tips and sound on/off,
 ## UI scale, the controls card, quit. Pauses the whole scene tree while open.
 
@@ -17,6 +17,8 @@ var _fog_button: Button
 var _sound_button: Button
 ## Cycle button for the HUD scale.
 var _scale_button: Button
+## Switches to the next map (restarts the match there).
+var _map_button: Button
 
 
 func _ready() -> void:
@@ -25,6 +27,7 @@ func _ready() -> void:
 	_box = MenuPanel.build(self, "PAUSED")
 	MenuPanel.add_button(_box, "Resume", _close)
 	MenuPanel.add_button(_box, "Restart", _restart)
+	_map_button = MenuPanel.add_button(_box, "", _switch_map)
 	_friendly_fire_button = MenuPanel.add_button(_box, "", _toggle_friendly_fire)
 	_salvage_button = MenuPanel.add_button(_box, "", _cycle_salvage)
 	_fog_button = MenuPanel.add_button(_box, "", _toggle_fog)
@@ -79,6 +82,16 @@ func _restart() -> void:
 	get_tree().reload_current_scene()
 
 
+func _switch_map() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file(MapCatalog.next_after(_current_map()).path)
+
+
+func _current_map() -> String:
+	var scene := get_tree().current_scene
+	return scene.scene_file_path if scene else ""
+
+
 func _toggle_friendly_fire() -> void:
 	GameRules.set_friendly_fire(not GameRules.friendly_fire())
 	_refresh()
@@ -105,6 +118,8 @@ func _toggle_sound() -> void:
 
 
 func _refresh() -> void:
+	var current: Dictionary = MapCatalog.MAPS[MapCatalog.index_of(_current_map())]
+	_map_button.text = "Map: %s  ·  switch to %s" % [current.name, MapCatalog.next_after(_current_map()).name]
 	_fog_button.text = "Fog of war: %s" % ("ON" if GameRules.fog_of_war() else "OFF")
 	_tips_button.text = "Tips: %s" % ("ON" if TipsPanel.enabled() else "OFF")
 	_sound_button.text = "Sound: %s" % ("ON" if AudioDirector.enabled() else "OFF")
