@@ -62,6 +62,11 @@ func spawn_effect(kind: StringName, ground_pos: Vector2, params: Dictionary) -> 
 			e.color = params.get("color", Color.ORANGE)
 			e.duration = params.get("duration", 0.3)
 			e.position = ground_pos
+			if e.radius >= ScorchVisual.MIN_RADIUS and get_tree().get_nodes_in_group(ScorchVisual.GROUP).size() < ScorchVisual.MAX_MARKS:
+				var scorch := ScorchVisual.new()
+				scorch.radius = e.radius * 0.8
+				scorch.position = ground_pos
+				add_child(scorch)
 			add_child(e)
 		_:
 			push_error("TopDownView: unknown effect '%s'" % kind)

@@ -1,7 +1,7 @@
 @tool
 class_name TerrainZoneVisual
 extends Node2D
-## Top-down TerrainZone: filled polygon, outline and the type's pattern
+## Top-down TerrainZone: filled polygon with the type's tile (SpriteCatalog.terrain_texture), outline, or else the type's pattern
 ## (TerrainType.color / pattern). Zones draw in tree order: place them after
 ## the ground and before the units.
 
@@ -13,6 +13,7 @@ var _pattern_points: PackedVector2Array = []
 
 
 func _ready() -> void:
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED  # the terrain tile repeats across the zone
 	var zone := get_parent() as TerrainZone
 	if zone:
 		zone.changed.connect(_rebuild)
@@ -45,9 +46,17 @@ func _draw() -> void:
 	var type := zone.type
 	var polygon := zone.polygon
 	draw_colored_polygon(polygon, type.color)
+	var tile := SpriteCatalog.terrain_texture(type)
+	if tile:
+		var uvs := PackedVector2Array()
+		for p in polygon:
+			uvs.append(p / tile.get_size())
+		draw_colored_polygon(polygon, Color.WHITE, uvs, tile)
 	var outline := polygon.duplicate()
 	outline.append(polygon[0])
 	draw_polyline(outline, type.color.lightened(0.25), 2.0)
+	if tile:
+		return  # the tile replaces the placeholder pattern
 	var mark := type.color.lightened(0.35)
 	mark.a = minf(type.color.a + 0.3, 1.0)
 	match type.pattern:

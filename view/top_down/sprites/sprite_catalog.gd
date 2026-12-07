@@ -18,6 +18,9 @@ const TEAM_SHADER := "res://view/top_down/sprites/team_tint.gdshader"
 ## Scrap piece variants.
 const SCRAP: Array[String] = ["props/scrap_a.svg", "props/scrap_b.svg", "props/scrap_c.svg"]
 const MINE := "props/mine.svg"
+## Explosion burst and the scorch mark it leaves.
+const EXPLOSION := "props/explosion.svg"
+const SCORCH := "props/scorch.svg"
 ## Tiles repeated over rocks and the ground.
 const ROCK_TILE := "tiles/rock.svg"
 const GROUND_TILE := "tiles/ground.svg"
@@ -62,3 +65,8 @@ static func team_material() -> ShaderMaterial:
 static func unit_rect(r: float) -> Rect2:
 	var side := r * SPAN
 	return Rect2(-side * 0.5, -side * 0.5, side, side)
+
+
+## Fill tile of a terrain type: tiles/terrain_<TerrainType file name>.svg, or null.
+static func terrain_texture(type: TerrainType) -> Texture2D:
+	return texture("tiles/terrain_%s.svg" % type.resource_path.get_file().get_basename()) if type else null
