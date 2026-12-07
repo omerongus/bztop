@@ -31,12 +31,15 @@ var _timer: SceneTreeTimer
 func _ready() -> void:
 	if controller_kind == UnitFactory.ControllerKind.PLAYER:
 		add_to_group(PLAYER_GROUP)
-		EventBus.player_unit_changed.connect(_on_player_body_changed)
+	if controller_kind in [UnitFactory.ControllerKind.PLAYER, UnitFactory.ControllerKind.REMOTE]:
+		EventBus.pilot_changed.connect(_on_player_body_changed)
 	if enabled:
 		spawn.call_deferred()
 
 
 func spawn() -> void:
+	if NetSession.is_guest(get_tree()):
+		return  # online, the host spawns everything (NetSync)
 	_watch(UnitFactory.spawn(unit_scene, team, global_position, SpawnLayers.units(get_tree()),
 		controller_kind, ai_profile))
 

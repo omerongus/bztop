@@ -15,6 +15,10 @@ const WRECK_PIECE_VALUE := 5
 const ALL_GROUP := "units"
 ## A vehicle at least this fast (px/s) that hits an enemy pilot runs it over.
 const RUN_OVER_SPEED := 90.0
+## Online guest: how fast a copy catches up with the host's state (1/s).
+const NET_SMOOTHING := 15.0
+## Online guest: farther than this (px) from the host's position, a copy jumps there.
+const NET_SNAP := 200.0
 
 ## Tuning for this unit type (speed, health, ammo...).
 @export var stats: UnitStats
@@ -53,6 +57,14 @@ var controller: Controller
 var disguise_team := -1
 ## Ground under the unit (null = open ground); updated every physics frame.
 var terrain: TerrainType
+## Online guest: where the host last put this unit (INF = not yet), and its
+## hull and turret turns (NetSync); the copy glides there.
+var net_position := Vector2.INF
+var net_hull := 0.0
+var net_turret := 0.0
+## Online guest: whether someone drives this vehicle on the host (copies have
+## no controller; see Cockpit.is_empty).
+var net_crewed := false
 
 
 func _ready() -> void:
@@ -103,6 +115,8 @@ func set_controller(new_controller: Controller) -> void:
 	if controller:
 		controller.attach(self)
 	if is_player_controlled():
+		EventBus.pilot_changed.emit(self)
+	if controller is PlayerController and (controller as PlayerController).is_local():
 		add_to_group(PLAYER_GROUP)
 		EventBus.player_unit_changed.emit(self)
 	elif is_in_group(PLAYER_GROUP):
@@ -125,6 +139,9 @@ func is_player_controlled() -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	if NetSession.is_guest(get_tree()):
+		_follow_host(delta)
+		return
 	var move_dir := Vector2.ZERO
 	var boost := false
 	var aim := turret.global_position + Vector2.RIGHT.rotated(turret.global_rotation)
@@ -156,6 +173,25 @@ func _physics_process(delta: float) -> void:
 			secondary.try_fire(ammo, team, self, aim)
 
 
+## Online guest: the copy glides to the host's state. Your own body aims its
+## turret right away (and its controller sends your input to the host).
+func _follow_host(delta: float) -> void:
+	if net_position == Vector2.INF:
+		return
+	var k := 1.0 - exp(-NET_SMOOTHING * delta)
+	if global_position.distance_to(net_position) > NET_SNAP:
+		global_position = net_position
+	else:
+		global_position = global_position.lerp(net_position, k)
+	hull.rotation = lerp_angle(hull.rotation, net_hull, k)
+	if controller:
+		controller.update_intent(self, delta)
+		var aim_angle := (controller.aim_point - turret.global_position).angle()
+		turret.rotation = wrapf(rotate_toward(turret.rotation, aim_angle, stats.turret_turn_speed * delta), -PI, PI)
+	else:
+		turret.rotation = lerp_angle(turret.rotation, net_turret, k)
+
+
 ## Kills the enemy pilots this vehicle just drove into.
 func _run_over_pilots() -> void:
 	for i in get_slide_collision_count():
@@ -175,8 +211,9 @@ func _apply_terrain() -> void:
 
 
 func _on_weapon_fired(weapon: WeaponComponent, direction: Vector2) -> void:
-	velocity -= direction * weapon.data.recoil
-	if is_player_controlled() and weapon.data.fire_shake > 0.0:
+	if not NetSession.is_guest(get_tree()):
+		velocity -= direction * weapon.data.recoil
+	if controller is PlayerController and (controller as PlayerController).is_local() and weapon.data.fire_shake > 0.0:
 		EventBus.camera_shake_requested.emit(weapon.data.fire_shake, global_position)
 
 
@@ -205,7 +242,7 @@ func reveal() -> void:
 	var fooled := disguise_team
 	disguise_team = -1
 	if is_player_controlled():
-		EventBus.alert_raised.emit("Cover blown! %s units attack you now" % Team.Id.keys()[fooled].capitalize(), global_position, true)
+		PlayerController.tell(self, "Cover blown! %s units attack you now" % Team.Id.keys()[fooled].capitalize(), global_position, true)
 
 
 func _on_died() -> void:

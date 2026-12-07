@@ -32,6 +32,8 @@ func _ready() -> void:
 
 ## No one drives the vehicle.
 func is_empty() -> bool:
+	if NetSession.is_guest(vehicle.get_tree()):
+		return not vehicle.net_crewed  # a copy: the host says whether someone drives it
 	return vehicle.controller == null
 
 

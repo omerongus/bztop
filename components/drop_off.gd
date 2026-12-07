@@ -37,7 +37,7 @@ func team() -> Team.Id:
 
 
 func _physics_process(_delta: float) -> void:
-	if not enabled:
+	if not enabled or NetSession.is_guest(get_tree()):
 		return
 	var my_team := team()
 	for node in get_tree().get_nodes_in_group(Unit.ALL_GROUP):

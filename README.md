@@ -133,10 +133,18 @@ any chat app; the guest pastes it under JOIN A GAME and sends back the reply
 code; the host pastes that and both games connect. The host plays Blue and
 picks the map; the guest plays Red. Code in `net/`; desktop WebRTC comes from
 the `addons/webrtc_native` extension (Linux, Windows x86_64, macOS).
-Syncing the match itself is still to come: for now both games load the map
-but each plays its own match.
+The host's game runs the match and the guest's game shows it (`net/net_sync.gd`):
+the host sends every unit, scrap piece and mine as it appears and disappears,
+their state 20 times a second, and every shot, effect and camera shake; the
+guest's copies glide to that state and never simulate on their own (look for
+`NetSession.is_guest`). The guest's input goes to the host every frame and
+drives its Red tank there (`NetPlayerController`; Space, N and M too). Red's AI
+commander is removed. Still to come: the guest running its base (building,
+orders); until then the guest fights with its tank only.
 
 Testing two games on one machine: launch one with
 `godot --path . -- --net-host=DIR [--net-start=res://world/map_02.tscn]` and
 another with `godot --path . -- --net-join=DIR`; they swap codes through files
-in DIR (see `net/net_autoconnect.gd`).
+in DIR, and each writes what it sees to DIR/sync_host.txt / sync_guest.txt
+(see `net/net_autoconnect.gd`). Running both under `Xvfb :99` with
+`--rendering-driver opengl3` keeps them off your desktop.

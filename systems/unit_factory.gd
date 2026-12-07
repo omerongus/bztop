@@ -2,8 +2,8 @@ class_name UnitFactory
 ## Factory: the single place where units are created and configured.
 ## Production buildings, respawners and the AI commander all go through here.
 
-## Who drives a newly created unit.
-enum ControllerKind { NONE, PLAYER, AI }
+## Who drives a newly created unit (REMOTE: the online guest, see NetPlayerController).
+enum ControllerKind { NONE, PLAYER, AI, REMOTE }
 
 
 ## Creates `scene` for `team` at `pos` under `parent`, driven by `kind`.
@@ -27,6 +27,8 @@ static func _make_controller(unit: Unit, kind: ControllerKind, ai_profile: AIPro
 	match kind:
 		ControllerKind.PLAYER:
 			return PlayerController.new()
+		ControllerKind.REMOTE:
+			return NetPlayerController.new()
 		ControllerKind.AI:
 			var script: Script = unit.ai_controller_script if unit.ai_controller_script else UnitAIController
 			var controller := script.new() as UnitAIController

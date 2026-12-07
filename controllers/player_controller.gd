@@ -7,25 +7,59 @@ extends Controller
 ## drives the new body.
 ## N swaps the secondary weapon (WeaponComponent.cycle: machine gun / mortar);
 ## M lays a mine behind the vehicle (Mine.lay).
+## One-off actions go through act() and messages for the player through
+## tell(), so the online guest's work too (NetGuestController sends them to
+## the host, whose NetPlayerController acts on the real body).
+
+## One-off actions (input action names; see act()).
+const ACTIONS: Array[StringName] = [&"hop_out", &"swap_secondary", &"lay_mine"]
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_echo() or not get_parent() is Unit:
 		return
+	for action in ACTIONS:
+		if event.is_action_pressed(action):
+			get_viewport().set_input_as_handled()
+			act(action)
+			return
+
+
+## Does a one-off action with the body: hop_out (Crew.hop), swap_secondary
+## (WeaponComponent.cycle), lay_mine (Mine.lay).
+func act(action: StringName) -> void:
 	var body := get_parent() as Unit
-	if event.is_action_pressed("hop_out"):
-		get_viewport().set_input_as_handled()
-		Crew.hop(body)
-	elif event.is_action_pressed("swap_secondary"):
-		get_viewport().set_input_as_handled()
-		var weapon := body.secondary.cycle() if body.secondary else null
-		if weapon:
-			EventBus.alert_raised.emit("Secondary weapon: %s" % weapon.display_name, Vector2.INF, false)
-	elif event.is_action_pressed("lay_mine"):
-		get_viewport().set_input_as_handled()
-		var problem := Mine.lay(body)
-		if problem != "":
-			EventBus.alert_raised.emit(problem, Vector2.INF, false)
+	if body == null:
+		return
+	match action:
+		&"hop_out":
+			Crew.hop(body)
+		&"swap_secondary":
+			var weapon := body.secondary.cycle() if body.secondary else null
+			if weapon:
+				tell(body, "Secondary weapon: %s" % weapon.display_name, Vector2.INF, false)
+		&"lay_mine":
+			var problem := Mine.lay(body)
+			if problem != "":
+				tell(body, problem, Vector2.INF, false)
+
+
+## Whether this machine's player drives with this controller (false: the
+## online guest's body on the host, see NetPlayerController).
+func is_local() -> bool:
+	return true
+
+
+## Shows `text` to whoever drives `body`: here, or on the online guest's
+## machine when it's the guest's body (NetSync.tell_guest).
+static func tell(body: Unit, text: String, at: Vector2, urgent: bool) -> void:
+	var player := body.controller as PlayerController if body else null
+	if player and not player.is_local():
+		var sync := NetSync.of(body.get_tree())
+		if sync:
+			sync.tell_guest(text, at, urgent)
+		return
+	EventBus.alert_raised.emit(text, at, urgent)
 
 
 func update_intent(unit: Node2D, _delta: float) -> void:

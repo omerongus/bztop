@@ -108,8 +108,8 @@ func seen_by(viewer_team: Team.Id) -> bool:
 
 func _physics_process(delta: float) -> void:
 	age += delta
-	if not is_armed() or exploded:
-		return
+	if not is_armed() or exploded or NetSession.is_guest(get_tree()):
+		return  # (a copy on the online guest: the host sets it off)
 	for node in get_tree().get_nodes_in_group(Unit.ALL_GROUP):
 		var unit := node as Unit
 		if unit == null or unit.is_queued_for_deletion():

@@ -88,6 +88,9 @@ static func attach(entity: Node, kind: StringName) -> void:
 
 ## Plays a transient effect at a ground point (no-op without a view).
 static func effect(tree: SceneTree, kind: StringName, ground_pos: Vector2, params := {}) -> void:
+	var sync := NetSync.of(tree)
+	if sync:
+		sync.forward_effect(kind, ground_pos, params)  # online: the guest sees it too
 	var view := of(tree)
 	if view:
 		view.spawn_effect(kind, ground_pos, params)

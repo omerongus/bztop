@@ -35,3 +35,30 @@ func test_codes_are_short_enough_to_paste() -> void:
 	var sdp := "a=candidate-and-fingerprint-lines-of-a-typical-offer\r\n".repeat(25)
 	var code := SignalCode.encode({type = "offer", sdp = sdp, candidates = []})
 	assert_gt(1500, code.length())
+
+
+func test_only_this_machines_player_is_local() -> void:
+	var local := PlayerController.new()
+	var remote := NetPlayerController.new()
+	var guest := NetGuestController.new()
+	assert_true(local.is_local())
+	assert_false(remote.is_local())
+	assert_true(guest.is_local())
+	for controller in [local, remote, guest]:
+		controller.free()
+
+
+func test_online_maps_have_a_red_player_spawn() -> void:
+	for path in ["res://world/map_01.tscn", "res://world/map_02.tscn"]:
+		var scene := (load(path) as PackedScene).instantiate()
+		var spawn := scene.get_node_or_null(NetSync.RED_SPAWN) as Respawner
+		assert_true(spawn != null, path)
+		if spawn:
+			assert_eq(spawn.controller_kind, UnitFactory.ControllerKind.REMOTE, path)
+			assert_eq(spawn.team, Team.Id.RED, path)
+			assert_false(spawn.enabled, path)
+		scene.free()
+
+
+func test_offline_is_not_the_guest() -> void:
+	assert_false(NetSession.is_guest(null))

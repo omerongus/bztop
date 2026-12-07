@@ -94,6 +94,8 @@ func _on_selection_changed(_selected) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if NetSession.is_guest(get_tree()):
+		return  # online guest: the base can't be run from here yet
 	var foundry := _player_foundry()
 	if foundry == null:
 		return

@@ -45,11 +45,15 @@ func _on_match_ended(winner: Team.Id, loser: Team.Id) -> void:
 			grid.add_child(HudTheme.label(str(row[0])))
 			grid.add_child(HudTheme.label(str(row[1]), false, HudTheme.PHOSPHOR))
 			grid.add_child(HudTheme.label(str(row[2]), false, HudTheme.TEXT_COLOR))
-	MenuPanel.add_button(box, "Play again", func():
-		get_tree().paused = false
-		get_tree().reload_current_scene())
+	if not NetSession.is_online(get_tree()):
+		MenuPanel.add_button(box, "Play again", func():
+			get_tree().paused = false
+			get_tree().reload_current_scene())
 	MenuPanel.add_button(box, "Main menu", func():
 		get_tree().paused = false
+		var session := NetSession.of(get_tree())
+		if session:
+			session.close()  # online: ends the session for both
 		get_tree().change_scene_to_file(MainMenu.SCENE))
 	MenuPanel.add_button(box, "Quit", func(): get_tree().quit())
 	visible = true

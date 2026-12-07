@@ -51,6 +51,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _grow() -> void:
+	if NetSession.is_guest(get_tree()):
+		return  # online, the host's pieces are copied (NetSync)
 	var piece := ScrapPickup.new()
 	piece.value = piece_value
 	piece.position = Vector2.from_angle(randf() * TAU) * sqrt(randf()) * radius

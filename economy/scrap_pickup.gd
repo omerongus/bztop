@@ -57,6 +57,8 @@ func is_available_for(harvester: Node) -> bool:
 
 
 func _on_body_entered(body: Node2D) -> void:
+	if NetSession.is_guest(get_tree()):
+		return  # a copy: the host collects it
 	if _collected:
 		return
 	var cargo := CargoComponent.of(body)

@@ -4,7 +4,7 @@ extends Node
 ## `-- --net-join=DIR` connect by themselves, swapping their codes through
 ## files in DIR (offer.txt, answer.txt; connected_host.txt / connected_guest.txt
 ## once linked; scene_host.txt / scene_guest.txt: the scene each shows, every
-## second). Normal play never uses it.
+## second; sync_host.txt / sync_guest.txt: NetSync.debug_status() in a match). Normal play never uses it.
 
 var _dir := ""
 var _hosting := false
@@ -60,6 +60,9 @@ func _process(delta: float) -> void:
 		_scene_timer = 1.0
 		var scene := get_tree().current_scene
 		_write("scene_%s.txt" % _role(), scene.scene_file_path if scene else "")
+		var sync := NetSync.of(get_tree())
+		if sync:
+			_write("sync_%s.txt" % _role(), JSON.stringify(sync.debug_status()))
 	if _done:
 		return
 	var path := _dir.path_join("answer.txt" if _hosting else "offer.txt")

@@ -73,6 +73,9 @@ func _spawn_projectile(direction: Vector2, team: Team.Id, shooter: Node2D, targe
 	projectile.setup(data, team, shooter, global_position, direction)
 	projectile.max_range = lob_distance(target_point) if data.lobbed else data.projectile_range * range_multiplier
 	layer.add_child(projectile)
+	var sync := NetSync.of(get_tree())
+	if sync:
+		sync.forward_shot(self, projectile)  # online: the guest sees the shot too
 
 
 ## Switches to the next weapon of [default] + alternatives (wraps around) and
