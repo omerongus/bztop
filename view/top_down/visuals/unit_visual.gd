@@ -1,6 +1,7 @@
 class_name UnitVisual
 extends Node2D
-## Top-down placeholder look of a Unit: hull (UnitStats.hull_shape) rotated
+## Top-down look of a Unit: its sprites (SpriteCatalog: hull and top part,
+## team-tinted), or placeholder shapes: hull (UnitStats.hull_shape) rotated
 ## with the unit's Hull pivot, turret or cargo hopper (UnitStats.top_part)
 ## rotated with its Turret pivot, a health bar while damaged, and a hit flash.
 ## Pilots on foot are a small figure with a rifle; vehicles nobody drives
@@ -18,11 +19,15 @@ const EMPTY_TINT := Color(0.6, 0.6, 0.6, 0.85)
 var unit: Unit
 ## Running hit-flash animation.
 var _flash: Tween
+## This unit type's sprites: {hull, top} (SpriteCatalog.unit_sprites).
+var _sprites := {}
 
 
 func _ready() -> void:
 	unit = get_parent() as Unit
 	z_index = 1  # above buildings (e.g. a harvester unloading at the Foundry)
+	material = SpriteCatalog.team_material()
+	_sprites = SpriteCatalog.unit_sprites(unit)
 	if unit and unit.health:
 		unit.health.damaged.connect(_on_damaged)
 
@@ -39,13 +44,31 @@ func _draw() -> void:
 		return
 	var color := Team.color_of(unit.look_team())
 	var r := unit.stats.radius
+	(material as ShaderMaterial).set_shader_parameter("team_color", color)
+	var hull_sprite: Texture2D = _sprites.get("hull")
+	var top_sprite: Texture2D = _sprites.get("top")
 	draw_set_transform(Vector2.ZERO, unit.hull.rotation)
-	_draw_hull(r, color)
+	if hull_sprite:
+		draw_texture_rect(hull_sprite, SpriteCatalog.unit_rect(r), false)
+	elif not (top_sprite and unit.stats.hull_shape == UnitStats.HullShape.PERSON):  # a pilot's sprite is all in the top part
+		_draw_hull(r, color)
 	if unit.cockpit:
 		var hatch := unit.cockpit.hatch_offset * r
 		draw_circle(hatch, unit.cockpit.hatch_radius, Color(0.75, 0.95, 1.0, 0.9))
 		draw_arc(hatch, unit.cockpit.hatch_radius, 0.0, TAU, 12, Color(0.1, 0.15, 0.2), 1.0)
 	draw_set_transform(Vector2.ZERO, unit.turret.rotation)
+	if top_sprite:
+		draw_texture_rect(top_sprite, SpriteCatalog.unit_rect(r), false)
+		if unit.stats.top_part == UnitStats.TopPart.HOPPER:
+			_draw_cargo_fill(r * SpriteCatalog.SPAN * SpriteCatalog.HOPPER_INSIDE)
+	else:
+		_draw_top(r, color)
+	draw_set_transform(Vector2.ZERO)
+	_draw_rings_and_tags(r, color)
+
+
+## The placeholder top part (when the unit type has no top sprite).
+func _draw_top(r: float, color: Color) -> void:
 	match unit.stats.top_part:
 		UnitStats.TopPart.TURRET:
 			draw_rect(Rect2(Vector2(0, -3), Vector2(26, 6)), color.lightened(0.3))
@@ -73,7 +96,10 @@ func _draw() -> void:
 			draw_arc(Vector2(4, 0), r * 0.55, -PI * 0.4, PI * 0.4, 12, color.lightened(0.4), 4.0)
 			draw_line(Vector2.ZERO, Vector2(r * 0.6, 0), color.lightened(0.4), 2.0)
 			draw_circle(Vector2.ZERO, 8.0, color.lightened(0.1))
-	draw_set_transform(Vector2.ZERO)
+
+
+## Unload and repair rings, the EMPTY / DISGUISED tag and the health bar.
+func _draw_rings_and_tags(r: float, color: Color) -> void:
 	var drop := unit.get_node_or_null("DropOff") as DropOff
 	if drop and drop.enabled and unit.team == Visibility.player_team(get_tree()):
 		draw_arc(Vector2.ZERO, drop.radius, 0.0, TAU, 32, Color(color, 0.25), 1.0)  # unload ring (Scrap Silo)
@@ -126,6 +152,14 @@ func _draw_hopper() -> void:
 		var fill := HOPPER_SIZE.y * unit.cargo.ratio()
 		draw_rect(Rect2(Vector2(rect.position.x, rect.end.y - fill), Vector2(HOPPER_SIZE.x, fill)), Color(0.75, 0.7, 0.55))
 	draw_rect(rect, Color(0.8, 0.8, 0.8), false, 1.5)
+
+
+## The cargo in the hopper sprite: a square `side` px wide, filled from the back.
+func _draw_cargo_fill(side: float) -> void:
+	if unit.cargo == null:
+		return
+	var fill := side * unit.cargo.ratio()
+	draw_rect(Rect2(Vector2(-side * 0.5, side * 0.5 - fill), Vector2(side, fill)), Color(0.75, 0.7, 0.55))
 
 
 func _draw_health_bar(at: Vector2) -> void:

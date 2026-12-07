@@ -9,6 +9,7 @@ const STRIPE_COLOR := Color(0.55, 0.45, 0.15, 0.35)
 
 
 func _ready() -> void:
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED  # the rock tile repeats across the block
 	var block := get_parent() as Block
 	if block:
 		block.changed.connect(queue_redraw)
@@ -24,8 +25,13 @@ func _draw() -> void:
 		_draw_stripes(r)
 		draw_rect(r, Color(STRIPE_COLOR, 0.6), false, 2.0)
 		return
-	draw_rect(r, ROCK_COLOR)
-	draw_rect(r.grow(-6.0), ROCK_COLOR.darkened(0.15))  # bevel: reads as a raised rock
+	var tile := SpriteCatalog.texture(SpriteCatalog.ROCK_TILE)
+	if tile:
+		draw_texture_rect(tile, r, true)
+		draw_rect(r.grow(-6.0), ROCK_COLOR.darkened(0.4), false, 2.0)  # bevel: reads as a raised rock
+	else:
+		draw_rect(r, ROCK_COLOR)
+		draw_rect(r.grow(-6.0), ROCK_COLOR.darkened(0.15))  # bevel: reads as a raised rock
 	draw_rect(r, ROCK_COLOR.lightened(0.25), false, 2.0)
 
 

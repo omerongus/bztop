@@ -1,7 +1,7 @@
 @tool
 class_name GroundVisual
 extends Node2D
-## Top-down placeholder ground: a grid so movement speed is readable.
+## Top-down ground: a dusty regolith tile (SpriteCatalog.GROUND_TILE) under a grid, so movement speed is readable.
 
 ## Grid cell size in px.
 const CELL := 64.0
@@ -13,6 +13,7 @@ const MAJOR_COLOR := Color(0.25, 0.28, 0.22)
 
 
 func _ready() -> void:
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED  # the ground tile repeats across the map
 	var ground := get_parent() as Ground
 	if ground:
 		ground.changed.connect(queue_redraw)
@@ -23,7 +24,11 @@ func _draw() -> void:
 	if ground == null:
 		return
 	var area := ground.area
-	draw_rect(area, BG_COLOR)
+	var tile := SpriteCatalog.texture(SpriteCatalog.GROUND_TILE)
+	if tile:
+		draw_texture_rect(tile, area, true)
+	else:
+		draw_rect(area, BG_COLOR)
 	var i := 0
 	var x := area.position.x
 	while x <= area.end.x:

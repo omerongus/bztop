@@ -1,6 +1,6 @@
 class_name ScrapVisual
 extends Node2D
-## Top-down scrap piece: a small beige shard at a random angle.
+## Top-down scrap piece: a random scrap sprite (or a beige shard) at a random angle.
 
 const SHAPE := [Vector2(-7, -4), Vector2(2, -8), Vector2(8, 0), Vector2(1, 7), Vector2(-6, 4)]
 
@@ -9,8 +9,13 @@ const SHAPE := [Vector2(-7, -4), Vector2(2, -8), Vector2(8, 0), Vector2(1, 7), V
 var _check := 0.0
 
 
+## This piece's sprite (one of SpriteCatalog.SCRAP), or null.
+var _sprite: Texture2D
+
+
 func _ready() -> void:
 	rotation = randf() * TAU
+	_sprite = SpriteCatalog.texture(SpriteCatalog.SCRAP[randi() % SpriteCatalog.SCRAP.size()])
 
 
 func _process(delta: float) -> void:
@@ -21,6 +26,9 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if _sprite:
+		draw_texture_rect(_sprite, Rect2(-10, -10, 20, 20), false)
+		return
 	var c := Color(0.75, 0.7, 0.55)
 	var pts := PackedVector2Array(SHAPE)
 	draw_colored_polygon(pts, c.darkened(0.3))

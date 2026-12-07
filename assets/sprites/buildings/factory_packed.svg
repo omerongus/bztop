@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 128" width="192" height="128"><g stroke="#12140f" stroke-width="2.5" stroke-linejoin="round">
+<path d="M188 22 L188 106 L4 124 L4 4 Z" fill="#ffb347" opacity="0.22" stroke="none"/>
+<path d="M186 26 L186 102 L8 120 L8 8 Z" fill="#2a2d27"/>
+<path d="M186 26 L186 102 L150 98 L150 30 Z" fill="#4a4f45"/>
+<circle cx="168" cy="64" r="18" fill="#3a3e35"/><path d="M160 54 A14 14 0 0 1 178 58" fill="none" stroke="#9fe8ff" stroke-width="4"/>
+<path d="M186 26 L186 102 L180 101.5 L180 26.5 Z" fill="#ff00ff"/>
+<rect x="2" y="40" width="8" height="48" fill="#ffb347" stroke="none"/>
+<rect x="18" y="26" width="120" height="76" fill="#55554e"/>
+<rect x="26" y="34" width="104" height="60" fill="#3a3a36"/>
+<circle cx="52" cy="48" r="11" fill="#2a2d27"/><circle cx="52" cy="80" r="11" fill="#2a2d27"/>
+<circle cx="52" cy="48" r="6" fill="#1a1c18"/><circle cx="52" cy="80" r="6" fill="#1a1c18"/>
+<rect x="84" y="40" width="36" height="48" fill="#ff00ff"/>
+<path d="M90 40 L90 88 M100 40 L100 88 M110 40 L110 88" stroke="#c000c0" stroke-width="2"/>
+</g></svg>
