@@ -58,6 +58,15 @@ func _ready() -> void:
 	_bind_selection.call_deferred()
 
 
+## Wraps the hint line to fit in `width` px (Hud layout).
+func set_max_width(width: float) -> void:
+	var target := clampf(width - 20.0, 220.0, 640.0)
+	if not is_equal_approx(_footer.custom_minimum_size.x, target):
+		_footer.custom_minimum_size.x = target
+		_footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		reset_size()
+
+
 func _bind_selection() -> void:
 	var selection := SelectionManager.of(get_tree())
 	if selection:
