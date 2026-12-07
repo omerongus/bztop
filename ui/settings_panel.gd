@@ -17,7 +17,7 @@ var _scale_button: Button
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", 10)
+	add_theme_constant_override("separation", 6)
 	_difficulty_button = MenuPanel.add_button(self, "", func():
 		GameRules.set_difficulty((GameRules.difficulty() + 1) % CommanderDifficulty.LEVELS.size())
 		_changed())

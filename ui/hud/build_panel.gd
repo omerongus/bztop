@@ -53,6 +53,7 @@ func _ready() -> void:
 	column.add_theme_constant_override("separation", 3)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(column)
+	column.add_child(HudHeader.new("PRODUCTION"))
 	_tabs = HBoxContainer.new()
 	_tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_tabs)

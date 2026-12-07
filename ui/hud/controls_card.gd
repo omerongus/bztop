@@ -41,19 +41,17 @@ const SECTIONS := [
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
-	add_theme_stylebox_override("panel", HudTheme._box(Color(0.02, 0.05, 0.03, 0.96), HudTheme.ACCENT, 12.0))
+	add_theme_stylebox_override("panel", HudTheme._box(Color(HudTheme.PANEL_COLOR, 0.98), HudTheme.ACCENT, 6.0))
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 2)
+	column.add_theme_constant_override("separation", 1)
 	add_child(column)
-	column.add_child(HudTheme.label("CONTROLS  ·  ? to close", false, HudTheme.ACCENT))
+	column.add_child(HudHeader.new("CONTROLS  ·  ? TO CLOSE"))
 	for section in SECTIONS:
-		var gap := Control.new()
-		gap.custom_minimum_size = Vector2(0, 6)
-		column.add_child(gap)
-		column.add_child(HudTheme.label(section[0], true, HudTheme.PHOSPHOR))
+		column.add_child(HudHeader.new(section[0], HudTheme.PHOSPHOR))
 		var grid := GridContainer.new()
 		grid.columns = 2
 		grid.add_theme_constant_override("h_separation", 16)
+		grid.add_theme_constant_override("v_separation", 0)
 		grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		column.add_child(grid)
 		for row in section[1]:

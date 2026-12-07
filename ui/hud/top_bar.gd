@@ -16,9 +16,17 @@ var _speed: Label
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_stylebox_override("panel", HudTheme._box(HudTheme.PANEL_COLOR, Color(0, 0, 0, 0), 3.0))
+	var strip := StyleBoxFlat.new()
+	strip.bg_color = Color(HudTheme.METAL_DARK, 0.94)
+	strip.border_color = HudTheme.METAL_LIGHT
+	strip.border_width_bottom = 2
+	strip.content_margin_left = 10.0
+	strip.content_margin_right = 10.0
+	strip.content_margin_top = 2.0
+	strip.content_margin_bottom = 3.0
+	add_theme_stylebox_override("panel", strip)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 28)
+	row.add_theme_constant_override("separation", 12)
 	add_child(row)
 	_scrap = HudTheme.label("", false, HudTheme.ACCENT)
 	_field = HudTheme.label("", false, HudTheme.DIM_COLOR)
@@ -29,8 +37,13 @@ func _ready() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for child in [_scrap, _field, _units, spacer, _speed, help, _time]:
+	for child in [_scrap, _divider(), _field, _divider(), _units, spacer, _speed, help, _divider(), _time]:
 		row.add_child(child)
+
+
+## A slanted separator between readouts.
+func _divider() -> Label:
+	return HudTheme.label("//", true, Color(HudTheme.METAL_LIGHT, 0.9))
 
 
 func _process(_delta: float) -> void:

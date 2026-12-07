@@ -31,8 +31,8 @@ func _on_alert(text: String, _position: Vector2, urgent: bool) -> void:
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_override("font", HudTheme.font())
-	label.add_theme_font_size_override("font_size", 18 if urgent else 15)
+	label.add_theme_font_override("font", HudTheme.title_font())
+	label.add_theme_font_size_override("font_size", 20 if urgent else 16)
 	label.add_theme_color_override("font_color", HudTheme.WARNING if urgent else HudTheme.TEXT_COLOR)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 4)

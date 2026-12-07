@@ -1,6 +1,6 @@
 class_name Minimap
 extends CanvasLayer
-## Placeholder minimap (bottom-right): obstacles, scrap, Foundries, units,
+## Tactical radar map (bottom-right), in its own bezel with a sweep: obstacles, scrap, Foundries, units,
 ## the camera's view and pings at alert positions.
 ## Left-click selects your units around that spot, left-drag box-selects
 ## (Shift adds): remote selection. Right-click orders the selection there. Reads everything from
@@ -12,6 +12,11 @@ const WIDTH := 180.0
 const MARGIN := 8.0
 ## Seconds an alert ping stays visible.
 const PING_TIME := 3.0
+## Bezel (px) around the map and the header strip above it.
+const FRAME := 7.0
+const HEADER := HudHeader.HEIGHT + 2.0
+## Seconds the radar sweep takes to cross the map.
+const SWEEP_TIME := 4.0
 
 ## World area shown (set from MatchSystems.map_bounds).
 @export var map_bounds := Rect2(-2000, -1200, 4000, 2400)
@@ -22,6 +27,9 @@ var _fog := FogTexture.new()
 ## Set when Visibility finished a pass (the fog texture is rebuilt only then).
 var _fog_dirty := true
 var _canvas: Control
+## Bezel drawn behind the map.
+var _frame: Panel
+var _title := HudHeader.new("TACMAP")
 ## World radius (px) a minimap click selects around.
 const CLICK_SELECT_RADIUS := 300.0
 ## Minimap px of drag before a click becomes a box.
@@ -40,7 +48,13 @@ var _drag_end := Vector2.ZERO
 func _ready() -> void:
 	layer = 15
 	add_to_group(&"minimap")
+	_frame = Panel.new()
+	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frame.add_theme_stylebox_override("panel", HudTheme._box(Color(HudTheme.INK, 0.95), Color(0, 0, 0, 0)))
+	add_child(_frame)
+	add_child(_title)
 	_canvas = Control.new()
+	_canvas.clip_contents = true
 	_canvas.mouse_filter = Control.MOUSE_FILTER_STOP
 	_canvas.add_to_group(Hud.BLOCKING_GROUP)
 	_canvas.draw.connect(_draw_map)
@@ -59,8 +73,12 @@ func _ready() -> void:
 func _layout() -> void:
 	var size := Vector2(WIDTH, WIDTH * map_bounds.size.y / map_bounds.size.x)
 	var screen := get_viewport().get_visible_rect().size
-	_canvas.position = screen - size - Vector2(MARGIN, MARGIN)
+	_canvas.position = screen - size - Vector2.ONE * (MARGIN + FRAME)
 	_canvas.size = size
+	_frame.position = _canvas.position - Vector2(FRAME, FRAME + HEADER)
+	_frame.size = size + Vector2(FRAME * 2.0, FRAME * 2.0 + HEADER)
+	_title.position = _canvas.position - Vector2(0, HEADER)
+	_title.size = Vector2(size.x, HudHeader.HEIGHT)
 
 
 ## Pings `position` on the minimap of `tree` (e.g. from the alert log).
@@ -131,7 +149,7 @@ func _to_map(point: Vector2) -> Vector2:
 func _draw_map() -> void:
 	var tree := get_tree()
 	var area := Rect2(Vector2.ZERO, _canvas.size)
-	_canvas.draw_rect(area, Color(0.05, 0.06, 0.05, 0.85))
+	_canvas.draw_rect(area, Color(0.025, 0.075, 0.04, 0.95))
 	var to_map_scale := _canvas.size / map_bounds.size
 	for node in tree.get_nodes_in_group(TerrainZone.GROUP):
 		var zone := node as TerrainZone
@@ -146,7 +164,7 @@ func _draw_map() -> void:
 	for node in tree.get_nodes_in_group(Block.GROUP):
 		var block := node as Block
 		var rect := Rect2(_to_map(block.global_position - block.size * 0.5), block.size * to_map_scale)
-		_canvas.draw_rect(rect.intersection(area), Color(0.45, 0.42, 0.38))
+		_canvas.draw_rect(rect.intersection(area), Color(0.3, 0.46, 0.3))
 	var fog_on := GameRules.fog_of_war()
 	var visibility := Visibility.of(tree)
 	if fog_on and visibility:
@@ -202,4 +220,18 @@ func _draw_map() -> void:
 		var box := Rect2(_drag_start, _drag_end - _drag_start).abs()
 		_canvas.draw_rect(box, Color(0.4, 1, 0.4, 0.15))
 		_canvas.draw_rect(box, Color(0.4, 1, 0.4, 0.8), false, 1.0)
-	_canvas.draw_rect(area, Color(1, 1, 1, 0.4), false, 1.0)
+	_draw_scope(area)
+	_canvas.draw_rect(area, Color(HudTheme.PHOSPHOR, 0.5), false, 1.0)
+
+
+## Grid and sweep line of the radar, over everything.
+func _draw_scope(area: Rect2) -> void:
+	var line := Color(HudTheme.PHOSPHOR, 0.1)
+	for i in range(1, 4):
+		var x := area.size.x * i / 4.0
+		var y := area.size.y * i / 4.0
+		_canvas.draw_line(Vector2(x, 0), Vector2(x, area.size.y), line, 1.0)
+		_canvas.draw_line(Vector2(0, y), Vector2(area.size.x, y), line, 1.0)
+	var sweep := fmod(Time.get_ticks_msec() / 1000.0 / SWEEP_TIME, 1.0) * area.size.x
+	for i in 12:
+		_canvas.draw_rect(Rect2(sweep - i * 2.0, 0, 2.0, area.size.y), Color(HudTheme.PHOSPHOR, 0.11 * (1.0 - i / 12.0)))

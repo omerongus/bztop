@@ -19,7 +19,7 @@ const SCALE_SETTING := "gameplay/ui/scale"
 const SCALES := [0.85, 1.0, 1.15, 1.3]
 
 ## Screen px kept free at the bottom right for the minimap (its own layer, unscaled).
-const MINIMAP_SPACE := 196.0
+const MINIMAP_SPACE := 210.0
 
 var _root: Control
 var _tank: TankPanel
@@ -55,12 +55,13 @@ func _ready() -> void:
 	_tips = TutorialPanel.new()
 	_place(root, _tips, Vector2(0, 0), Vector2(0, TOP_BAR_HEIGHT + MARGIN + 40.0),
 		Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_END)
-	_place(root, ControlsCard.new(), Vector2(0.5, 0.5), Vector2.ZERO,
-		Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_BOTH)
 	root.add_child(HoverInfo.new())
 	_log = AlertLogPanel.new()
 	_place(root, _log, Vector2(0, 0), Vector2(MARGIN, TOP_BAR_HEIGHT + MARGIN),
 		Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_END)
+	# Last, so the card covers every other panel.
+	_place(root, ControlsCard.new(), Vector2(0.5, 0.5), Vector2.ZERO,
+		Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_BOTH)
 	_apply_scale()
 
 
