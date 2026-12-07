@@ -11,6 +11,8 @@ extends PanelContainer
 
 ## Seconds a feedback message stays visible.
 const MESSAGE_TIME := 1.5
+## Width (px) of the cost label at the right of each build button.
+const COST_WIDTH := 30.0
 
 ## Building health.
 var _health := StatBar.new("FOUNDRY", Color(0.4, 0.9, 0.5))
@@ -134,8 +136,17 @@ func _process(delta: float) -> void:
 	for i in _buttons.size():
 		var item := foundry.buildables[i]
 		var missing := TechTree.locked_by(get_tree(), foundry.team, item)
-		_buttons[i].disabled = full or missing != null or economy == null or not economy.can_afford(foundry.team, item.cost)
-		_buttons[i].text = "%d  %s" % [i + 1, item.display_name] + ("  · needs %s" % missing.display_name if missing else "")
+		var affordable := economy != null and economy.can_afford(foundry.team, item.cost)
+		_buttons[i].disabled = full or missing != null or not affordable
+		var reason := ""
+		if missing:
+			reason = "  · needs %s" % missing.display_name
+		elif not affordable:
+			var have := economy.get_scrap(foundry.team) if economy else 0
+			reason = "  · need %d more" % (item.cost - have)
+		elif full:
+			reason = "  · queue full"
+		_buttons[i].text = "%d  %s%s" % [i + 1, item.display_name, reason]
 	if _queue_row.get_child_count() > 0 and foundry.production.current():
 		var first := _queue_row.get_child(0) as Button
 		first.text = "%s %d%%" % [foundry.production.current().display_name, roundi(foundry.production.current_ratio() * 100.0)]
@@ -159,17 +170,31 @@ func _update_constructor_buttons() -> void:
 	for i in builder.structures.size():
 		var item := builder.structures[i]
 		var key: String = CONSTRUCT_KEYS[i] if i < CONSTRUCT_KEYS.size() else ""
-		var button := HudTheme.button("%s  %s" % [key, item.display_name])
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var button := _cost_button("%s  %s" % [key, item.display_name], item)
 		button.tooltip_text = "%s: %d scrap, %d s of work on site" % [item.display_name, item.cost, roundi(item.build_time)]
-		var cost := HudTheme.label("%d" % item.cost, true, Color(0.95, 0.85, 0.5))
-		cost.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-		cost.offset_left = -30.0
-		cost.offset_right = -6.0
-		cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		button.add_child(cost)
 		button.pressed.connect(func(): input.begin_placement(item))
 		_construct_column.add_child(button)
+
+
+## A left-aligned build button with the item's cost on its right; the text
+## area stops short of the cost so long reasons ("needs …") never run under it.
+func _cost_button(text: String, item: BuildableData) -> Button:
+	var button := HudTheme.button(text)
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.clip_text = true
+	for style_name in [&"normal", &"hover", &"pressed", &"disabled", &"focus"]:
+		var style := button.get_theme_stylebox(style_name)
+		if style:
+			style = style.duplicate()
+			style.content_margin_right = COST_WIDTH + 6.0
+			button.add_theme_stylebox_override(style_name, style)
+	var cost := HudTheme.label("%d" % item.cost, true, Color(0.95, 0.85, 0.5))
+	cost.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	cost.offset_left = -COST_WIDTH
+	cost.offset_right = -6.0
+	cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	button.add_child(cost)
+	return button
 
 
 ## One tab per building; the shown one is highlighted. Hidden with a single building.
@@ -217,15 +242,8 @@ func _bind(foundry: MobileBuilding) -> void:
 	_buttons.clear()
 	for i in foundry.buildables.size():
 		var item := foundry.buildables[i]
-		var button := HudTheme.button("%d  %s" % [i + 1, item.display_name])
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var button := _cost_button("%d  %s" % [i + 1, item.display_name], item)
 		button.tooltip_text = "%s: %d scrap, %d s" % [item.display_name, item.cost, roundi(item.build_time)]
-		var cost := HudTheme.label("%d" % item.cost, true, Color(0.95, 0.85, 0.5))
-		cost.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-		cost.offset_left = -30.0
-		cost.offset_right = -6.0
-		cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		button.add_child(cost)
 		button.pressed.connect(_build.bind(i))
 		_build_column.add_child(button)
 		_buttons.append(button)

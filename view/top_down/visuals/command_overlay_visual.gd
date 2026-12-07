@@ -12,6 +12,9 @@ extends Node2D
 
 ## Selection ring colour.
 const RING_COLOR := Color(0.5, 1.0, 0.6, 0.9)
+## Off-screen markers stay this far (screen px) inside the screen edges, clear
+## of the HUD: left, top, right, bottom (the bottom has the panels and minimap).
+const EDGE_MARGINS := Vector4(40.0, 70.0, 40.0, 190.0)
 
 
 func _ready() -> void:
@@ -78,7 +81,9 @@ func _draw_acks(input: CommandInput) -> void:
 			if target is Node2D:
 				target_radius = _radius(target)
 				draw_arc(target_pos, target_radius + 10.0 + (1.0 - k) * 30.0, 0.0, TAU, 32, Color(color, k), 2.5)
-			label_at = target_pos + Vector2(0, -target_radius - 22.0)
+			if not ack.get("label_on_unit", false):
+				label_at = target_pos + Vector2(0, -target_radius - 22.0)
+			_draw_offscreen_marker(target_pos, color)
 		elif ack.pointed:
 			continue  # its target is gone
 		else:
@@ -99,6 +104,32 @@ func _draw_arrow(from: Vector2, to: Vector2, color: Color, skip: float) -> void:
 	draw_line(from + dir * skip, to, color, 2.0)
 	var side := dir.orthogonal() * 6.0
 	draw_colored_polygon(PackedVector2Array([to, to - dir * 12.0 + side, to - dir * 12.0 - side]), color)
+
+
+## When `target` is off-screen: an arrowhead at the screen edge pointing at
+## it, with the distance, so far-away orders can be checked.
+func _draw_offscreen_marker(target: Vector2, color: Color) -> void:
+	var view := WorldView.of(get_tree())
+	if view == null:
+		return
+	var area := view.visible_ground_area()
+	var rect := Rect2(area[0], Vector2.ZERO)
+	for point in area:
+		rect = rect.expand(point)
+	var per_pixel := rect.size.x / maxf(get_viewport().get_visible_rect().size.x, 1.0)
+	var inner := rect.grow_individual(-EDGE_MARGINS.x * per_pixel, -EDGE_MARGINS.y * per_pixel,
+		-EDGE_MARGINS.z * per_pixel, -EDGE_MARGINS.w * per_pixel)
+	if inner.has_point(target) or inner.size.x <= 0.0 or inner.size.y <= 0.0:
+		return
+	var center := inner.get_center()
+	var dir := target - center
+	var tx := INF if is_zero_approx(dir.x) else inner.size.x * 0.5 / absf(dir.x)
+	var ty := INF if is_zero_approx(dir.y) else inner.size.y * 0.5 / absf(dir.y)
+	var at := center + dir * minf(tx, ty)
+	var forward := dir.normalized()
+	var side := forward.orthogonal() * 9.0
+	draw_colored_polygon(PackedVector2Array([at + forward * 14.0, at - forward * 6.0 + side, at - forward * 6.0 - side]), Color(color, 0.9))
+	_centered(ThemeDB.fallback_font, at - forward * 22.0 + Vector2(0, 4), "%d m" % roundi(target.distance_to(center) * FirstPersonView.SCALE), 11, Color(color, 0.9))
 
 
 ## Four corner marks around `center` (the "hold here" sign).
@@ -131,6 +162,7 @@ func _draw_standing_order(unit: Unit) -> void:
 		return
 	if ai.move_active:
 		_draw_route(unit)
+		_draw_offscreen_marker(ai.move_goal, MoveMode.color(ai.move_mode))
 	elif ai.leader and is_instance_valid(ai.leader):
 		draw_dashed_line(unit.global_position, ai.leader.global_position, Color(Order.FOLLOW_COLOR, 0.4), 1.5, 8.0)
 	elif ai.target_locked and ai.has_target():

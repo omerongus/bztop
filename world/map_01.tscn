@@ -242,7 +242,7 @@ radius = 100.0
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="PlayerSpawn" type="Marker2D" parent="Spawns"]
-position = Vector2(-1560, -160)
+position = Vector2(-1560, -40)
 script = ExtResource("6_respawner")
 unit_scene = ExtResource("7_tank")
 controller_kind = 1

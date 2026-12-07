@@ -24,6 +24,7 @@ func describe() -> String:
 
 ## How the view acknowledges this order on `ai`'s unit, read right after
 ## apply(): {label: String, color: Color, target: Node2D or Vector2 (what
-## the unit was told to go to / follow / shoot; null = no line)}.
+## the unit was told to go to / follow / shoot; null = no line), optional
+## label_on_unit: bool (name the order over the unit, not over its target)}.
 func feedback(_ai: UnitAIController) -> Dictionary:
 	return {label = describe().to_upper(), color = Color(0.5, 1.0, 0.6), target = null}

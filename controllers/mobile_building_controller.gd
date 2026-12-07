@@ -6,7 +6,8 @@ extends UnitAIController
 ##   Hold   = deploy where it stands.
 ##   Follow = pack up and follow the leader (deploy with Hold).
 ##   Attack / Return: ignored.
-## A refused deploy is reported to the player as an alert.
+## A refused deploy drives once to the nearest clear spot and deploys there
+## (MobileBuilding.nearest_deploy_spot); the player is told why.
 
 const BUILDING_STATES := {
 	&"standby": preload("res://ai/states/standby_state.gd"),
@@ -35,12 +36,32 @@ func guard_state() -> StringName:
 	return &"standby"
 
 
+## True while driving to a spot found after a refused deploy (so a second
+## refusal there gives up instead of searching again).
+var relocating := false
+
+
 func order_move(destination: Vector2, mode := MoveMode.Id.RUSH) -> void:
 	building().request_pack()
 	super(destination, mode)
 
 
+## After a refused deploy: drive to the nearest clear spot and deploy there.
+## Returns the spot, or Vector2.INF when there is none (or this was already the retry).
+func relocate_to_deploy() -> Vector2:
+	if relocating:
+		relocating = false
+		return Vector2.INF
+	var spot := building().nearest_deploy_spot(unit.global_position)
+	if spot == Vector2.INF:
+		return spot
+	order_move.call_deferred(spot, MoveMode.Id.RUSH)  # not from inside the deploy state's enter()
+	relocating = true
+	return spot
+
+
 func order_hold() -> void:
+	relocating = false
 	_clear_order_state()
 	home = unit.global_position
 	machine.transition_to(&"deploy")

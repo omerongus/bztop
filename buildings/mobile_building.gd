@@ -136,6 +136,28 @@ func deploy_problem(point: Vector2) -> String:
 	return Placement.problem(self, point, _deployed_shape, [get_rid()])
 
 
+## The closest point to `from` (within `max_radius` px) where the building
+## could deploy with `slack` px to spare on every side (it stops near its
+## goal, not exactly on it), searched in rings; Vector2.INF if there is none.
+func nearest_deploy_spot(from: Vector2, max_radius := 480.0, step := 40.0, slack := 30.0) -> Vector2:
+	var radius := step
+	while radius <= max_radius:
+		var samples := maxi(8, int(TAU * radius / step))
+		for i in samples:
+			var point := from + Vector2.from_angle(TAU * i / samples) * radius
+			if _deployable_with_slack(point, slack):
+				return point
+		radius += step
+	return Vector2.INF
+
+
+func _deployable_with_slack(point: Vector2, slack: float) -> bool:
+	for offset in [Vector2.ZERO, Vector2(slack, 0), Vector2(-slack, 0), Vector2(0, slack), Vector2(0, -slack)]:
+		if deploy_problem(point + offset) != "":
+			return false
+	return true
+
+
 ## The deployed footprint as a world rectangle.
 func footprint() -> Rect2:
 	return Rect2(global_position - size * 0.5, size)

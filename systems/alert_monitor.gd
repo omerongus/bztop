@@ -2,12 +2,16 @@ class_name AlertMonitor
 extends Node
 ## Decides what is worth telling the player and raises EventBus.alert_raised:
 ## base or harvesters under attack, base critical, harvester lost, unit ready,
-## scrap left unspent.
+## scrap left unspent; you under fire (by what, from where), your vehicle or
+## pilot destroyed (by what; when the new tank comes), your units lost.
 ## Repeated alerts of one kind are throttled. Display is up to the UI
 ## (AlertFeed, Minimap pings).
 
 ## Minimum seconds between two alerts of the same kind.
-const COOLDOWNS := {&"base": 10.0, &"harvester": 8.0, &"lost": 2.0, &"unspent": 45.0, &"packed": 40.0}
+const COOLDOWNS := {&"base": 10.0, &"harvester": 8.0, &"lost": 2.0, &"unspent": 45.0, &"packed": 40.0,
+	&"under_fire": 6.0, &"unit_lost": 2.0}
+## Compass names for directions, starting east and turning clockwise (y down).
+const COMPASS := ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"]
 ## "Foundry packed" is raised after it sits packed and still this many seconds.
 const PACKED_SECONDS := 20.0
 ## "Unspent scrap" is raised when at least this much scrap sits in the bank...
@@ -32,11 +36,16 @@ var _idle_rich := 0.0
 var _packed_idle := 0.0
 ## MobileBuildings already watched (instance id -> true).
 var _watched := {}
+## Bodies the player has driven (instance id -> true): their loss is "yours".
+var _player_bodies := {}
+## Last hostile attacker of each of the team's units (instance id -> "Red Heavy Tank").
+var _attackers := {}
 
 
 func _ready() -> void:
 	EventBus.unit_spawned.connect(_on_unit_spawned)
 	EventBus.unit_destroyed.connect(_on_unit_destroyed)
+	EventBus.player_unit_changed.connect(func(body: Node): _player_bodies[body.get_instance_id()] = true)
 	_watch_buildings.call_deferred()
 
 
@@ -115,14 +124,58 @@ func _on_unit_spawned(node: Node) -> void:
 
 
 func _on_unit_damaged(unit: Unit, source: Node) -> void:
-	if is_instance_valid(unit) and unit.controller is HarvesterController and _is_hostile(source):
+	if not is_instance_valid(unit) or not _is_hostile(source):
+		return
+	if is_instance_valid(source):
+		_attackers[unit.get_instance_id()] = describe(source)
+	if unit.controller is HarvesterController:
 		_raise(&"harvester", "Harvester under attack", unit.global_position, true)
+	elif unit.is_player_controlled() and is_instance_valid(source) and source is Node2D:
+		_raise(&"under_fire", "Under fire: %s to the %s" % [describe(source), compass((source as Node2D).global_position - unit.global_position)],
+			unit.global_position, true)
 
 
 func _on_unit_destroyed(node: Node) -> void:
 	var unit := node as Unit
-	if unit and unit.team == team and unit.controller is HarvesterController:
-		_raise(&"lost", "Harvester lost", unit.global_position, true)
+	if unit == null or unit.team != team:
+		return
+	var by: String = _attackers.get(unit.get_instance_id(), "")
+	_attackers.erase(unit.get_instance_id())
+	var by_text := " by %s" % by if by != "" else ""
+	if unit.controller is HarvesterController:
+		_raise(&"lost", "Harvester lost%s" % by_text, unit.global_position, true)
+	elif unit.stats.on_foot and unit.is_player_controlled():
+		var respawner := get_tree().get_first_node_in_group(Respawner.PLAYER_GROUP) as Respawner
+		var delay := respawner.respawn_delay if respawner else 0.0
+		_raise(&"you", "Pilot killed%s: a new tank comes out at your base in %d s" % [by_text, ceili(delay)], unit.global_position, true)
+	elif _player_bodies.has(unit.get_instance_id()):
+		_report_vehicle_loss.call_deferred(unit.stats.display_name, by_text, unit.global_position)
+	elif unit.controller is UnitAIController and not unit is MobileBuilding:
+		_raise(&"unit_lost", "%s lost%s" % [unit.stats.display_name, by_text], unit.global_position, false)
+
+
+## The player's vehicle died: say what killed it and, if the pilot got out,
+## what to do next (deferred: the ejection happens in the same frame).
+func _report_vehicle_loss(vehicle_name: String, by_text: String, at: Vector2) -> void:
+	var body := get_tree().get_first_node_in_group(Unit.PLAYER_GROUP) as Unit
+	var next := ": you ejected! Get into an empty vehicle (Space) or get back to base" \
+		if body and body.stats.on_foot else ""
+	_raise(&"you", "Your %s was destroyed%s%s" % [vehicle_name, by_text, next], at, true)
+
+
+## "Red Heavy Tank" (team and name of a unit or building; "enemy fire" otherwise).
+static func describe(source: Node) -> String:
+	var unit := source as Unit
+	if unit == null:
+		return "enemy fire"
+	var shown_team := unit.look_team()
+	return "%s %s" % [Team.Id.keys()[shown_team].capitalize(), unit.stats.display_name]
+
+
+## Compass name of a direction on the ground ("north-east").
+static func compass(direction: Vector2) -> String:
+	var sector := wrapi(roundi(direction.angle() / (TAU / 8.0)), 0, 8)
+	return COMPASS[sector]
 
 
 func _is_hostile(source: Node) -> bool:
