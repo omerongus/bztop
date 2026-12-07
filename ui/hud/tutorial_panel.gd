@@ -15,7 +15,7 @@ var _keys: Label
 func _ready() -> void:
 	add_to_group(GROUP)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_stylebox_override("panel", HudTheme._box(HudTheme.PANEL_COLOR, HudTheme.ACCENT, 4.0))
+	add_theme_stylebox_override("panel", HudTheme._box(Color(HudTheme.PANEL_COLOR, 0.94), HudTheme.ACCENT, 4.0))
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(column)

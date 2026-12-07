@@ -27,7 +27,7 @@ func _draw() -> void:
 	if view == null:
 		return
 	var center := size * 0.5
-	var font := ThemeDB.fallback_font
+	var font := HudTheme.font()
 	var green := FirstPersonLook.HUD_GREEN
 	var amber := FirstPersonLook.HUD_AMBER
 	var body := view.player()
@@ -57,7 +57,7 @@ func _draw() -> void:
 			_boxed(font, center + Vector2(0, 118), prompt, 16, green)
 	var mode := "ON FOOT  ·  mouse look  ·  Y top-down view" if body and body.stats.on_foot \
 		else "COCKPIT  ·  mouse look  ·  WASD relative to view  ·  Y top-down view"
-	_centered(font, Vector2(center.x, size.y - 92.0), mode, 13, Color(green, 0.55))
+	_centered(font, center + Vector2(0, -104.0), mode, 11, Color(green, 0.55))  # under the compass, clear of the panels
 
 
 func _draw_reticle(center: Vector2, color: Color) -> void:

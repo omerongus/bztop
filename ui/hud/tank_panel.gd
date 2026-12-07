@@ -24,6 +24,8 @@ var _primary := StatBar.new("", HudTheme.PHOSPHOR)
 var _secondary := StatBar.new("", HudTheme.PHOSPHOR)
 ## Mines laid / allowed and their cost (M).
 var _mines: Label
+## Damage drawing beside the name.
+var _schematic := HullSchematic.new()
 
 
 func _ready() -> void:
@@ -31,10 +33,21 @@ func _ready() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 2)
 	add_child(column)
+	column.add_child(HudHeader.new("VEHICLE STATUS"))
+	var head := HBoxContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_theme_constant_override("separation", 8)
+	column.add_child(head)
+	head.add_child(_schematic)
+	var names := VBoxContainer.new()
+	names.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	names.add_theme_constant_override("separation", 0)
+	head.add_child(names)
 	_title = HudTheme.label()
-	column.add_child(_title)
+	names.add_child(_title)
 	_terrain = HudTheme.label("", true, HudTheme.DIM_COLOR)
-	column.add_child(_terrain)
+	names.add_child(_terrain)
 	for bar in [_hull, _ammo, _cargo, _primary, _secondary]:
 		column.add_child(bar)
 	_mines = HudTheme.label("", true, HudTheme.DIM_COLOR)
@@ -48,6 +61,7 @@ func _process(_delta: float) -> void:
 		bar.visible = alive
 	_terrain.visible = alive
 	_mines.visible = alive
+	_schematic.visible = alive
 	if not alive:
 		_title.text = "DESTROYED — respawn in %.1f s" % _respawn_time()
 		_title.add_theme_color_override("font_color", HudTheme.WARNING)
@@ -67,6 +81,7 @@ func _process(_delta: float) -> void:
 	_set_title(_hull, "HULL LOW" if low_hull and blink else "HULL")
 	_hull.fill_color = HudTheme.WARNING if low_hull else HudTheme.PHOSPHOR
 	_hull.set_values(unit.health.current, unit.health.max_health)
+	_schematic.show_hull(unit.health.ratio(), unit.stats.on_foot)
 	_ammo.visible = unit.ammo != null
 	if unit.ammo:
 		var shot_cost := unit.primary.data.ammo_cost if unit.primary and unit.primary.data else 0.0

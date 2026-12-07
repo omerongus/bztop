@@ -61,6 +61,9 @@ The game is simulated on a **flat 2D ground plane**: every Node2D position is a 
 
 The mode is the project setting `gameplay/view/mode` (`WorldView.Mode`: TOP_DOWN, ISOMETRIC, THREE_D); unimplemented modes fall back to top-down with a warning. **Adding a mode** = one new `WorldView` subclass (its factory, effects, camera and the four conversions) plus a branch in `WorldView.create()`. An isometric view would draw visuals at projected positions with depth sorting; a 3D view would mirror entities as Node3Ds over the plane and raycast the mouse onto it. HUD and minimap already work through the view. The `world_view` test suite fails if a script outside `view/` and `ui/` gets a `_draw()` or reads the mouse in canvas space.
 
+### UI style
+A salvage army's field console, built in code and restyled in one place: `HudTheme` (palette, fonts, buttons), `BracketStyleBox` (riveted bezel around a scanlined phosphor screen), `HudHeader` (amber stencil strip), `StatBar` (segmented gauge). Menus add `CrtOverlay`; keep it off the match view, where it would cost readability. Fonts are IBM Plex Mono and Plex Sans Condensed (`assets/fonts/`, SIL Open Font License).
+
 ### Modules
 - `core/`: `EventBus` (only autoload, Observer), `Team`, `Layers`.
 - `components/`: composable unit parts. `HoverMotor` is a pure movement model (`step()`).
