@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://components/weapon_component.gd" id="8_weapon"]
 [ext_resource type="Resource" path="res://weapons/data/cannon.tres" id="9_cannon"]
 [ext_resource type="Resource" path="res://weapons/data/machine_gun.tres" id="10_mg"]
+[ext_resource type="Resource" path="res://weapons/data/mortar.tres" id="13_mortar"]
 [ext_resource type="Script" path="res://components/cargo_component.gd" id="12_cargo"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
@@ -51,6 +52,7 @@ data = ExtResource("9_cannon")
 position = Vector2(28, 0)
 script = ExtResource("8_weapon")
 data = ExtResource("10_mg")
+alternatives = Array[Resource]([ExtResource("13_mortar")])
 
 [node name="NavAgent" type="NavigationAgent2D" parent="."]
 path_desired_distance = 24.0

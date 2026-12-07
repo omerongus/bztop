@@ -389,6 +389,32 @@ static func scrap(material: Callable) -> Node3D:
 	return root
 
 
+## Proxy of a mine: a low dark disc with four prongs and a glowing light in
+## its team's colour on top (child "Light", hidden while it blinks off).
+static func mine(team_color: Color, material: Callable) -> Node3D:
+	var root := Node3D.new()
+	var body := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.45
+	disc.bottom_radius = 0.55
+	disc.height = 0.18
+	disc.radial_segments = 12
+	body.mesh = disc
+	body.material_override = material.call(Color(0.2, 0.2, 0.17))
+	body.position.y = 0.09
+	root.add_child(body)
+	for i in 4:
+		var prong := _mesh(_box(Vector3(0.06, 0.2, 0.06)), material.call(Color(0.35, 0.35, 0.3)))
+		var angle := i * PI * 0.5 + PI * 0.25
+		prong.position = Vector3(cos(angle) * 0.3, 0.25, sin(angle) * 0.3)
+		root.add_child(prong)
+	var light := _mesh(_sphere(0.07, 1.0), FirstPersonLook.glow(team_color, 3.0))
+	light.name = "Light"
+	light.position = Vector3(0, 0.22, 0)
+	root.add_child(light)
+	return root
+
+
 ## Proxy of a shot: a bright tracer along +X, or a glowing shell (lobbed).
 static func shot(p: Projectile, _material: Callable) -> Node3D:
 	var root := Node3D.new()

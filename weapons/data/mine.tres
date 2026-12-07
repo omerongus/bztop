@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://data/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Mine"
+damage = 70.0
+projectile_color = Color(1, 0.55, 0.2, 1)
+impact_radius = 60.0
+splash_radius = 60.0

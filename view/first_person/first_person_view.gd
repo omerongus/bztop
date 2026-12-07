@@ -305,7 +305,7 @@ static func _to_3d(ground: Vector2, height := 0.0) -> Vector3:
 
 func _sync(player_body: Unit) -> void:
 	var seen := {}
-	for group in [Unit.ALL_GROUP, Block.GROUP, TerrainZone.GROUP, ScrapPickup.GROUP, PROJECTILE_GROUP]:
+	for group in [Unit.ALL_GROUP, Block.GROUP, TerrainZone.GROUP, ScrapPickup.GROUP, Mine.GROUP, PROJECTILE_GROUP]:
 		for node in get_tree().get_nodes_in_group(group):
 			if node == player_body or not node is Node2D or seen.has(node):
 				continue
@@ -348,6 +348,8 @@ func _make_proxy(node: Node2D) -> Node3D:
 		return proxy
 	if node is TerrainZone:
 		return FirstPersonProxies.zone(node as TerrainZone, _material)
+	if node is Mine:
+		return FirstPersonProxies.mine(Team.color_of((node as Mine).team), _material)
 	if node is ScrapPickup:
 		return FirstPersonProxies.scrap(_material)
 	return FirstPersonProxies.shot(node as Projectile, _material)
@@ -393,6 +395,11 @@ func _update_proxy(node: Node2D, proxy: Node3D) -> void:
 		proxy.position.y = 1.2 + shot.altitude() * SCALE
 		proxy.rotation.y = -shot.rotation
 		proxy.visible = Visibility.player_sees(get_tree(), shot.global_position)
+		return
+	if node is Mine:
+		var mine := node as Mine
+		proxy.visible = mine.seen_by(Visibility.player_team(get_tree()))
+		(proxy.get_node("Light") as Node3D).visible = not mine.is_armed() or fmod(_time, 1.0) < 0.3
 		return
 	proxy.rotation.y = float(node.get_instance_id() % 628) / 100.0  # scrap: each piece turned its own way
 	proxy.visible = Visibility.player_sees(get_tree(), node.global_position)
