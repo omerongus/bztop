@@ -30,7 +30,7 @@ const SECTIONS := [
 		["Z  C  T  U", "Constructor: Gun Tower · Scrap Silo · Tech Center · Repair Depot"],
 	]],
 	["GAME", [
-		["P / Esc", "pause menu (rules, tips, sound, UI scale)"],
+		["P / Esc", "pause menu (rules, sound, UI scale)"],
 		["F11", "game speed"],
 		["L", "alert log (click an entry: ping it on the minimap)"],
 		["?", "this card"],

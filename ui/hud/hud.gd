@@ -1,7 +1,7 @@
 class_name Hud
 extends CanvasLayer
 ## Player HUD root: lays out the panels (TopBar, TankPanel, BuildPanel,
-## SelectionPanel, TipsPanel, ControlsCard, HoverInfo, AlertLogPanel) with the shared
+## SelectionPanel, TutorialPanel, ControlsCard, HoverInfo, AlertLogPanel) with the shared
 ## HudTheme, scaled by the UI scale setting (pause menu). Only interactive controls
 ## (buttons, unit icons, the minimap) are in BLOCKING_GROUP: clicking them
 ## never fires the tank's weapons (see PlayerController and blocks_mouse()),
@@ -25,7 +25,7 @@ var _root: Control
 var _tank: TankPanel
 var _build: BuildPanel
 var _selection: SelectionPanel
-var _tips: TipsPanel
+var _tips: TutorialPanel
 var _log: AlertLogPanel
 
 
@@ -52,7 +52,7 @@ func _ready() -> void:
 	_selection = SelectionPanel.new()
 	_place(root, _selection, Vector2(0, 1), Vector2(0, -MARGIN),
 		Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_BEGIN)
-	_tips = TipsPanel.new()
+	_tips = TutorialPanel.new()
 	_place(root, _tips, Vector2(0, 0), Vector2(0, TOP_BAR_HEIGHT + MARGIN + 40.0),
 		Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_END)
 	_place(root, ControlsCard.new(), Vector2(0.5, 0.5), Vector2.ZERO,
@@ -71,7 +71,7 @@ func _process(_delta: float) -> void:
 
 ## Keeps the centred panels clear of their neighbours at any UI scale: the
 ## selection bar sits between the tank panel and the minimap (its hint text
-## wraps to fit), the tips panel left of the build panel.
+## wraps to fit), the tutorial panel left of the build panel.
 func _layout() -> void:
 	var width := _root.size.x
 	var minimap := MINIMAP_SPACE / _root.scale.x

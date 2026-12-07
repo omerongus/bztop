@@ -1,7 +1,7 @@
 class_name SettingsPanel
 extends VBoxContainer
 ## The settings buttons shared by the main menu and the pause menu:
-## difficulty, match rules (friendly fire, wreck scrap, fog of war), tips,
+## difficulty, match rules (friendly fire, wreck scrap, fog of war),
 ## sound and UI scale. Every change is saved at once (SettingsStore).
 
 ## Difficulty the running match is played at (-1 in the main menu): when the
@@ -12,7 +12,6 @@ var _difficulty_button: Button
 var _friendly_fire_button: Button
 var _salvage_button: Button
 var _fog_button: Button
-var _tips_button: Button
 var _sound_button: Button
 var _scale_button: Button
 
@@ -30,9 +29,6 @@ func _ready() -> void:
 		_changed())
 	_fog_button = MenuPanel.add_button(self, "", func():
 		GameRules.set_fog_of_war(not GameRules.fog_of_war())
-		_changed())
-	_tips_button = MenuPanel.add_button(self, "", func():
-		TipsPanel.set_enabled(not TipsPanel.enabled())
 		_changed())
 	_sound_button = MenuPanel.add_button(self, "", func():
 		AudioDirector.set_enabled(not AudioDirector.enabled())
@@ -60,6 +56,5 @@ func refresh() -> void:
 	_friendly_fire_button.text = "Friendly fire: %s" % ("ON" if GameRules.friendly_fire() else "OFF")
 	_salvage_button.text = "Wreck scrap: %d%% of cost" % roundi(GameRules.salvage_multiplier() * 100.0)
 	_fog_button.text = "Fog of war: %s" % ("ON" if GameRules.fog_of_war() else "OFF")
-	_tips_button.text = "Tips: %s" % ("ON" if TipsPanel.enabled() else "OFF")
 	_sound_button.text = "Sound: %s" % ("ON" if AudioDirector.enabled() else "OFF")
 	_scale_button.text = "UI scale: %d%%" % roundi(Hud.ui_scale() * 100.0)

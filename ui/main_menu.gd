@@ -1,6 +1,6 @@
 class_name MainMenu
 extends Control
-## The start screen: title, Play (the chosen map), map choice, the settings
+## The start screen: title, Play (the chosen map), the tutorial missions, map choice, the settings
 ## (SettingsPanel) and Quit. Built in code with the HUD theme, in the
 ## retro-military style: dark field, phosphor title, amber subtitle.
 
@@ -9,6 +9,8 @@ const SCENE := "res://ui/main_menu.tscn"
 
 var _map_button: Button
 var _map_info: Label
+## The tutorial missions (shown with the TUTORIAL button).
+var _tutorial_list: VBoxContainer
 
 
 func _ready() -> void:
@@ -39,6 +41,20 @@ func _ready() -> void:
 	column.add_child(gap)
 	var play := MenuPanel.add_button(column, "PLAY", _play)
 	play.add_theme_font_size_override("font_size", 22)
+	var tutorial := MenuPanel.add_button(column, "TUTORIAL", func(): _tutorial_list.visible = not _tutorial_list.visible)
+	tutorial.add_theme_font_size_override("font_size", 18)
+	_tutorial_list = VBoxContainer.new()
+	_tutorial_list.add_theme_constant_override("separation", 6)
+	_tutorial_list.visible = TutorialCatalog.completed() < TutorialCatalog.MISSIONS.size()
+	column.add_child(_tutorial_list)
+	for i in TutorialCatalog.MISSIONS.size():
+		var index := i
+		var done := i < TutorialCatalog.completed()
+		var label := "  %d. %s%s" % [i + 1, TutorialCatalog.mission(i).title, "   [done]" if done else ""]
+		var button := MenuPanel.add_button(_tutorial_list, label, func(): TutorialCatalog.start(get_tree(), index))
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		if done:
+			button.add_theme_color_override("font_color", HudTheme.DIM_COLOR)
 	_map_button = MenuPanel.add_button(column, "", _next_map)
 	_map_info = HudTheme.label("", true, HudTheme.DIM_COLOR)
 	_map_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

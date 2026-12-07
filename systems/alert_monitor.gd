@@ -51,6 +51,8 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_clock += delta
+	if TutorialDirector.of(get_tree()) != null:
+		return  # the tutorial says what to do next; no reminders on top of it
 	_check_unspent(delta)
 	_check_packed(delta)
 

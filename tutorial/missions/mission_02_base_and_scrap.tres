@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="TutorialMission" format=3]
+
+[ext_resource type="Script" path="res://tutorial/tutorial_mission.gd" id="1_mission"]
+[ext_resource type="Script" path="res://tutorial/tutorial_step.gd" id="2_step"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("2_step")
+text = "Scrap is everything: it pays for every unit, and the fields run out. Your Foundry builds; Harvesters and your own tank bring scrap home."
+goal = &"read"
+goal_count = 8
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("2_step")
+text = "Your Foundry (west) starts PACKED and builds nothing. Ctrl+click it, or click its button in the roster at the bottom, then press H to deploy it."
+keys = "Ctrl+click  ·  H"
+goal = &"foundry_deployed"
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("2_step")
+text = "Press 1 to build a Harvester. It finds scrap and brings it home by itself."
+keys = "1"
+goal = &"own"
+goal_arg = "Harvester"
+goal_count = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("2_step")
+text = "Your tank carries scrap too: drive over the pieces at the marker."
+keys = "W A S D"
+goal = &"carrying"
+goal_count = 10
+marker = "Field"
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("2_step")
+text = "Bring it home: drive into the ring around your Foundry to unload."
+goal = &"cargo_empty"
+marker = "Home"
+
+[sub_resource type="Resource" id="s6"]
+script = ExtResource("2_step")
+text = "Press 2 to build a Scout: fast and far-sighted, your eyes on the map. Wait for the scrap if you need to."
+keys = "2"
+goal = &"own"
+goal_arg = "Scout"
+goal_count = 1
+
+[sub_resource type="Resource" id="s7"]
+script = ExtResource("2_step")
+text = "Watch ON MAP in the top bar: the fields run out. Then wrecks are the scrap: make the enemy come to you, and hold the fields."
+goal = &"read"
+goal_count = 9
+
+[sub_resource type="Resource" id="s8"]
+script = ExtResource("2_step")
+text = "Base training complete."
+goal = &"read"
+goal_count = 4
+
+[resource]
+script = ExtResource("1_mission")
+title = "Base and Scrap"
+briefing = "Deploy the Foundry, gather scrap, build units."
+starting_scrap = 60
+steps = Array[ExtResource("2_step")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7"), SubResource("s8")])

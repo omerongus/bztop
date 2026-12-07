@@ -1,0 +1,72 @@
+[gd_resource type="Resource" script_class="TutorialMission" format=3]
+
+[ext_resource type="Script" path="res://tutorial/tutorial_mission.gd" id="1_mission"]
+[ext_resource type="Script" path="res://tutorial/tutorial_step.gd" id="2_step"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("2_step")
+text = "Welcome, pilot. This is basic training: you drive a hover tank. Follow the amber OBJECTIVE marker."
+goal = &"read"
+goal_count = 7
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("2_step")
+text = "Drive to the marker. The tank glides: ease off early to stop where you want."
+keys = "W A S D"
+goal = &"reach"
+marker = "DriveA"
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("2_step")
+text = "Hold Shift to boost to the next marker."
+keys = "Shift + W A S D"
+goal = &"reach"
+marker = "DriveB"
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("2_step")
+text = "Three target hulls ahead. Aim with the mouse: the left button fires the cannon, the right button the machine gun. Destroy them."
+keys = "Mouse: aim  ·  LMB cannon  ·  RMB machine gun"
+goal = &"targets_destroyed"
+marker = "Targets"
+action = &"spawn_targets"
+action_count = 3
+action_marker = "Targets"
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("2_step")
+text = "Press N to swap your machine gun for the mortar."
+keys = "N"
+goal = &"secondary"
+goal_arg = "Mortar"
+
+[sub_resource type="Resource" id="s6"]
+script = ExtResource("2_step")
+text = "A target hides behind the rock wall. Mortar shells fly over walls and land where you aim: go to the marker, aim at the target and fire with the right button."
+keys = "Aim at the target  ·  RMB mortar"
+goal = &"targets_destroyed"
+marker = "MortarFrom"
+action = &"spawn_targets"
+action_count = 1
+action_marker = "MortarTarget"
+
+[sub_resource type="Resource" id="s7"]
+script = ExtResource("2_step")
+text = "Mines guard ground for you. Press M to lay one behind your tank (8 scrap each). Lay two."
+keys = "M"
+goal = &"mines"
+goal_count = 2
+action = &"grant_scrap"
+action_count = 20
+
+[sub_resource type="Resource" id="s8"]
+script = ExtResource("2_step")
+text = "Training complete. Next: running a base."
+goal = &"read"
+goal_count = 5
+
+[resource]
+script = ExtResource("1_mission")
+title = "Basic Training"
+briefing = "Drive, boost, shoot, swap to the mortar and lay mines."
+steps = Array[ExtResource("2_step")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7"), SubResource("s8")])

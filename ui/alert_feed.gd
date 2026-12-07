@@ -45,8 +45,8 @@ func _on_alert(text: String, _position: Vector2, urgent: bool) -> void:
 
 
 func _process(delta: float) -> void:
-	# Stay below the tips panel, so alerts never cover the tip.
-	var tips := get_tree().get_first_node_in_group(TipsPanel.GROUP) as Control
+	# Stay below the tutorial panel, so alerts never cover the instructions.
+	var tips := get_tree().get_first_node_in_group(TutorialPanel.GROUP) as Control
 	var top := 44.0
 	if tips and tips.is_visible_in_tree():
 		top = maxf(top, tips.get_global_rect().end.y + 6.0)
