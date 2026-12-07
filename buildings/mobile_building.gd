@@ -176,6 +176,8 @@ func nav_outline() -> PackedVector2Array:
 
 func _physics_process(delta: float) -> void:
 	super(delta)
+	if NetSession.is_guest(get_tree()):
+		return  # a copy: the host deploys and packs it (net_set_mode)
 	match mode:
 		Mode.DEPLOYING:
 			mode_progress = minf(mode_progress + delta / deploy_time, 1.0)
@@ -248,6 +250,8 @@ func set_rally_point(point: Vector2) -> void:
 ## production.last_error). Orders can be queued while packed; they are built
 ## once deployed.
 func build(index: int) -> bool:
+	if NetSession.is_guest(get_tree()):
+		return false  # online guest: the base can't be run from here yet
 	if index < 0 or index >= buildables.size():
 		return false
 	return production.enqueue(buildables[index])
@@ -256,7 +260,16 @@ func build(index: int) -> bool:
 ## Queues `item` if this building offers it. Returns false otherwise or when
 ## the queue refuses it (see production.last_error).
 func build_item(item: BuildableData) -> bool:
+	if NetSession.is_guest(get_tree()):
+		return false  # online guest: the base can't be run from here yet
 	return buildables.has(item) and production.enqueue(item)
+
+
+## Online guest: takes the host's mode and its progress (NetSync).
+func net_set_mode(new_mode: Mode, progress: float) -> void:
+	if new_mode != mode:
+		_set_mode(new_mode)
+	mode_progress = progress
 
 
 func _on_item_built(item: BuildableData) -> void:

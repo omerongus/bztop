@@ -186,6 +186,8 @@ func order_mode() -> MoveMode.Id:
 
 ## Orders the selected units to `point` (attack what's there, or move).
 func order_at(point: Vector2) -> void:
+	if NetSession.is_guest(get_tree()):
+		return  # online guest: commanding units comes in a later update
 	var selection := SelectionManager.of(get_tree())
 	if selection:
 		_order_at(point, selection)
@@ -206,6 +208,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if NetSession.is_guest(get_tree()):
+		return  # online guest: commanding units comes in a later update
 	var selection := SelectionManager.of(get_tree())
 	if selection == null:
 		return

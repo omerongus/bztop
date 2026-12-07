@@ -11,6 +11,9 @@ signal unit_destroyed(unit: Node)
 signal building_destroyed(building: Node)
 ## Emitted when the player takes control of a unit (spawn, respawn, later: hopping vehicles).
 signal player_unit_changed(unit: Node)
+## Emitted when any player (this machine's or the online guest) takes control
+## of a unit; Respawners follow their pilot with it.
+signal pilot_changed(unit: Node)
 ## Emitted once when a team has lost its last Foundry and the match is over.
 signal match_ended(winner: Team.Id, loser: Team.Id)
 ## A message for the player (see AlertMonitor). `position` is where it

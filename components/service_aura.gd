@@ -14,7 +14,7 @@ var enabled := true
 
 
 func _physics_process(delta: float) -> void:
-	if not enabled:
+	if not enabled or NetSession.is_guest(get_tree()):
 		return
 	var team = get_parent().get("team")
 	if team == null:

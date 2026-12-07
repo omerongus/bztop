@@ -5,6 +5,7 @@ extends Node2D
 ## only when friendly fire is on (GameRules).
 ## Lobbed shells (WeaponData.lobbed) don't collide in flight: they land after
 ## `max_range` px and damage everything within the splash radius (apply_splash, shared with mines).
+## Online, the guest's shots are harmless copies of the host's (NetSync).
 
 ## Max units a shot may pass through per step (shooter/allies when friendly fire is off).
 const MAX_PASS_THROUGH := 4
@@ -91,6 +92,9 @@ func _cast(from: Vector2, to: Vector2) -> Dictionary:
 
 ## Lobbed shell landing: splash damage (apply_splash), then gone.
 func _land() -> void:
+	if NetSession.is_guest(get_tree()):
+		queue_free()  # a copy of the host's shot: the host deals the damage and sends the effects
+		return
 	apply_splash(get_tree(), global_position, data, team, shooter if is_instance_valid(shooter) else null)
 	queue_free()
 
@@ -134,6 +138,9 @@ static func _body_radius(target: Node2D) -> float:
 
 
 func _on_hit(hit: Dictionary) -> void:
+	if NetSession.is_guest(get_tree()):
+		queue_free()  # a copy of the host's shot: the host deals the damage and sends the effects
+		return
 	var health := HealthComponent.of(hit.collider as Node)
 	if health:
 		health.take_damage(data.damage_against(hit.collider as Node), shooter if is_instance_valid(shooter) else null)

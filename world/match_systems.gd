@@ -19,6 +19,8 @@ extends Node2D
 
 func _ready() -> void:
 	SettingsStore.load_saved()  # the player's saved settings (also when a map is run directly)
+	if NetSession.is_online(get_tree()):
+		player_team = NetSession.of(get_tree()).local_team()  # online: host Blue, guest Red
 	($Economy as Economy).starting_scrap = starting_scrap
 	($Selection as SelectionManager).team = player_team
 	($MatchController as MatchController).player_team = player_team
@@ -32,3 +34,5 @@ func _ready() -> void:
 	add_child(FirstPersonView.new())  # the pilot's view on foot (over the map, under the HUD)
 	add_child(AudioDirector.new())  # sound effects for game events
 	add_child(AlertHistory.new())  # alert log and edge markers
+	if NetSession.is_online(get_tree()):
+		add_child(NetSync.new())  # online match: the host runs it, the guest shows it

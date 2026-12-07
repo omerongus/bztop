@@ -247,6 +247,14 @@ script = ExtResource("6_respawner")
 unit_scene = ExtResource("7_tank")
 controller_kind = 1
 
+[node name="RedPlayerSpawn" type="Marker2D" parent="Spawns"]
+position = Vector2(1560, 40)
+script = ExtResource("6_respawner")
+unit_scene = ExtResource("7_tank")
+team = 2
+controller_kind = 3
+enabled = false
+
 [node name="BlueHarvester" type="Marker2D" parent="Spawns"]
 position = Vector2(-1600, 220)
 script = ExtResource("6_respawner")

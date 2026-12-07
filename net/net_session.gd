@@ -33,6 +33,8 @@ const PING_INTERVAL := 1.0
 static var _instance: NetSession
 
 var state := State.IDLE
+## The guest's map loaded before this game's NetSync existed (NetSync picks it up).
+var guest_ready_early := false
 ## Round-trip time to the other player in ms (-1 = not known yet).
 var ping_ms := -1
 ## Last status line.
@@ -67,6 +69,13 @@ static func ensure(tree: SceneTree) -> NetSession:
 static func is_online(tree: SceneTree) -> bool:
 	var session := of(tree)
 	return session != null and session.state == State.CONNECTED
+
+
+## Whether this game is the online guest: it shows the host's match (NetSync).
+static func is_guest(tree: SceneTree) -> bool:
+	var session := of(tree)
+	return session != null and session.state == State.CONNECTED and session.is_inside_tree() \
+		and not session.multiplayer.is_server()
 
 
 func _ready() -> void:
@@ -121,13 +130,13 @@ func accept(answer_code: String) -> bool:
 
 ## Ends the session (back to offline).
 func close() -> void:
+	state = State.IDLE  # first: leaving on purpose isn't "the other player left"
 	_gathering = false
 	if _peer:
 		_peer.close()
 	multiplayer.multiplayer_peer = null
 	_peer = null
 	_connection = null
-	state = State.IDLE
 	ping_ms = -1
 
 
@@ -220,5 +229,80 @@ func _pong(sent_msec: int) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _load_match(map_path: String) -> void:
+	guest_ready_early = false
 	get_tree().paused = false
 	get_tree().change_scene_to_file(map_path)
+
+
+# --- Match messages, passed to the scene's NetSync (see there). ---
+
+@rpc("authority", "reliable")
+func net_spawn(id: int, kind: int, data: Array) -> void:
+	var sync := NetSync.of(get_tree())
+	if sync:
+		sync.receive_spawn(id, kind, data)
+
+
+@rpc("authority", "reliable")
+func net_remove(id: int, died: bool) -> void:
+	var sync := NetSync.of(get_tree())
+	if sync:
+		sync.receive_remove(id, died)
+
+
+@rpc("authority", "unreliable_ordered")
+func net_snapshot(units: PackedFloat32Array, scrap: PackedInt32Array, you: Array) -> void:
+	var sync := NetSync.of(get_tree())
+	if sync:
+		sync.receive_snapshot(units, scrap, you)
+
+
+@rpc("authority", "unreliable")
+func net_shot(data: Array) -> void:
+	var sync := NetSync.of(get_tree())
+	if sync:
+		sync.receive_shot(data)
+
+
+@rpc("authority", "unreliable")
+func net_effect(kind: StringName, at: Vector2, params: Dictionary) -> void:
+	var sync := NetSync.of(get_tree())
+	if sync:
+		sync.receive_effect(kind, at, params)
+
+
+@rpc("authority", "unreliable")
+func net_shake(strength: float, origin: Vector2) -> void:
+	var sync := NetSync.of(get_tree())
+	if sync:
+		sync.receive_shake(strength, origin)
+
+
+@rpc("authority", "reliable")
+func net_alert(text: String, at: Vector2, urgent: bool) -> void:
+	EventBus.alert_raised.emit(text, at, urgent)
+
+
+@rpc("any_peer", "reliable")
+func net_ready() -> void:
+	if not multiplayer.is_server():
+		return
+	var sync := NetSync.of(get_tree())
+	if sync:
+		sync.receive_ready()
+	else:
+		guest_ready_early = true
+
+
+@rpc("any_peer", "unreliable_ordered")
+func net_intent(move: Vector2, aim: Vector2, flags: int) -> void:
+	var sync := NetSync.of(get_tree())
+	if sync and multiplayer.is_server():
+		sync.receive_intent(move, aim, flags)
+
+
+@rpc("any_peer", "reliable")
+func net_action(action: StringName) -> void:
+	var sync := NetSync.of(get_tree())
+	if sync and multiplayer.is_server():
+		sync.receive_action(action)

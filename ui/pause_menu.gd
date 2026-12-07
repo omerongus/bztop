@@ -1,8 +1,8 @@
 extends CanvasLayer
 ## Pause menu (P, or Esc when nothing is selected): resume, restart, switch
-## map, the settings (SettingsPanel: difficulty, match rules, sound, UI
+## map (not online), the settings (SettingsPanel: difficulty, match rules, sound, UI
 ## scale), the controls card, main menu, quit. Pauses the whole scene tree
-## while open.
+## while open (online it doesn't: the match goes on).
 
 ## The menu's button column (built in code, see MenuPanel).
 var _box: VBoxContainer
@@ -17,8 +17,9 @@ func _ready() -> void:
 	layer = 50
 	_box = MenuPanel.build(self, "PAUSED")
 	MenuPanel.add_button(_box, "Resume", _close)
-	MenuPanel.add_button(_box, "Restart", _restart)
-	_map_button = MenuPanel.add_button(_box, "", _switch_map)
+	if not NetSession.is_online(get_tree()):  # online, the match can't restart or switch map
+		MenuPanel.add_button(_box, "Restart", _restart)
+		_map_button = MenuPanel.add_button(_box, "", _switch_map)
 	_settings = SettingsPanel.new()
 	_settings.match_difficulty = GameRules.difficulty()
 	_box.add_child(_settings)
@@ -32,6 +33,7 @@ func _ready() -> void:
 	_box.add_child(gap)
 	MenuPanel.add_button(_box, "Main menu", func():
 		get_tree().paused = false
+		_leave_online()
 		get_tree().change_scene_to_file(MainMenu.SCENE))
 	MenuPanel.add_button(_box, "Quit", func(): get_tree().quit())
 	_refresh()
@@ -58,7 +60,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _open() -> void:
 	_refresh()
 	visible = true
-	get_tree().paused = true
+	get_tree().paused = not NetSession.is_online(get_tree())  # online, the match goes on
 
 
 func _close() -> void:
@@ -85,6 +87,14 @@ func _current_map() -> String:
 
 
 func _refresh() -> void:
-	var current: Dictionary = MapCatalog.MAPS[MapCatalog.index_of(_current_map())]
-	_map_button.text = "Map: %s  ·  switch to %s" % [current.name, MapCatalog.next_after(_current_map()).name]
+	if _map_button:
+		var current: Dictionary = MapCatalog.MAPS[MapCatalog.index_of(_current_map())]
+		_map_button.text = "Map: %s  ·  switch to %s" % [current.name, MapCatalog.next_after(_current_map()).name]
 	_settings.refresh()
+
+
+## Ends the online session (the other player's game goes back to the menu).
+func _leave_online() -> void:
+	var session := NetSession.of(get_tree())
+	if session:
+		session.close()

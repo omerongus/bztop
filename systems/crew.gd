@@ -22,7 +22,7 @@ static func hop(body: Unit) -> Unit:
 		if vehicle:
 			board(body, vehicle)
 			return vehicle
-		EventBus.alert_raised.emit("No empty vehicle in reach", body.global_position, false)
+		PlayerController.tell(body, "No empty vehicle in reach", body.global_position, false)
 	return body
 
 
@@ -47,7 +47,7 @@ static func board(pilot: Unit, vehicle: Unit) -> void:
 	if vehicle.team != pilot.team:  # stolen: it still looks like one of theirs
 		vehicle.disguise_team = vehicle.team
 		vehicle.team = pilot.team
-		EventBus.alert_raised.emit("Disguised in a %s %s: they ignore you until you attack"
+		PlayerController.tell(pilot, "Disguised in a %s %s: they ignore you until you attack"
 			% [Team.Id.keys()[vehicle.disguise_team].capitalize(), vehicle.stats.display_name], vehicle.global_position, false)
 	transfer(pilot, vehicle)
 	pilot.remove_from_group(Unit.ALL_GROUP)

@@ -120,5 +120,8 @@ func _set_title(bar: StatBar, title: String) -> void:
 
 
 func _respawn_time() -> float:
+	var sync := NetSync.of(get_tree())
+	if sync and NetSession.is_guest(get_tree()):
+		return sync.respawn_time
 	var respawner := get_tree().get_first_node_in_group(Respawner.PLAYER_GROUP) as Respawner
 	return respawner.time_left() if respawner else 0.0
