@@ -212,7 +212,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if placing and _handle_placement_input(event):
 		get_viewport().set_input_as_handled()
 		return
-	for number in range(1, 4):
+	for number in range(1, 5):
 		if event.is_action_pressed("construct_%d" % number):
 			_start_construct(number - 1)
 			return

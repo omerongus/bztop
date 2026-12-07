@@ -77,6 +77,9 @@ func _draw() -> void:
 	var drop := unit.get_node_or_null("DropOff") as DropOff
 	if drop and drop.enabled and unit.team == Visibility.player_team(get_tree()):
 		draw_arc(Vector2.ZERO, drop.radius, 0.0, TAU, 32, Color(color, 0.25), 1.0)  # unload ring (Scrap Silo)
+	var aura := unit.get_node_or_null("ServiceAura") as ServiceAura
+	if aura and aura.enabled and unit.team == Visibility.player_team(get_tree()):
+		draw_arc(Vector2.ZERO, aura.radius, 0.0, TAU, 48, Color(0.4, 1.0, 0.6, 0.18), 1.5)  # repair ring (Repair Depot)
 	var tag := ""
 	if _is_empty():
 		tag = "EMPTY"

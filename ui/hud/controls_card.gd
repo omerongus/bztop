@@ -27,7 +27,7 @@ const SECTIONS := [
 		["1 .. 6", "build at the shown building"],
 		["Tab", "switch building · X cancel · R rally point"],
 		["B", "hide / show the build menu"],
-		["Z  C  T", "Constructor: Gun Tower · Scrap Silo · Tech Center"],
+		["Z  C  T  U", "Constructor: Gun Tower · Scrap Silo · Tech Center · Repair Depot"],
 	]],
 	["GAME", [
 		["P / Esc", "pause menu (rules, tips, sound, UI scale)"],

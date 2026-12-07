@@ -42,8 +42,8 @@ var _construct_column: VBoxContainer
 var _builder: Builder
 ## The selected Constructor's job status.
 var _job_label: Label
-## Keys of the structure buttons, in order (actions construct_1, construct_2).
-const CONSTRUCT_KEYS := ["Z", "C", "T"]
+## Keys of the structure buttons, in order (actions construct_1 .. construct_4).
+const CONSTRUCT_KEYS := ["Z", "C", "T", "U"]
 
 
 func _ready() -> void:
