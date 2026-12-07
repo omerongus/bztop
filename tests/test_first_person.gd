@@ -67,3 +67,63 @@ func test_block_proxy_sits_where_the_block_is() -> void:
 	assert_eq(proxy.position, FirstPersonView._to_3d(Vector2(1500, -300)))
 	proxy.free()
 	block.free()
+
+
+func test_compass_bearing_puts_north_at_zero() -> void:
+	assert_true(is_equal_approx(FirstPersonHud.bearing_degrees(-PI * 0.5), 0.0), "north")
+	assert_true(is_equal_approx(FirstPersonHud.bearing_degrees(0.0), 90.0), "east")
+	assert_true(is_equal_approx(FirstPersonHud.bearing_degrees(PI), 270.0), "west")
+
+
+func test_cockpit_eye_sits_above_the_pilot_eye_for_tanks() -> void:
+	assert_eq(FirstPersonView.eye_height(null), FirstPersonView.EYE_HEIGHT)
+	var tank := _unit("tank")
+	assert_true(FirstPersonView.eye_height(tank) > 1.0, "a tank's eye is above its hull")
+	tank.free()
+
+
+## A threat range builds a ring on the ground; without one there is none.
+func test_range_ring_only_with_a_threat_range() -> void:
+	var material := func(c: Color): return StandardMaterial3D.new()
+	var stats := load("res://data/units/sentry.tres") as UnitStats
+	var armed := FirstPersonProxies.build(stats, false, Team.Id.RED, null, 300.0, material)
+	var unarmed := FirstPersonProxies.build(stats, false, Team.Id.RED, null, 0.0, material)
+	assert_true(armed.get_node_or_null("Range") != null, "ring")
+	assert_eq(unarmed.get_node_or_null("Range"), null)
+	armed.free()
+	unarmed.free()
+
+
+## Different looks build different silhouettes (not the same box for all).
+func test_artillery_and_tank_silhouettes_differ() -> void:
+	var material := func(c: Color): return StandardMaterial3D.new()
+	var a := FirstPersonProxies.build(load("res://data/units/artillery.tres"), true, Team.Id.BLUE, null, 0.0, material)
+	var b := FirstPersonProxies.build(load("res://data/units/light_tank.tres"), true, Team.Id.BLUE, null, 0.0, material)
+	assert_true(_mesh_count(a) != _mesh_count(b), "artillery and tank are built differently")
+	a.free()
+	b.free()
+
+
+func test_effects_expire() -> void:
+	var effects := FirstPersonEffects.new()
+	effects.explosion(Vector3.ZERO, 4.0, Color.ORANGE, 0.5)
+	var big := effects.count()
+	effects.explosion(Vector3.ZERO, 0.5, Color.ORANGE, 0.2)
+	assert_true(big > effects.count() - big, "a big explosion has more pieces than a hit")
+	for i in 40:
+		effects.update(0.1)
+	assert_eq(effects.count(), 0)
+	effects.free()
+
+
+func _unit(scene_name: String) -> Unit:
+	var unit := (load("res://units/%s.tscn" % scene_name) as PackedScene).instantiate() as Unit
+	(Engine.get_main_loop() as SceneTree).root.add_child(unit)  # @onready components
+	return unit
+
+
+func _mesh_count(node: Node) -> int:
+	var count := 1 if node is MeshInstance3D else 0
+	for child in node.get_children():
+		count += _mesh_count(child)
+	return count
