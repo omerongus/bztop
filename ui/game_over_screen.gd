@@ -1,5 +1,7 @@
 extends CanvasLayer
-## End-of-match screen: victory/defeat, match time, losses; restart or quit.
+## End-of-match screen: victory or defeat, the map, difficulty and time, a
+## YOU / ENEMY table (MatchSummary: units built and lost, scrap gathered and
+## spent); play again, main menu or quit.
 
 ## Seconds to wait after the match ends before showing the screen (let the
 ## final explosion play).
@@ -13,25 +15,40 @@ func _ready() -> void:
 	EventBus.match_ended.connect(_on_match_ended)
 
 
-func _on_match_ended(winner: Team.Id, _loser: Team.Id) -> void:
+func _on_match_ended(winner: Team.Id, loser: Team.Id) -> void:
 	await get_tree().create_timer(SHOW_DELAY).timeout
 	var match_controller := MatchController.of(get_tree())
 	var player_team := match_controller.player_team if match_controller else Team.Id.BLUE
-	var box := MenuPanel.build(self, "VICTORY" if winner == player_team else "DEFEAT")
-	var stats := Label.new()
-	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var enemy_team := loser if winner == player_team else winner
+	var won := winner == player_team
+	var box := MenuPanel.build(self, "VICTORY" if won else "DEFEAT")
+	(box.get_node("Title") as Label).add_theme_color_override("font_color", HudTheme.PHOSPHOR if won else HudTheme.WARNING)
+	var scene := get_tree().current_scene
+	var map: Dictionary = MapCatalog.MAPS[MapCatalog.index_of(scene.scene_file_path if scene else "")]
+	var info := HudTheme.label("%s  ·  %s  ·  %s" % [map.name, CommanderDifficulty.current().display_name,
+		MatchSummary.clock(match_controller.elapsed if match_controller else 0.0)], true, HudTheme.DIM_COLOR)
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(info)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 24)
+	box.add_child(grid)
+	for text: String in ["", "YOU", Team.Id.keys()[enemy_team]]:
+		grid.add_child(HudTheme.label(text, true, HudTheme.ACCENT))
+	var economy := Economy.of(get_tree())
 	if match_controller:
-		var enemy_losses := 0
-		for team in match_controller.losses:
-			if team != player_team:
-				enemy_losses += match_controller.losses[team]
-		stats.text = "Time %d:%02d\nUnits lost: %d\nEnemy units destroyed: %d" % [
-			int(match_controller.elapsed) / 60, int(match_controller.elapsed) % 60,
-			match_controller.losses_of(player_team), enemy_losses]
-	box.add_child(stats)
+		var rows := MatchSummary.rows(match_controller.built, match_controller.losses,
+			economy.gathered if economy else {}, economy.spent if economy else {}, player_team, enemy_team)
+		for row: Array in rows:
+			grid.add_child(HudTheme.label(str(row[0])))
+			grid.add_child(HudTheme.label(str(row[1]), false, HudTheme.PHOSPHOR))
+			grid.add_child(HudTheme.label(str(row[2]), false, HudTheme.TEXT_COLOR))
 	MenuPanel.add_button(box, "Play again", func():
 		get_tree().paused = false
 		get_tree().reload_current_scene())
+	MenuPanel.add_button(box, "Main menu", func():
+		get_tree().paused = false
+		get_tree().change_scene_to_file(MainMenu.SCENE))
 	MenuPanel.add_button(box, "Quit", func(): get_tree().quit())
 	visible = true
 	get_tree().paused = true

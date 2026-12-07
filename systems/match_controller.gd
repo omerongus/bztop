@@ -1,7 +1,7 @@
 class_name MatchController
 extends Node
 ## Match rules and bookkeeping: a team loses when its last Foundry is
-## destroyed. Tracks match time and losses for the end screen.
+## destroyed. Tracks match time, units built and lost for the end screen.
 
 ## Group used to find the MatchController (see MatchController.of()).
 const GROUP := "match_controller"
@@ -17,12 +17,15 @@ var is_over := false
 var winner: Team.Id = Team.Id.NEUTRAL
 ## Units destroyed per team: Team.Id -> count.
 var losses := {}
+## Units that entered the game per team after the start: Team.Id -> count.
+var built := {}
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
 	EventBus.building_destroyed.connect(_on_building_destroyed)
 	EventBus.unit_destroyed.connect(_on_unit_destroyed)
+	EventBus.unit_spawned.connect(_on_unit_spawned)
 
 
 static func of(tree: SceneTree) -> MatchController:
@@ -36,6 +39,12 @@ func _physics_process(delta: float) -> void:
 
 func losses_of(team: Team.Id) -> int:
 	return losses.get(team, 0)
+
+
+func _on_unit_spawned(unit: Node) -> void:
+	var team = unit.get("team")
+	if team != null and elapsed > 0.5:  # not the units the map starts with
+		built[team] = built.get(team, 0) + 1
 
 
 func _on_unit_destroyed(unit: Node) -> void:
