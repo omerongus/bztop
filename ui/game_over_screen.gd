@@ -16,6 +16,8 @@ func _ready() -> void:
 
 
 func _on_match_ended(winner: Team.Id, loser: Team.Id) -> void:
+	if TutorialDirector.of(get_tree()) != null:
+		return  # in the tutorial the mission decides when it's over (MissionCompleteScreen)
 	await get_tree().create_timer(SHOW_DELAY).timeout
 	var match_controller := MatchController.of(get_tree())
 	var player_team := match_controller.player_team if match_controller else Team.Id.BLUE

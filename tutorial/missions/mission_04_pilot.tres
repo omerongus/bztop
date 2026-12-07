@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="TutorialMission" format=3]
+
+[ext_resource type="Script" path="res://tutorial/tutorial_mission.gd" id="1_mission"]
+[ext_resource type="Script" path="res://tutorial/tutorial_step.gd" id="2_step"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("2_step")
+text = "Pilot training. You are not your tank: you can climb out, and any empty vehicle, even an enemy's, is yours to take."
+goal = &"read"
+goal_count = 7
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("2_step")
+text = "Press Space to climb out of your tank. On foot you are small, slow and fragile."
+keys = "Space"
+goal = &"on_foot"
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("2_step")
+text = "Press Y for the first-person view and look around with the mouse. Y again goes back."
+keys = "Y  ·  mouse"
+goal = &"first_person"
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("2_step")
+text = "An empty enemy tank sits at the marker. Walk to it and press Space to steal it."
+keys = "W A S D  ·  Space"
+goal = &"steal"
+marker = "Prize"
+action = &"spawn_prize"
+action_count = 1
+action_marker = "Prize"
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("2_step")
+text = "A stolen tank still looks like one of theirs: enemies ignore you until you open fire. Your own tank waits where you left it."
+goal = &"read"
+goal_count = 8
+
+[sub_resource type="Resource" id="s6"]
+script = ExtResource("2_step")
+text = "The enemy Foundry in the east is damaged. Drive up in your disguise and destroy it."
+keys = "LMB / RMB"
+goal = &"enemy_foundry_destroyed"
+marker = "EnemyBase"
+action = &"weaken_enemy_foundry"
+action_count = 250
+
+[sub_resource type="Resource" id="s7"]
+script = ExtResource("2_step")
+text = "Training complete, pilot. Pick a map and a difficulty in the main menu, and play."
+goal = &"read"
+goal_count = 6
+
+[resource]
+script = ExtResource("1_mission")
+title = "Pilot"
+briefing = "Climb out, look in first person, steal an enemy tank, destroy their Foundry."
+steps = Array[ExtResource("2_step")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7")])

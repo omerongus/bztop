@@ -1,0 +1,118 @@
+[gd_resource type="Resource" script_class="TutorialMission" format=3]
+
+[ext_resource type="Script" path="res://tutorial/tutorial_mission.gd" id="1_mission"]
+[ext_resource type="Script" path="res://tutorial/tutorial_step.gd" id="2_step"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("2_step")
+text = "Command training. A commander builds an army and leads it into the fight. You get 320 scrap for this lesson."
+goal = &"read"
+goal_count = 7
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("2_step")
+text = "First, deploy your Foundry: Ctrl+click it, then press H."
+keys = "Ctrl+click  ·  H"
+goal = &"foundry_deployed"
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("2_step")
+text = "Press 5 to build a Factory. It builds the tanks; it takes 20 seconds."
+keys = "5"
+goal = &"own"
+goal_arg = "Factory"
+goal_count = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("2_step")
+text = "The Factory rolls out packed, like your Foundry. Ctrl+click it and press H to deploy it."
+keys = "Ctrl+click  ·  H"
+goal = &"deployed"
+goal_arg = "Factory"
+goal_count = 1
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("2_step")
+text = "Press Tab until the build menu shows the Factory, then press 1 twice: two Light Tanks."
+keys = "Tab  ·  1  1"
+goal = &"own"
+goal_arg = "Light Tank"
+goal_count = 2
+
+[sub_resource type="Resource" id="s6"]
+script = ExtResource("2_step")
+text = "Drive close to your new tanks and press Q to select them (tap Q again to reach further)."
+keys = "Q"
+goal = &"selected"
+goal_count = 2
+
+[sub_resource type="Resource" id="s7"]
+script = ExtResource("2_step")
+text = "Press F: the selected tanks follow you."
+keys = "F"
+goal = &"order"
+goal_arg = "follow"
+goal_count = 2
+
+[sub_resource type="Resource" id="s8"]
+script = ExtResource("2_step")
+text = "Lead them to the marker."
+keys = "W A S D"
+goal = &"reach"
+marker = "Rally"
+
+[sub_resource type="Resource" id="s9"]
+script = ExtResource("2_step")
+text = "Press H: they hold this spot and guard it."
+keys = "H"
+goal = &"order"
+goal_arg = "hold"
+goal_count = 2
+
+[sub_resource type="Resource" id="s10"]
+script = ExtResource("2_step")
+text = "Enemy raid from the east! Fight alongside your tanks. To send them at one target, select them (Q) and press E with the cursor on it."
+keys = "Q  ·  E on the enemy"
+goal = &"targets_destroyed"
+marker = "Rally"
+action = &"spawn_raiders"
+action_count = 2
+action_marker = "RaidFrom"
+
+[sub_resource type="Resource" id="s11"]
+script = ExtResource("2_step")
+text = "Well fought. Select your tanks and press G: they go back to base to repair."
+keys = "Q  ·  G"
+goal = &"order"
+goal_arg = "return"
+goal_count = 1
+
+[sub_resource type="Resource" id="s12"]
+script = ExtResource("2_step")
+text = "Press Tab back to the Foundry and press 4 for a Constructor: it builds fixed defences."
+keys = "Tab  ·  4"
+goal = &"own"
+goal_arg = "Constructor"
+goal_count = 1
+
+[sub_resource type="Resource" id="s13"]
+script = ExtResource("2_step")
+text = "Ctrl+click the Constructor, put the cursor on the marker and press Z: it drives there and builds a Gun Tower."
+keys = "Ctrl+click  ·  cursor  ·  Z"
+goal = &"own"
+goal_arg = "Gun Tower"
+goal_count = 1
+marker = "TowerSite"
+
+[sub_resource type="Resource" id="s14"]
+script = ExtResource("2_step")
+text = "Command training complete. Next: what a pilot can do on foot."
+goal = &"read"
+goal_count = 5
+
+[resource]
+script = ExtResource("1_mission")
+title = "Command"
+briefing = "Build a Factory and tanks, lead them, hold, fight a raid, build a tower."
+starting_scrap = 320
+steps = Array[ExtResource("2_step")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7"), SubResource("s8"), SubResource("s9"), SubResource("s10"), SubResource("s11"), SubResource("s12"), SubResource("s13"), SubResource("s14")])

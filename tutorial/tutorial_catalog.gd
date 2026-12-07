@@ -10,6 +10,8 @@ const MAP := "res://world/tutorial_map.tscn"
 const MISSIONS: Array[String] = [
 	"res://tutorial/missions/mission_01_basic_training.tres",
 	"res://tutorial/missions/mission_02_base_and_scrap.tres",
+	"res://tutorial/missions/mission_03_command.tres",
+	"res://tutorial/missions/mission_04_pilot.tres",
 ]
 ## Project setting key: index of the mission to play.
 const SETTING_MISSION := "gameplay/tutorial_mission"

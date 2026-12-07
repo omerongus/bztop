@@ -136,11 +136,16 @@ func deploy_problem(point: Vector2) -> String:
 	return Placement.problem(self, point, _deployed_shape, [get_rid()])
 
 
+## How short of its goal a moving unit stops (MoveState.ARRIVE_DISTANCE).
+const ARRIVE_DISTANCE: float = preload("res://ai/states/move_state.gd").ARRIVE_DISTANCE
+
 ## The closest point to `from` (within `max_radius` px) where the building
-## could deploy with `slack` px to spare on every side (it stops near its
-## goal, not exactly on it), searched in rings; Vector2.INF if there is none.
-func nearest_deploy_spot(from: Vector2, max_radius := 480.0, step := 40.0, slack := 30.0) -> Vector2:
-	var radius := step
+## could deploy with `slack` px to spare on every side (it stops up to
+## MoveState.ARRIVE_DISTANCE short of its goal), searched in rings starting
+## beyond that distance (a closer spot counts as reached without moving);
+## Vector2.INF if there is none.
+func nearest_deploy_spot(from: Vector2, max_radius := 480.0, step := 40.0, slack := ARRIVE_DISTANCE + 10.0) -> Vector2:
+	var radius := ARRIVE_DISTANCE + step
 	while radius <= max_radius:
 		var samples := maxi(8, int(TAU * radius / step))
 		for i in samples:
