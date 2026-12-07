@@ -1,3 +1,4 @@
+class_name Minimap
 extends CanvasLayer
 ## Placeholder minimap (bottom-right): obstacles, scrap, Foundries, units,
 ## the camera's view and pings at alert positions.
@@ -38,6 +39,7 @@ var _drag_end := Vector2.ZERO
 
 func _ready() -> void:
 	layer = 15
+	add_to_group(&"minimap")
 	_canvas = Control.new()
 	_canvas.mouse_filter = Control.MOUSE_FILTER_STOP
 	_canvas.add_to_group(Hud.BLOCKING_GROUP)
@@ -59,6 +61,12 @@ func _layout() -> void:
 	var screen := get_viewport().get_visible_rect().size
 	_canvas.position = screen - size - Vector2(MARGIN, MARGIN)
 	_canvas.size = size
+
+
+## Pings `position` on the minimap of `tree` (e.g. from the alert log).
+static func ping_at(tree: SceneTree, position: Vector2, urgent: bool) -> void:
+	for node in tree.get_nodes_in_group(&"minimap"):
+		(node as Minimap)._on_alert("", position, urgent)
 
 
 func _on_alert(_text: String, position: Vector2, urgent: bool) -> void:

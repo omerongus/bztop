@@ -30,6 +30,7 @@ const SECTIONS := [
 	["GAME", [
 		["P / Esc", "pause menu (rules, tips, sound, UI scale)"],
 		["F11", "game speed"],
+		["L", "alert log (click an entry: ping it on the minimap)"],
 		["?", "this card"],
 	]],
 ]

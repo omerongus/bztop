@@ -30,3 +30,4 @@ func _ready() -> void:
 	view.set_bounds(map_bounds, camera_margin)
 	add_child(FirstPersonView.new())  # the pilot's view on foot (over the map, under the HUD)
 	add_child(AudioDirector.new())  # sound effects for game events
+	add_child(AlertHistory.new())  # alert log and edge markers

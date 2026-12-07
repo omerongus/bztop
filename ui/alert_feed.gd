@@ -6,20 +6,20 @@ extends CanvasLayer
 const LIFETIME := 4.0
 ## Most alerts shown at once (oldest dropped).
 const MAX_LINES := 4
-## Text color of urgent alerts.
-const URGENT_COLOR := Color(1, 0.45, 0.35)
 
 ## Column of alert labels.
 var _box: VBoxContainer
+var _holder: CenterContainer
 
 
 func _ready() -> void:
 	layer = 20
 	var holder := CenterContainer.new()
-	holder.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	holder.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)  # full width: the CenterContainer centres the column
 	holder.offset_top = 44.0
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(holder)
+	_holder = holder
 	_box = VBoxContainer.new()
 	_box.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -31,8 +31,9 @@ func _on_alert(text: String, _position: Vector2, urgent: bool) -> void:
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 20 if urgent else 16)
-	label.add_theme_color_override("font_color", URGENT_COLOR if urgent else Color.WHITE)
+	label.add_theme_font_override("font", HudTheme.font())
+	label.add_theme_font_size_override("font_size", 18 if urgent else 15)
+	label.add_theme_color_override("font_color", HudTheme.WARNING if urgent else HudTheme.TEXT_COLOR)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 4)
 	label.set_meta("age", 0.0)
@@ -44,6 +45,12 @@ func _on_alert(text: String, _position: Vector2, urgent: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	# Stay below the tips panel, so alerts never cover the tip.
+	var tips := get_tree().get_first_node_in_group(TipsPanel.GROUP) as Control
+	var top := 44.0
+	if tips and tips.is_visible_in_tree():
+		top = maxf(top, tips.get_global_rect().end.y + 6.0)
+	_holder.offset_top = top
 	for label in _box.get_children():
 		var age: float = label.get_meta("age") + delta
 		label.set_meta("age", age)

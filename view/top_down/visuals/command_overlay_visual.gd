@@ -15,6 +15,8 @@ const RING_COLOR := Color(0.5, 1.0, 0.6, 0.9)
 ## Off-screen markers stay this far (screen px) inside the screen edges, clear
 ## of the HUD: left, top, right, bottom (the bottom has the panels and minimap).
 const EDGE_MARGINS := Vector4(40.0, 70.0, 40.0, 190.0)
+## Seconds an urgent alert keeps its edge marker.
+const ALERT_MARKER_TIME := 5.0
 
 
 func _ready() -> void:
@@ -34,6 +36,8 @@ func _draw() -> void:
 			draw_arc(node.global_position, r, 0.0, TAU, 24, RING_COLOR, 2.0)
 			if unit:
 				_draw_standing_order(unit)
+	_draw_offscreen_selection(selection)
+	_draw_offscreen_alerts()
 	_draw_construction_sites()
 	_draw_board_prompt()
 	var input := CommandInput.of(get_tree())
@@ -106,19 +110,59 @@ func _draw_arrow(from: Vector2, to: Vector2, color: Color, skip: float) -> void:
 	draw_colored_polygon(PackedVector2Array([to, to - dir * 12.0 + side, to - dir * 12.0 - side]), color)
 
 
-## When `target` is off-screen: an arrowhead at the screen edge pointing at
-## it, with the distance, so far-away orders can be checked.
-func _draw_offscreen_marker(target: Vector2, color: Color) -> void:
+## Selected units off-screen: one edge marker per direction (16 sectors),
+## pointing at their middle, labelled with the unit or the count.
+func _draw_offscreen_selection(selection: SelectionManager) -> void:
+	var inner := _marker_area()
+	if selection == null or inner.size.x <= 0.0:
+		return
+	var sectors := {}  # sector -> [units]
+	for node in selection.get_selected():
+		var unit := node as Unit
+		if unit == null or inner.has_point(unit.global_position):
+			continue
+		var sector := wrapi(roundi((unit.global_position - inner.get_center()).angle() / (TAU / 16.0)), 0, 16)
+		if not sectors.has(sector):
+			sectors[sector] = []
+		sectors[sector].append(unit)
+	for units in sectors.values():
+		var middle := Vector2.ZERO
+		for unit in units:
+			middle += unit.global_position
+		middle /= units.size()
+		var tag: String = units[0].stats.display_name.to_upper() if units.size() == 1 else "%d UNITS" % units.size()
+		_draw_offscreen_marker(middle, RING_COLOR, tag)
+
+
+## Urgent alerts of the last few seconds that happened off-screen.
+func _draw_offscreen_alerts() -> void:
+	var history := AlertHistory.of(get_tree())
+	if history == null:
+		return
+	for entry in history.recent(ALERT_MARKER_TIME, true):
+		var at: Vector2 = entry.position
+		if at.is_finite():
+			_draw_offscreen_marker(at, Color(1.0, 0.35, 0.28), "!")
+
+
+## The ground area markers stay inside (the screen minus the HUD margins).
+func _marker_area() -> Rect2:
 	var view := WorldView.of(get_tree())
 	if view == null:
-		return
+		return Rect2()
 	var area := view.visible_ground_area()
 	var rect := Rect2(area[0], Vector2.ZERO)
 	for point in area:
 		rect = rect.expand(point)
 	var per_pixel := rect.size.x / maxf(get_viewport().get_visible_rect().size.x, 1.0)
-	var inner := rect.grow_individual(-EDGE_MARGINS.x * per_pixel, -EDGE_MARGINS.y * per_pixel,
+	return rect.grow_individual(-EDGE_MARGINS.x * per_pixel, -EDGE_MARGINS.y * per_pixel,
 		-EDGE_MARGINS.z * per_pixel, -EDGE_MARGINS.w * per_pixel)
+
+
+## When `target` is off-screen: an arrowhead at the screen edge pointing at
+## it, with `label` (or the distance), so far-away things can be found.
+func _draw_offscreen_marker(target: Vector2, color: Color, label := "") -> void:
+	var inner := _marker_area()
 	if inner.has_point(target) or inner.size.x <= 0.0 or inner.size.y <= 0.0:
 		return
 	var center := inner.get_center()
@@ -129,7 +173,9 @@ func _draw_offscreen_marker(target: Vector2, color: Color) -> void:
 	var forward := dir.normalized()
 	var side := forward.orthogonal() * 9.0
 	draw_colored_polygon(PackedVector2Array([at + forward * 14.0, at - forward * 6.0 + side, at - forward * 6.0 - side]), Color(color, 0.9))
-	_centered(ThemeDB.fallback_font, at - forward * 22.0 + Vector2(0, 4), "%d m" % roundi(target.distance_to(center) * FirstPersonView.SCALE), 11, Color(color, 0.9))
+	var distance := "%d m" % roundi(target.distance_to(center) * FirstPersonView.SCALE)
+	var text := distance if label == "" else "%s  %s" % [label, distance]
+	_centered(ThemeDB.fallback_font, at - forward * 26.0 + Vector2(0, 4), text, 11, Color(color, 0.9))
 
 
 ## Four corner marks around `center` (the "hold here" sign).
