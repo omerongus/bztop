@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CommanderDifficulty" format=3]
+
+[ext_resource type="Script" path="res://ai/commander/commander_difficulty.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Hard"
+description = "Red attacks sooner with bigger waves, raids often, runs an extra harvester and reacts fast."
+first_wave_delay_scale = 0.75
+wave_size_bonus = 1
+max_wave_size_bonus = 2
+raid_interval_scale = 0.7
+raid_size_bonus = 1
+harvester_bonus = 1
+harvester_responder_bonus = 1
+think_interval_scale = 0.6

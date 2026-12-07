@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CommanderDifficulty" format=3]
+
+[ext_resource type="Script" path="res://ai/commander/commander_difficulty.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Easy"
+description = "Red attacks later with smaller waves, raids rarely and reacts slowly."
+first_wave_delay_scale = 1.8
+wave_size_bonus = -1
+max_wave_size_bonus = -2
+raid_interval_scale = 1.8
+raid_size_bonus = -1
+harvester_responder_bonus = -1
+think_interval_scale = 2.0

@@ -11,6 +11,9 @@ const FRIENDLY_FIRE := "gameplay/rules/friendly_fire"
 const SALVAGE_MULTIPLIER := "gameplay/rules/salvage_multiplier"
 ## Project setting key: whether the fog of war hides what a team can't see.
 const FOG_OF_WAR := "gameplay/rules/fog_of_war"
+## Project setting key: difficulty level, an index into CommanderDifficulty.LEVELS
+## (0 easy, 1 normal, 2 hard). Read when a match starts.
+const DIFFICULTY := "gameplay/rules/difficulty"
 ## Values the pause menu cycles through.
 const SALVAGE_STEPS: Array[float] = [0.0, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
 
@@ -29,6 +32,14 @@ static func fog_of_war() -> bool:
 
 static func set_fog_of_war(enabled: bool) -> void:
 	ProjectSettings.set_setting(FOG_OF_WAR, enabled)
+
+
+static func difficulty() -> int:
+	return ProjectSettings.get_setting(DIFFICULTY, 1)
+
+
+static func set_difficulty(level: int) -> void:
+	ProjectSettings.set_setting(DIFFICULTY, level)
 
 
 static func salvage_multiplier() -> float:

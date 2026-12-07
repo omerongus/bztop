@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Pause menu (P, or Esc when nothing is selected): resume, restart, switch map, match
+## Pause menu (P, or Esc when nothing is selected): resume, restart, switch map, difficulty, match
 ## rules (friendly fire, salvage multiplier, fog of war), tips and sound on/off,
 ## UI scale, the controls card, quit. Pauses the whole scene tree while open.
 
@@ -19,6 +19,10 @@ var _sound_button: Button
 var _scale_button: Button
 ## Switches to the next map (restarts the match there).
 var _map_button: Button
+## Cycles the difficulty (applies from the next match).
+var _difficulty_button: Button
+## Difficulty when the menu was built: the one this match is played at.
+var _match_difficulty := GameRules.difficulty()
 
 
 func _ready() -> void:
@@ -28,6 +32,7 @@ func _ready() -> void:
 	MenuPanel.add_button(_box, "Resume", _close)
 	MenuPanel.add_button(_box, "Restart", _restart)
 	_map_button = MenuPanel.add_button(_box, "", _switch_map)
+	_difficulty_button = MenuPanel.add_button(_box, "", _cycle_difficulty)
 	_friendly_fire_button = MenuPanel.add_button(_box, "", _toggle_friendly_fire)
 	_salvage_button = MenuPanel.add_button(_box, "", _cycle_salvage)
 	_fog_button = MenuPanel.add_button(_box, "", _toggle_fog)
@@ -92,6 +97,11 @@ func _current_map() -> String:
 	return scene.scene_file_path if scene else ""
 
 
+func _cycle_difficulty() -> void:
+	GameRules.set_difficulty((GameRules.difficulty() + 1) % CommanderDifficulty.LEVELS.size())
+	_refresh()
+
+
 func _toggle_friendly_fire() -> void:
 	GameRules.set_friendly_fire(not GameRules.friendly_fire())
 	_refresh()
@@ -118,6 +128,11 @@ func _toggle_sound() -> void:
 
 
 func _refresh() -> void:
+	var level := CommanderDifficulty.current()
+	_difficulty_button.text = "Difficulty: %s" % level.display_name
+	if GameRules.difficulty() != _match_difficulty:
+		_difficulty_button.text += "  (from next match: Restart)"
+	_difficulty_button.tooltip_text = level.description
 	var current: Dictionary = MapCatalog.MAPS[MapCatalog.index_of(_current_map())]
 	_map_button.text = "Map: %s  ·  switch to %s" % [current.name, MapCatalog.next_after(_current_map()).name]
 	_fog_button.text = "Fog of war: %s" % ("ON" if GameRules.fog_of_war() else "OFF")
