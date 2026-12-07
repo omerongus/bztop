@@ -24,6 +24,7 @@ static func build_visual(entity: Node, kind: StringName) -> void:
 		KIND_SCRAP: visual = ScrapVisual.new()
 		KIND_PROJECTILE: visual = ProjectileVisual.new()
 		KIND_GROUND: visual = GroundVisual.new()
+		KIND_MINE: visual = MineVisual.new()
 		_:
 			push_error("TopDownView: unknown visual kind '%s'" % kind)
 			return

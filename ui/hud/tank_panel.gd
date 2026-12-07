@@ -22,6 +22,8 @@ var _ammo := StatBar.new("AMMO", HudTheme.ACCENT)
 var _cargo := StatBar.new("CARGO", Color(0.75, 0.7, 0.55))
 var _primary := StatBar.new("", HudTheme.PHOSPHOR)
 var _secondary := StatBar.new("", HudTheme.PHOSPHOR)
+## Mines laid / allowed and their cost (M).
+var _mines: Label
 
 
 func _ready() -> void:
@@ -35,6 +37,8 @@ func _ready() -> void:
 	column.add_child(_terrain)
 	for bar in [_hull, _ammo, _cargo, _primary, _secondary]:
 		column.add_child(bar)
+	_mines = HudTheme.label("", true, HudTheme.DIM_COLOR)
+	column.add_child(_mines)
 
 
 func _process(_delta: float) -> void:
@@ -43,6 +47,7 @@ func _process(_delta: float) -> void:
 	for bar in [_hull, _ammo, _cargo, _primary, _secondary]:
 		bar.visible = alive
 	_terrain.visible = alive
+	_mines.visible = alive
 	if not alive:
 		_title.text = "DESTROYED — respawn in %.1f s" % _respawn_time()
 		_title.add_theme_color_override("font_color", HudTheme.WARNING)
@@ -76,6 +81,8 @@ func _process(_delta: float) -> void:
 	var aim: Vector2 = unit.controller.aim_point if unit.controller else Vector2.INF
 	_show_weapon(_primary, unit.primary, unit.ammo, aim, "LMB")
 	_show_weapon(_secondary, unit.secondary, unit.ammo, aim, "RMB")
+	_mines.visible = not unit.stats.on_foot
+	_mines.text = "M  MINES  %d / %d  ·  %d scrap each  ·  N swap secondary" % [Mine.count(get_tree(), unit.team), Mine.MAX_PER_TEAM, Mine.COST]
 
 
 func _show_weapon(bar: StatBar, weapon: WeaponComponent, ammo: AmmoComponent, aim: Vector2, button: String) -> void:

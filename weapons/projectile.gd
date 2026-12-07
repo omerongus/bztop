@@ -4,7 +4,7 @@ extends Node2D
 ## position, so fast shots never tunnel. Never hits its shooter; hits allies
 ## only when friendly fire is on (GameRules).
 ## Lobbed shells (WeaponData.lobbed) don't collide in flight: they land after
-## `max_range` px and damage everything within the splash radius.
+## `max_range` px and damage everything within the splash radius (apply_splash, shared with mines).
 
 ## Max units a shot may pass through per step (shooter/allies when friendly fire is off).
 const MAX_PASS_THROUGH := 4
@@ -89,31 +89,39 @@ func _cast(from: Vector2, to: Vector2) -> Dictionary:
 	return {}
 
 
-## Lobbed shell landing: splash damage, falling to half at the edge.
+## Lobbed shell landing: splash damage (apply_splash), then gone.
 func _land() -> void:
+	apply_splash(get_tree(), global_position, data, team, shooter if is_instance_valid(shooter) else null)
+	queue_free()
+
+
+## Splash damage of `data` at `at` (falling to half at the edge of
+## data.splash_radius), credited to `shooter` of `team`; plays the explosion,
+## shakes the camera and sets off nearby enemy mines. Shared by shells and mines.
+static func apply_splash(tree: SceneTree, at: Vector2, data: WeaponData, team: Team.Id, shooter: Node2D) -> void:
 	var friendly_fire := GameRules.friendly_fire()
 	var hit := {}
 	for group in [Unit.ALL_GROUP, UnitAIController.BUILDING_GROUP]:
-		for node in get_tree().get_nodes_in_group(group):
+		for node in tree.get_nodes_in_group(group):
 			var target := node as Node2D
 			if target == null or hit.has(target) or target.is_queued_for_deletion():
 				continue
 			hit[target] = true
 			var target_team = target.get("team")
-			var is_shooter := is_instance_valid(shooter) and target == shooter
+			var is_shooter := shooter != null and target == shooter
 			if target_team != null and not GameRules.can_hit(team, target_team, is_shooter, friendly_fire):
 				continue
-			var distance := maxf(global_position.distance_to(target.global_position) - _body_radius(target), 0.0)
+			var distance := maxf(at.distance_to(target.global_position) - _body_radius(target), 0.0)
 			if distance > data.splash_radius:
 				continue
 			var health := HealthComponent.of(target)
 			if health:
 				var falloff := 1.0 - 0.5 * distance / maxf(data.splash_radius, 1.0)
-				health.take_damage(data.damage_against(target) * falloff, shooter if is_instance_valid(shooter) else null)
-	WorldView.effect(get_tree(), WorldView.EFFECT_EXPLOSION, global_position,
+				health.take_damage(data.damage_against(target) * falloff, shooter)
+	WorldView.effect(tree, WorldView.EFFECT_EXPLOSION, at,
 		{radius = data.splash_radius, color = data.projectile_color, duration = 0.45})
-	EventBus.camera_shake_requested.emit(5.0, global_position)
-	queue_free()
+	EventBus.camera_shake_requested.emit(5.0, at)
+	Mine.detonate_near(tree, at, data.splash_radius, team)
 
 
 ## Rough size of what a splash may catch (units: body radius; deployed building: half its block).

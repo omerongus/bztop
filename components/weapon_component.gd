@@ -12,6 +12,11 @@ const PROJECTILE_SCENE := preload("res://weapons/projectile.tscn")
 
 ## What this weapon fires and how often (damage, speed, ammo cost...).
 @export var data: WeaponData
+## Other weapons this mount can switch to (cycle()); the player's tank swaps
+## its secondary between the machine gun and the mortar.
+@export var alternatives: Array[WeaponData] = []
+## The weapon `data` held before the first cycle() (the mount's default).
+var _default: WeaponData
 ## Seconds until the weapon can fire again.
 var cooldown := 0.0
 ## Degrees added to the weapon's spread (terrain the unit stands on; may be negative).
@@ -68,3 +73,19 @@ func _spawn_projectile(direction: Vector2, team: Team.Id, shooter: Node2D, targe
 	projectile.setup(data, team, shooter, global_position, direction)
 	projectile.max_range = lob_distance(target_point) if data.lobbed else data.projectile_range * range_multiplier
 	layer.add_child(projectile)
+
+
+## Switches to the next weapon of [default] + alternatives (wraps around) and
+## resets the reload. Returns the new weapon, or null when there is nothing
+## to switch to (no data or no alternatives).
+func cycle() -> WeaponData:
+	if data == null or alternatives.is_empty():
+		return null
+	if _default == null:
+		_default = data
+	var options: Array[WeaponData] = [_default]
+	options.append_array(alternatives)
+	var index := options.find(data)
+	data = options[(index + 1) % options.size()]
+	cooldown = data.fire_interval * 0.5
+	return data

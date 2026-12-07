@@ -5,12 +5,27 @@ extends Controller
 ## the HUD they press buttons, so the weapons don't fire then. Space gets
 ## out of the vehicle or into an empty one (Crew.hop): this controller then
 ## drives the new body.
+## N swaps the secondary weapon (WeaponComponent.cycle: machine gun / mortar);
+## M lays a mine behind the vehicle (Mine.lay).
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("hop_out") and not event.is_echo() and get_parent() is Unit:
+	if event.is_echo() or not get_parent() is Unit:
+		return
+	var body := get_parent() as Unit
+	if event.is_action_pressed("hop_out"):
 		get_viewport().set_input_as_handled()
-		Crew.hop(get_parent() as Unit)
+		Crew.hop(body)
+	elif event.is_action_pressed("swap_secondary"):
+		get_viewport().set_input_as_handled()
+		var weapon := body.secondary.cycle() if body.secondary else null
+		if weapon:
+			EventBus.alert_raised.emit("Secondary weapon: %s" % weapon.display_name, Vector2.INF, false)
+	elif event.is_action_pressed("lay_mine"):
+		get_viewport().set_input_as_handled()
+		var problem := Mine.lay(body)
+		if problem != "":
+			EventBus.alert_raised.emit(problem, Vector2.INF, false)
 
 
 func update_intent(unit: Node2D, _delta: float) -> void:
