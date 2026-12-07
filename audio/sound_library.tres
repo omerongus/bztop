@@ -200,20 +200,20 @@ min_interval = 0.1
 
 [sub_resource type="Resource" id="engine"]
 script = ExtResource("1")
-duration = 1.0
-wave = 3
-tone_from_hz = 55
-tone_to_hz = 55
-tone_level = 0.45
-vibrato_hz = 6.0
-vibrato_depth = 0.02
-noise_level = 0.35
-noise_from = 0.04
-noise_to = 0.04
+duration = 2.0
+wave = 1
+tone_from_hz = 82.0
+tone_to_hz = 82.0
+tone_level = 0.22
+vibrato_hz = 1.0
+vibrato_depth = 0.015
+noise_level = 0.7
+noise_from = 0.06
+noise_to = 0.06
 attack = 0.0
 decay = 0.0
 loop = true
-volume_db = -14.0
+volume_db = -17.0
 pitch_jitter = 0.0
 
 [resource]

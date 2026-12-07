@@ -43,3 +43,14 @@ func test_beeps_go_quiet_between_pulses() -> void:
 	var samples := SoundSynth.samples(recipe, 1)
 	var gap := int(samples.size() * 0.4)  # 80% into the first pulse slot: off
 	assert_true(absf(samples[gap]) < 0.01, "silent between beeps")
+
+
+## A loop's last sample leads smoothly into its first (no click at the seam).
+func test_loops_have_no_seam_click() -> void:
+	var library := load("res://audio/sound_library.tres") as SoundLibrary
+	var samples := SoundSynth.samples(library.sounds[&"engine"], 1)
+	var seam := absf(samples[samples.size() - 1] - samples[0])
+	var typical := 0.0
+	for i in range(1, 2000):
+		typical = maxf(typical, absf(samples[i] - samples[i - 1]))
+	assert_true(seam <= typical * 1.5, "seam jump %f vs typical step %f" % [seam, typical])

@@ -2,6 +2,8 @@ class_name SoundSynth
 ## Renders a SoundRecipe into a 16-bit mono AudioStreamWAV (cached per recipe).
 
 const MIX_RATE := 22050
+## Seconds of crossfade at a loop's seam.
+const LOOP_FADE := 0.15
 
 static var _cache := {}
 
@@ -17,16 +19,19 @@ static func stream(recipe: SoundRecipe) -> AudioStreamWAV:
 ## Samples of `recipe` in -1..1 (`seed` keeps the noise repeatable).
 static func samples(recipe: SoundRecipe, seed_value: int) -> PackedFloat32Array:
 	var count := maxi(int(recipe.duration * MIX_RATE), 1)
+	# A loop renders a little past its end and crossfades that tail into its
+	# start, so the jump from the last sample back to the first doesn't click.
+	var fade := mini(int(LOOP_FADE * MIX_RATE), count / 2) if recipe.loop else 0
 	var out := PackedFloat32Array()
-	out.resize(count)
+	out.resize(count + fade)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var phase := 0.0
 	var noise := 0.0
 	var ratio := recipe.tone_to_hz / maxf(recipe.tone_from_hz, 1.0)
 	var pulses := maxi(recipe.pulses, 1)
-	for i in count:
-		var t := float(i) / count
+	for i in count + fade:
+		var t := minf(float(i) / count, 1.0)
 		var seconds := float(i) / MIX_RATE
 		var freq := recipe.tone_from_hz * pow(ratio, t)
 		if recipe.vibrato_hz > 0.0:
@@ -40,6 +45,9 @@ static func samples(recipe: SoundRecipe, seed_value: int) -> PackedFloat32Array:
 		if recipe.crackle > 0.0 and rng.randf() < recipe.crackle:
 			value += rng.randf_range(-0.8, 0.8)
 		out[i] = tanh(value * _envelope(recipe, t, seconds, pulses))  # soft saturation: punchy, never clips
+	for i in fade:
+		out[i] = lerpf(out[count + i], out[i], float(i) / fade)
+	out.resize(count)
 	return out
 
 

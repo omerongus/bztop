@@ -5,7 +5,7 @@ extends Node2D
 ## weapons firing (WeaponData.fire_sound, via WeaponComponent.fired),
 ## explosions (WorldView.effect), alerts (EventBus.alert_raised), scrap
 ## coming in, getting in or out, the player being hit, and the hum of the
-## player's vehicle (pitch follows speed).
+## player's vehicle (a soft hover drone that rises a little with speed).
 ##
 ## Positional sounds use a pool of AudioStreamPlayer2D voices on the "SFX"
 ## bus; sounds far off-screen are skipped, and each sound has a minimum
@@ -205,7 +205,7 @@ func _on_scrap_changed(team: Team.Id, total: int) -> void:
 	_scrap = total
 
 
-## The hum of the player's vehicle: louder and higher with speed; silent on foot.
+## The hover drone of the player's vehicle: a bit louder and higher with speed; silent on foot.
 func _update_engine() -> void:
 	if _engine.stream == null:
 		return
@@ -217,9 +217,9 @@ func _update_engine() -> void:
 	if not _engine.playing:
 		_engine.play()
 	var speed := clampf(_body.velocity.length() / ENGINE_FULL_SPEED, 0.0, 1.0)
-	_engine.pitch_scale = 0.75 + speed * 0.75
+	_engine.pitch_scale = 0.9 + speed * 0.3  # a hover drone: rises gently, never whines
 	var recipe := library.recipe(&"engine")
-	_engine.volume_db = recipe.volume_db - 8.0 + speed * 8.0
+	_engine.volume_db = recipe.volume_db - 6.0 + speed * 6.0
 
 
 static func _ensure_bus() -> void:
