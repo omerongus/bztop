@@ -98,3 +98,39 @@ func test_squad_strength() -> void:
 	squad.set_phase(Squad.Phase.ENGAGE)
 	assert_eq(squad.phase_time, 0.0)
 	assert_eq(squad.describe(), "RAID 0/4 ENGAGE")
+
+
+func _levels() -> Array[CommanderProfile]:
+	var base := load("res://data/ai/commander_normal.tres") as CommanderProfile
+	var result: Array[CommanderProfile] = []
+	for path in CommanderDifficulty.LEVELS:
+		result.append((load(path) as CommanderDifficulty).apply(base))
+	return result
+
+
+func test_normal_difficulty_leaves_the_profile_unchanged() -> void:
+	var base := load("res://data/ai/commander_normal.tres") as CommanderProfile
+	var normal := (load(CommanderDifficulty.LEVELS[1]) as CommanderDifficulty).apply(base)
+	for key in ["first_wave_delay", "first_wave_size", "max_wave_size", "raid_interval", "raid_size", "desired_harvesters", "think_interval"]:
+		assert_eq(normal.get(key), base.get(key), key)
+	assert_ne(normal, base, "apply() returns a copy")
+
+
+func test_harder_levels_attack_sooner_bigger_and_react_faster() -> void:
+	var levels := _levels()
+	for i in range(1, levels.size()):
+		var easier := levels[i - 1]
+		var harder := levels[i]
+		assert_gt(easier.first_wave_delay, harder.first_wave_delay)
+		assert_gt(harder.max_wave_size, easier.max_wave_size)
+		assert_gt(easier.raid_interval, harder.raid_interval)
+		assert_gt(easier.think_interval, harder.think_interval)
+		assert_true(harder.desired_harvesters >= easier.desired_harvesters)
+		assert_true(harder.first_wave_size <= harder.max_wave_size)
+
+
+func test_difficulty_never_touches_income() -> void:
+	var base := load("res://data/ai/commander_normal.tres") as CommanderProfile
+	for level in _levels():
+		assert_eq(level.starved_scrap_pieces, base.starved_scrap_pieces)
+		assert_eq(level.harvester_item, base.harvester_item)

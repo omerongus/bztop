@@ -28,8 +28,11 @@ const ARRIVE_RADIUS := 260.0
 
 ## Team this commander plays.
 @export var team: Team.Id = Team.Id.RED
-## Behaviour tuning (what to build, wave sizes, timings).
+## Behaviour tuning (what to build, wave sizes, timings), before the
+## difficulty level adjusts it (see CommanderDifficulty).
 @export var profile: CommanderProfile
+## Whether the difficulty setting adjusts `profile` (off for test setups).
+@export var use_difficulty := true
 
 ## This team's Foundry (null once destroyed: the commander then stops).
 var foundry: Foundry
@@ -56,6 +59,8 @@ var _bound := {}
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	if use_difficulty and not Engine.is_editor_hint():
+		profile = CommanderDifficulty.current().apply(profile)
 	_raid_timer = profile.raid_start
 	_bind_foundry.call_deferred()
 
