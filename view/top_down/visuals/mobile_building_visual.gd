@@ -1,6 +1,7 @@
 class_name MobileBuildingVisual
 extends Node2D
-## Top-down MobileBuilding (Foundry, Factory). Packed: a long, heavy vehicle
+## Top-down MobileBuilding (Foundry, Factory), drawn with its sprites
+## (SpriteCatalog, team-tinted) or placeholder shapes. Packed: a long, heavy vehicle
 ## turned by its hull. Deploying / packing: the building unfolds from it
 ## (footprint outline and progress). Deployed: team-coloured block (the
 ## Factory's with a chimney stack), production bar above it, the rally flag of
@@ -11,10 +12,14 @@ extends Node2D
 const BAR_HEIGHT := 6.0
 
 var building: MobileBuilding
+## This building's sprites: {packed, deployed} (SpriteCatalog.building_sprites).
+var _sprites := {}
 
 
 func _ready() -> void:
 	building = get_parent() as MobileBuilding
+	material = SpriteCatalog.team_material()
+	_sprites = SpriteCatalog.building_sprites(building)
 
 
 ## Size of the packed vehicle (length along the hull, width).
@@ -39,8 +44,24 @@ func _draw() -> void:
 	var mine := building.is_players()
 	var font := ThemeDB.fallback_font
 	var ratio_deployed := building.deploy_ratio()
+	(material as ShaderMaterial).set_shader_parameter("team_color", color)
+	var packed_sprite: Texture2D = _sprites.get("packed")
+	var deployed_sprite: Texture2D = _sprites.get("deployed")
 	if building.mode == MobileBuilding.Mode.PACKED:
-		_draw_vehicle(color)
+		if packed_sprite:
+			draw_set_transform(Vector2.ZERO, building.hull.rotation)
+			draw_texture_rect(packed_sprite, Rect2(-PACKED_SIZE * 0.5, PACKED_SIZE), false)
+			draw_set_transform(Vector2.ZERO)
+		else:
+			_draw_vehicle(color)
+	elif deployed_sprite:
+		# Unfolding: the building grows from the vehicle's size to the footprint.
+		var grown := Vector2(PACKED_SIZE.x, PACKED_SIZE.y).lerp(size, ratio_deployed)
+		draw_texture_rect(deployed_sprite, Rect2(-grown * 0.5, grown), false)
+		if not building.is_deployed():
+			_draw_dashed_rect(Rect2(-size * 0.5, size), Color(color, 0.7))
+			var label := BuildPanel.status_text(building).to_upper()
+			_centered(font, Vector2(0, -size.y * 0.5 - 10.0), label, 12, color.lightened(0.4))
 	else:
 		# Unfolding: the block grows from the vehicle's size to the footprint.
 		var grown := Vector2(PACKED_SIZE.x, PACKED_SIZE.y).lerp(size, ratio_deployed)
