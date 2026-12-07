@@ -20,3 +20,4 @@ splash_radius = 75.0
 arc_height = 0.3
 recoil = 60.0
 fire_shake = 6.0
+fire_sound = &"artillery"

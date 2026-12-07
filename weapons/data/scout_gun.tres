@@ -17,3 +17,4 @@ impact_radius = 10.0
 armor_multiplier = 0.5
 recoil = 6.0
 fire_shake = 0.8
+fire_sound = &"scout_gun"

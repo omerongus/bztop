@@ -18,3 +18,4 @@ armor_multiplier = 0.3
 snipes = true
 recoil = 0.0
 fire_shake = 0.3
+fire_sound = &"rifle"

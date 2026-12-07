@@ -1,0 +1,221 @@
+[gd_resource type="Resource" script_class="SoundLibrary" load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://audio/sound_recipe.gd" id="1"]
+[ext_resource type="Script" path="res://audio/sound_library.gd" id="2"]
+
+[sub_resource type="Resource" id="cannon"]
+script = ExtResource("1")
+duration = 0.55
+wave = 1
+tone_from_hz = 150
+tone_to_hz = 42
+tone_level = 0.75
+noise_level = 0.7
+noise_from = 0.45
+noise_to = 0.05
+decay = 2.4
+volume_db = -4.0
+
+[sub_resource type="Resource" id="heavy_cannon"]
+script = ExtResource("1")
+duration = 0.8
+wave = 1
+tone_from_hz = 115
+tone_to_hz = 32
+tone_level = 0.85
+noise_level = 0.75
+noise_from = 0.35
+noise_to = 0.03
+decay = 2.2
+volume_db = -3.0
+
+[sub_resource type="Resource" id="machine_gun"]
+script = ExtResource("1")
+duration = 0.08
+wave = 2
+tone_from_hz = 260
+tone_to_hz = 120
+tone_level = 0.25
+noise_level = 0.7
+noise_from = 0.7
+noise_to = 0.25
+decay = 3.0
+volume_db = -12.0
+min_interval = 0.05
+pitch_jitter = 0.08
+
+[sub_resource type="Resource" id="scout_gun"]
+script = ExtResource("1")
+duration = 0.09
+wave = 2
+tone_from_hz = 700
+tone_to_hz = 260
+tone_level = 0.35
+noise_level = 0.4
+noise_from = 0.8
+noise_to = 0.3
+decay = 3.0
+volume_db = -11.0
+min_interval = 0.05
+pitch_jitter = 0.08
+
+[sub_resource type="Resource" id="rifle"]
+script = ExtResource("1")
+duration = 0.22
+wave = 3
+tone_from_hz = 1100
+tone_to_hz = 180
+tone_level = 0.25
+noise_level = 0.8
+noise_from = 1.0
+noise_to = 0.3
+decay = 4.5
+volume_db = -6.0
+
+[sub_resource type="Resource" id="rockets"]
+script = ExtResource("1")
+duration = 0.65
+wave = 3
+tone_from_hz = 260
+tone_to_hz = 820
+tone_level = 0.2
+noise_level = 0.8
+noise_from = 0.12
+noise_to = 0.6
+attack = 0.04
+decay = 1.4
+volume_db = -7.0
+
+[sub_resource type="Resource" id="artillery"]
+script = ExtResource("1")
+duration = 1.0
+wave = 1
+tone_from_hz = 95
+tone_to_hz = 28
+tone_level = 0.9
+noise_level = 0.6
+noise_from = 0.25
+noise_to = 0.02
+decay = 2.0
+volume_db = -3.0
+
+[sub_resource type="Resource" id="explosion_big"]
+script = ExtResource("1")
+duration = 1.7
+wave = 1
+tone_from_hz = 75
+tone_to_hz = 24
+tone_level = 0.7
+noise_level = 0.95
+noise_from = 0.3
+noise_to = 0.015
+crackle = 0.0025
+attack = 0.004
+decay = 1.7
+volume_db = -1.0
+min_interval = 0.08
+
+[sub_resource type="Resource" id="explosion_small"]
+script = ExtResource("1")
+duration = 0.3
+wave = 1
+tone_from_hz = 220
+tone_to_hz = 70
+tone_level = 0.4
+noise_level = 0.7
+noise_from = 0.6
+noise_to = 0.08
+crackle = 0.002
+decay = 3.0
+volume_db = -9.0
+min_interval = 0.04
+
+[sub_resource type="Resource" id="alert"]
+script = ExtResource("1")
+duration = 0.26
+wave = 2
+tone_from_hz = 880
+tone_to_hz = 880
+tone_level = 0.35
+pulses = 2
+decay = 0.4
+volume_db = -12.0
+pitch_jitter = 0.0
+min_interval = 0.4
+
+[sub_resource type="Resource" id="alert_urgent"]
+script = ExtResource("1")
+duration = 0.48
+wave = 2
+tone_from_hz = 660
+tone_to_hz = 500
+tone_level = 0.4
+pulses = 3
+decay = 0.3
+volume_db = -9.0
+pitch_jitter = 0.0
+min_interval = 0.6
+
+[sub_resource type="Resource" id="scrap"]
+script = ExtResource("1")
+duration = 0.14
+wave = 4
+tone_from_hz = 1500
+tone_to_hz = 2100
+tone_level = 0.5
+noise_level = 0.15
+noise_from = 1.0
+noise_to = 1.0
+pulses = 2
+decay = 1.0
+volume_db = -13.0
+min_interval = 0.12
+
+[sub_resource type="Resource" id="hatch"]
+script = ExtResource("1")
+duration = 0.38
+wave = 3
+tone_from_hz = 170
+tone_to_hz = 80
+tone_level = 0.4
+noise_level = 0.5
+noise_from = 0.9
+noise_to = 0.4
+decay = 1.6
+volume_db = -8.0
+
+[sub_resource type="Resource" id="player_hit"]
+script = ExtResource("1")
+duration = 0.22
+wave = 1
+tone_from_hz = 95
+tone_to_hz = 55
+tone_level = 0.8
+noise_level = 0.5
+noise_from = 0.3
+noise_to = 0.05
+decay = 2.5
+volume_db = -6.0
+min_interval = 0.1
+
+[sub_resource type="Resource" id="engine"]
+script = ExtResource("1")
+duration = 1.0
+wave = 3
+tone_from_hz = 55
+tone_to_hz = 55
+tone_level = 0.45
+vibrato_hz = 6.0
+vibrato_depth = 0.02
+noise_level = 0.35
+noise_from = 0.04
+noise_to = 0.04
+attack = 0.0
+decay = 0.0
+loop = true
+volume_db = -14.0
+pitch_jitter = 0.0
+
+[resource]
+script = ExtResource("2")
+sounds = {&"cannon": SubResource("cannon"), &"heavy_cannon": SubResource("heavy_cannon"), &"machine_gun": SubResource("machine_gun"), &"scout_gun": SubResource("scout_gun"), &"rifle": SubResource("rifle"), &"rockets": SubResource("rockets"), &"artillery": SubResource("artillery"), &"explosion_big": SubResource("explosion_big"), &"explosion_small": SubResource("explosion_small"), &"alert": SubResource("alert"), &"alert_urgent": SubResource("alert_urgent"), &"scrap": SubResource("scrap"), &"hatch": SubResource("hatch"), &"player_hit": SubResource("player_hit"), &"engine": SubResource("engine")}

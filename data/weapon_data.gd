@@ -48,6 +48,8 @@ extends Resource
 @export var recoil := 0.0
 ## Camera shake strength (px) when the player fires this weapon.
 @export var fire_shake := 0.0
+## Sound played when it fires (a name in audio/sound_library.tres; &"" = silent).
+@export var fire_sound := &""
 
 
 ## Damage this weapon deals to `target` (armored units take armor_multiplier times more).

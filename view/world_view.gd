@@ -93,6 +93,9 @@ static func effect(tree: SceneTree, kind: StringName, ground_pos: Vector2, param
 	var first_person := FirstPersonView.of(tree)
 	if first_person:
 		first_person.spawn_effect(kind, ground_pos, params)
+	var audio := AudioDirector.of(tree)
+	if audio:
+		audio.on_effect(kind, ground_pos, params)
 
 
 ## Ground point under the mouse (falls back to the canvas mouse without a
