@@ -57,7 +57,12 @@ static func set_enabled(value: bool) -> void:
 	ProjectSettings.set_setting(SETTING, value)
 
 
+## Group of the panel (the alert feed stays below it).
+const GROUP := &"tips_panel"
+
+
 func _ready() -> void:
+	add_to_group(GROUP)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_stylebox_override("panel", HudTheme._box(HudTheme.PANEL_COLOR, HudTheme.ACCENT, 4.0))
 	var column := VBoxContainer.new()

@@ -63,3 +63,19 @@ func test_centred_panel_moves_clear_of_neighbours() -> void:
 	assert_eq(Hud.centred_x(200.0, 1000.0, 0.0, 1000.0), 400.0)  # room: centred
 	assert_eq(Hud.centred_x(200.0, 1000.0, 450.0, 1000.0), 450.0)  # pushed right of a panel
 	assert_eq(Hud.centred_x(200.0, 1000.0, 0.0, 550.0), 350.0)  # pushed left of a panel
+
+
+func test_alert_log_entry_names_time_direction_and_distance() -> void:
+	var entry := {text = "Harvester lost", position = Vector2(1000, -1000), urgent = true, time = 83.0}
+	assert_eq(AlertLogPanel.entry_text(entry, Vector2.ZERO), "1:23  Harvester lost  ·  NE 141 m")
+	assert_eq(AlertLogPanel.entry_text(entry, Vector2.INF), "1:23  Harvester lost")
+
+
+func test_alert_history_keeps_the_newest_first() -> void:
+	var history := AlertHistory.new()
+	for i in AlertHistory.CAPACITY + 5:
+		history.entries.append({text = str(i), position = Vector2.ZERO, urgent = false, time = float(i)})
+	history.entries = history.entries.slice(-AlertHistory.CAPACITY)
+	assert_eq(history.latest(2)[0].text, str(AlertHistory.CAPACITY + 4))
+	assert_eq(history.latest(2).size(), 2)
+	history.free()

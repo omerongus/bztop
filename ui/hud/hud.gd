@@ -1,7 +1,7 @@
 class_name Hud
 extends CanvasLayer
 ## Player HUD root: lays out the panels (TopBar, TankPanel, BuildPanel,
-## SelectionPanel, TipsPanel, ControlsCard, HoverInfo) with the shared
+## SelectionPanel, TipsPanel, ControlsCard, HoverInfo, AlertLogPanel) with the shared
 ## HudTheme, scaled by the UI scale setting (pause menu). Only interactive controls
 ## (buttons, unit icons, the minimap) are in BLOCKING_GROUP: clicking them
 ## never fires the tank's weapons (see PlayerController and blocks_mouse()),
@@ -26,6 +26,7 @@ var _tank: TankPanel
 var _build: BuildPanel
 var _selection: SelectionPanel
 var _tips: TipsPanel
+var _log: AlertLogPanel
 
 
 func _ready() -> void:
@@ -57,6 +58,9 @@ func _ready() -> void:
 	_place(root, ControlsCard.new(), Vector2(0.5, 0.5), Vector2.ZERO,
 		Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_BOTH)
 	root.add_child(HoverInfo.new())
+	_log = AlertLogPanel.new()
+	_place(root, _log, Vector2(0, 0), Vector2(MARGIN, TOP_BAR_HEIGHT + MARGIN),
+		Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_END)
 	_apply_scale()
 
 
@@ -77,8 +81,9 @@ func _layout() -> void:
 	_selection.offset_left = centred_x(_selection.size.x, width, left, right)
 	_selection.offset_right = _selection.offset_left
 	var build_left := _build.get_rect().position.x if _build.visible else width
-	_tips.set_max_width(build_left - 2.0 * MARGIN - MARGIN)
-	_tips.offset_left = centred_x(_tips.size.x, width, MARGIN, build_left - MARGIN)
+	var log_right := _log.get_rect().end.x + MARGIN if _log.visible else MARGIN
+	_tips.set_max_width(build_left - log_right - 2.0 * MARGIN)
+	_tips.offset_left = centred_x(_tips.size.x, width, log_right, build_left - MARGIN)
 	_tips.offset_right = _tips.offset_left
 
 

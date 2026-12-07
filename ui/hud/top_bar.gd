@@ -25,7 +25,7 @@ func _ready() -> void:
 	_time = HudTheme.label()
 	_units = HudTheme.label()
 	_speed = HudTheme.label("", false, HudTheme.WARNING)
-	var help := HudTheme.label("?  CONTROLS", true, HudTheme.DIM_COLOR)
+	var help := HudTheme.label("L  LOG    ?  CONTROLS", true, HudTheme.DIM_COLOR)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
