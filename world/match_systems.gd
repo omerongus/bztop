@@ -18,6 +18,7 @@ extends Node2D
 
 
 func _ready() -> void:
+	SettingsStore.load_saved()  # the player's saved settings (also when a map is run directly)
 	($Economy as Economy).starting_scrap = starting_scrap
 	($Selection as SelectionManager).team = player_team
 	($MatchController as MatchController).player_team = player_team

@@ -3,7 +3,7 @@
 Hovertank action-RTS in Godot 4.7 (GDScript). Original IP: own names, units and lore. Shown top-down for now; the code keeps simulation and presentation apart so an isometric or 3D view (or a player option between them) can be added later — see *Presentation* below.
 
 ## Run
-Open the project in Godot 4.7 and press F5 (main scene: `world/map_02.tscn`, **Shattered Basin**, the large map; the pause menu switches to **The Crossing**, `world/map_01.tscn`, the small one). Your Foundry starts **packed**: select it and press H to deploy it (or E to drive it somewhere and deploy there). Destroy the Red Foundry to win; lose yours and you lose. `world/test_arena.tscn` is a small sandbox for tuning (no commander, Foundries start deployed).
+Open the project in Godot 4.7 and press F5 (main scene: the main menu, `ui/main_menu.tscn`: pick the map, **Shattered Basin**, `world/map_02.tscn`, large, or **The Crossing**, `world/map_01.tscn`, small, and the settings, then Play; settings are saved to `user://settings.cfg`). Your Foundry starts **packed**: select it and press H to deploy it (or E to drive it somewhere and deploy there). Destroy the Red Foundry to win; lose yours and you lose. `world/test_arena.tscn` is a small sandbox for tuning (no commander, Foundries start deployed).
 
 ## Controls
 | Action | Input |

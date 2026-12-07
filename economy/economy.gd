@@ -15,6 +15,10 @@ const GROUP := "economy"
 
 ## Team.Id -> current scrap.
 var _scrap := {}
+## Team.Id -> scrap deposited this match (harvested, salvaged): for the end screen.
+var gathered := {}
+## Team.Id -> scrap spent this match: for the end screen.
+var spent := {}
 
 
 func _ready() -> void:
@@ -40,12 +44,14 @@ func spend(team: Team.Id, cost: int) -> bool:
 	if cost < 0 or not can_afford(team, cost):
 		return false
 	_store(team, get_scrap(team) - cost)
+	spent[team] = spent.get(team, 0) + cost
 	return true
 
 
 func deposit(team: Team.Id, amount: int) -> void:
 	if amount > 0:
 		_store(team, get_scrap(team) + amount)
+		gathered[team] = gathered.get(team, 0) + amount
 
 
 func _store(team: Team.Id, value: int) -> void:

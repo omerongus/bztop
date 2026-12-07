@@ -43,8 +43,8 @@ func test_salvage_steps_cycle() -> void:
 	assert_eq(GameRules.next_salvage_step(2.0), 0.0, "wraps around")
 
 
-func test_map_catalog_cycles_and_starts_with_the_main_scene() -> void:
-	assert_eq(MapCatalog.MAPS[0].path, ProjectSettings.get_setting("application/run/main_scene"))
+func test_map_catalog_cycles_and_the_game_starts_at_the_main_menu() -> void:
+	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), MainMenu.SCENE)
 	assert_eq(MapCatalog.next_after(MapCatalog.MAPS[0].path).path, MapCatalog.MAPS[1].path)
 	assert_eq(MapCatalog.next_after(MapCatalog.MAPS[-1].path).path, MapCatalog.MAPS[0].path)
 	assert_eq(MapCatalog.index_of("res://nowhere.tscn"), 0)
