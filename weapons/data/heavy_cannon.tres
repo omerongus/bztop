@@ -15,3 +15,4 @@ projectile_width = 6.0
 impact_radius = 32.0
 recoil = 50.0
 fire_shake = 6.0
+fire_sound = &"heavy_cannon"

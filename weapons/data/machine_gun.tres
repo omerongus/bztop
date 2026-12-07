@@ -16,3 +16,4 @@ projectile_width = 2.0
 impact_radius = 8.0
 recoil = 4.0
 fire_shake = 0.5
+fire_sound = &"machine_gun"

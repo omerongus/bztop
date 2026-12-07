@@ -17,3 +17,4 @@ impact_radius = 24.0
 armor_multiplier = 2.2
 recoil = 30.0
 fire_shake = 3.0
+fire_sound = &"rockets"
