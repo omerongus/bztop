@@ -36,3 +36,15 @@ func test_unit_rect_is_centred_and_spans_six_radii() -> void:
 	var rect := SpriteCatalog.unit_rect(20.0)
 	assert_eq(rect.size, Vector2(120, 120))
 	assert_eq(rect.get_center(), Vector2.ZERO)
+
+
+func test_every_terrain_type_has_a_tile() -> void:
+	for file in DirAccess.get_files_at("res://data/terrain"):
+		if file.ends_with(".tres"):
+			var type := load("res://data/terrain/" + file) as TerrainType
+			assert_true(SpriteCatalog.terrain_texture(type) != null, file)
+
+
+func test_effect_sprites_exist() -> void:
+	for path in [SpriteCatalog.EXPLOSION, SpriteCatalog.SCORCH]:
+		assert_true(SpriteCatalog.texture(path) != null, path)

@@ -187,9 +187,13 @@ func _draw_map() -> void:
 		# trapezoid or diamond in other views).
 		var frame := PackedVector2Array()
 		for corner in view.visible_ground_area():
+			if not corner.is_finite():  # e.g. the window minimised: no view to show
+				frame.clear()
+				break
 			frame.append(_to_map(corner).clamp(Vector2.ZERO, _canvas.size))
-		frame.append(frame[0])
-		_canvas.draw_polyline(frame, Color(1, 1, 1, 0.5), 1.0)
+		if frame.size() >= 3:
+			frame.append(frame[0])
+			_canvas.draw_polyline(frame, Color(1, 1, 1, 0.5), 1.0)
 	for ping in _pings:
 		var t: float = ping.age / PING_TIME
 		var color := Color(1, 0.35, 0.3) if ping.urgent else Color(0.6, 0.85, 1)

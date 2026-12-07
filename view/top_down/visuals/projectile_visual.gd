@@ -35,4 +35,5 @@ func _draw() -> void:
 		return
 	var length := clampf(data.projectile_speed * 0.02, 8.0, 40.0)
 	var color := data.projectile_color.lerp(Team.color_of(projectile.team).lightened(0.3), 0.7)
+	draw_line(Vector2(-length, 0), Vector2.ZERO, Color(color, 0.3), data.projectile_width * 3.0)  # glow
 	draw_line(Vector2(-length, 0), Vector2.ZERO, color, data.projectile_width)
