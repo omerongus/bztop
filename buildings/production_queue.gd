@@ -87,8 +87,8 @@ func tick(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if Engine.is_editor_hint():
-		return
+	if Engine.is_editor_hint() or NetSession.is_guest(get_tree()):
+		return  # (online guest: the host builds; NetSync copies the queue)
 	tick(delta)
 
 

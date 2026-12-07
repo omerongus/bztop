@@ -94,8 +94,6 @@ func _on_selection_changed(_selected) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if NetSession.is_guest(get_tree()):
-		return  # online guest: the base can't be run from here yet
 	var foundry := _player_foundry()
 	if foundry == null:
 		return
@@ -112,7 +110,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			foundry.set_rally_point(view.mouse_ground())
 			_say("Rally point set", false)
 	elif event.is_action_pressed("build_cancel"):
-		var item: BuildableData = foundry.production.cancel_last()
+		var item: BuildableData = foundry.cancel_build()
 		_say("Cancelled %s (+%d)" % [item.display_name, item.cost] if item else "Nothing to cancel", item == null)
 	else:
 		for i in foundry.buildables.size():
@@ -299,14 +297,22 @@ func _build(index: int) -> void:
 	if foundry.build(index):
 		_say("Queued %s" % foundry.buildables[index].display_name, false)
 	else:
-		var missing := TechTree.locked_by(get_tree(), foundry.team, foundry.buildables[index])
-		_say("Needs a %s (Constructor builds it)" % missing.display_name if missing \
-			else {"scrap": "Not enough scrap", "full": "Queue is full"}.get(foundry.production.last_error, "Can't build"), true)
+		_say(build_error(foundry, index), true)
+
+
+## Why `building` didn't queue its item `index` (after build() refused it).
+static func build_error(building: MobileBuilding, index: int) -> String:
+	var missing: BuildableData = null
+	if index >= 0 and index < building.buildables.size():
+		missing = TechTree.locked_by(building.get_tree(), building.team, building.buildables[index])
+	if missing:
+		return "Needs a %s (Constructor builds it)" % missing.display_name
+	return {"scrap": "Not enough scrap", "full": "Queue is full"}.get(building.production.last_error, "Can't build")
 
 
 func _cancel(index: int) -> void:
 	if is_instance_valid(_foundry):
-		var item: BuildableData = _foundry.production.cancel_at(index)
+		var item: BuildableData = _foundry.cancel_build(index)
 		if item:
 			_say("Cancelled %s (+%d)" % [item.display_name, item.cost], false)
 

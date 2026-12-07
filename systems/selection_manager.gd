@@ -145,5 +145,7 @@ func _is_commandable_unit(node: Node2D) -> bool:
 	var unit := node as Unit
 	if unit == null or unit.team != team or unit.is_player_controlled():
 		return false
+	if NetSession.is_guest(get_tree()):
+		return unit.net_commandable  # a copy: the host says whether it takes orders
 	var ai := unit.controller as UnitAIController
 	return ai != null and ai.accepts_orders()

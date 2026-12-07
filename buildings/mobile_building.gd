@@ -243,6 +243,10 @@ func _clear_site() -> void:
 ## Moves the rally point (where new units gather) to `point` (global).
 func set_rally_point(point: Vector2) -> void:
 	rally_offset = point - global_position
+	if NetSession.is_guest(get_tree()):  # the host's building has the real rally point
+		var sync := NetSync.of(get_tree())
+		if sync:
+			sync.send_base(self, &"rally", point)
 
 
 ## Queues buildables[index]. Returns false when the index is invalid, the
@@ -250,11 +254,30 @@ func set_rally_point(point: Vector2) -> void:
 ## production.last_error). Orders can be queued while packed; they are built
 ## once deployed.
 func build(index: int) -> bool:
-	if NetSession.is_guest(get_tree()):
-		return false  # online guest: the base can't be run from here yet
 	if index < 0 or index >= buildables.size():
 		return false
+	if NetSession.is_guest(get_tree()):
+		return _ask_host_to_build(buildables[index], index)
 	return production.enqueue(buildables[index])
+
+
+## Online guest: checks what it can (sets production.last_error like enqueue)
+## and asks the host's building to queue item `index`.
+func _ask_host_to_build(item: BuildableData, index: int) -> bool:
+	production.last_error = ""
+	var economy := Economy.of(get_tree())
+	if TechTree.locked_by(get_tree(), team, item) != null:
+		production.last_error = "locked"
+	elif production.items.size() >= production.max_size:
+		production.last_error = "full"
+	elif economy == null or not economy.can_afford(team, item.cost):
+		production.last_error = "scrap"
+	if production.last_error != "":
+		return false
+	var sync := NetSync.of(get_tree())
+	if sync:
+		sync.send_base(self, &"build", index)
+	return true
 
 
 ## Queues `item` if this building offers it. Returns false otherwise or when
@@ -263,6 +286,20 @@ func build_item(item: BuildableData) -> bool:
 	if NetSession.is_guest(get_tree()):
 		return false  # online guest: the base can't be run from here yet
 	return buildables.has(item) and production.enqueue(item)
+
+
+## Cancels queued item `index` (-1: the last one) and refunds it. Returns it,
+## or null. Online guest: asks the host (the queue updates from it).
+func cancel_build(index := -1) -> BuildableData:
+	var i := production.items.size() - 1 if index < 0 else index
+	if i < 0 or i >= production.items.size():
+		return null
+	if NetSession.is_guest(get_tree()):
+		var sync := NetSync.of(get_tree())
+		if sync:
+			sync.send_base(self, &"cancel", i)
+		return production.items[i]
+	return production.cancel_at(i)
 
 
 ## Online guest: takes the host's mode and its progress (NetSync).

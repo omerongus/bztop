@@ -65,6 +65,8 @@ var net_turret := 0.0
 ## Online guest: whether someone drives this vehicle on the host (copies have
 ## no controller; see Cockpit.is_empty).
 var net_crewed := false
+## Online guest: whether the host's unit takes orders (SelectionManager).
+var net_commandable := false
 
 
 func _ready() -> void:
