@@ -39,6 +39,7 @@ Open the project in Godot 4.7 and press F5 (main scene: `world/map_02.tscn`, **S
 | Order the selection to a map position | Right-click the minimap |
 | Swap the secondary weapon (machine gun / mortar) | N |
 | Lay a mine behind your vehicle (8 scrap, 10 per team) | M |
+| Constructor: build a Repair Depot (50 scrap; repairs and rearms your units within 160 px) | U |
 | **Command mode (hold Ctrl)**: weapons off | |
 | Select unit / box select (Shift adds) | LMB click / drag |
 | Order at cursor (move / attack) | RMB |

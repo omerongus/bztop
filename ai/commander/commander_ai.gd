@@ -3,7 +3,7 @@ extends Node
 ## Strategic AI for one team. Plays by the same rules as the player: it pays
 ## for units through its Foundry's ProductionQueue and commands them with the
 ## same Orders (Command pattern). Every `think_interval` it:
-##   1. repairs: sends badly damaged combat units back to the Foundry,
+##   1. repairs: sends badly damaged combat units to the nearest repair point (Foundry or Repair Depot),
 ##   2. defends: sends available units at enemies near its Foundry or harvesters,
 ##   3. produces: harvesters while there is scrap, sentries, then tanks;
 ##      the Foundry builds a Factory (deployed beside it) for the heavier
@@ -249,7 +249,7 @@ func _repair(units: Array[Unit]) -> void:
 				squad.remove(unit)
 			_repairing[id] = true
 			var spread := Vector2.from_angle(randf() * TAU) * randf() * 50.0
-			unit.controller.give_order(MoveOrder.new(foundry.service_point() + spread))
+			unit.controller.give_order(MoveOrder.new(nearest_service_point(unit.global_position, _service_points()) + spread))
 
 
 func _defend(units: Array[Unit]) -> void:
@@ -391,14 +391,39 @@ func _wants_constructor(units: Array[Unit]) -> bool:
 	return count < profile.desired_constructors
 
 
+## Where this team repairs: the Foundry's service point and each of its
+## structures with a ServiceAura (Repair Depots).
+func _service_points() -> Array[Vector2]:
+	var points: Array[Vector2] = [foundry.service_point()]
+	for node in get_tree().get_nodes_in_group(Unit.ALL_GROUP):
+		var unit := node as Unit
+		if unit.team == team and not unit is MobileBuilding and unit.get_node_or_null("ServiceAura") != null:
+			points.append(unit.global_position)
+	return points
+
+
+## The point of `points` closest to `from` (`from` itself when empty).
+static func nearest_service_point(from: Vector2, points: Array[Vector2]) -> Vector2:
+	var best := from
+	var best_distance := INF
+	for point in points:
+		var distance := from.distance_to(point)
+		if distance < best_distance:
+			best = point
+			best_distance = distance
+	return best
+
+
 ## Gives idle Constructors a job: a silo first (if a distant field on our side
 ## still has scrap), then the Tech Center (once we have a Factory and have
-## sent tech_after_wave waves), then gun towers up to desired_towers.
+## sent tech_after_wave waves), then gun towers up to desired_towers, then a
+## forward Repair Depot (desired_depots, after depot_after_wave waves).
 func _construct(units: Array[Unit]) -> void:
 	var idle: Array[ConstructorController] = []
 	var towers := 0
 	var silos := 0
 	var techs := 0
+	var depots := 0
 	var planned := {}
 	for unit in units:
 		var ai := unit.controller as ConstructorController
@@ -413,9 +438,12 @@ func _construct(units: Array[Unit]) -> void:
 			silos += 1
 		elif profile.tech_item and unit.scene_file_path == profile.tech_item.scene.resource_path:
 			techs += 1
+		elif profile.depot_item and unit.scene_file_path == profile.depot_item.scene.resource_path:
+			depots += 1
 	towers += planned.get(profile.tower_item, 0)
 	silos += planned.get(profile.silo_item, 0)
 	techs += planned.get(profile.tech_item, 0)
+	depots += planned.get(profile.depot_item, 0)
 	var wants_tech := profile.tech_item != null and wave_number >= profile.tech_after_wave \
 		and Factory.of_team(get_tree(), team) != null
 	for ai in idle:
@@ -430,6 +458,9 @@ func _construct(units: Array[Unit]) -> void:
 		if site == null and profile.tower_item and towers < profile.desired_towers and wave_number >= profile.towers_after_wave:
 			site = _tower_site(towers)
 			item = profile.tower_item
+		if site == null and profile.depot_item and depots < profile.desired_depots and wave_number >= profile.depot_after_wave:
+			site = _depot_site()
+			item = profile.depot_item
 		if site == null:
 			return
 		ai.give_order(BuildOrder.new(item, site))
@@ -438,6 +469,8 @@ func _construct(units: Array[Unit]) -> void:
 				silos += 1
 			elif item == profile.tech_item:
 				techs += 1
+			elif item == profile.depot_item:
+				depots += 1
 			else:
 				towers += 1
 
@@ -467,6 +500,12 @@ func _silo_site() -> Variant:
 ## Behind the Foundry (away from the enemy), where the Tech Center is safest.
 func _tech_site() -> Variant:
 	return _valid_site(profile.tech_item, foundry.global_position - foundry.rally_offset.normalized() * 170.0)
+
+
+## Forward, toward the map centre (the rally side), where returning units can
+## be repaired without going all the way home.
+func _depot_site() -> Variant:
+	return _valid_site(profile.depot_item, foundry.global_position + foundry.rally_offset.normalized() * profile.depot_distance)
 
 
 ## The Nth tower post: an arc in front of the Foundry, outside the sentries.

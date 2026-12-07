@@ -70,6 +70,14 @@ extends Resource
 @export var silo_item: BuildableData
 ## A field this far (px) from the Foundry or more is worth a silo.
 @export var silo_min_distance := 700.0
+## Forward repair point the constructor builds toward the map centre.
+@export var depot_item: BuildableData
+## Repair depots to keep.
+@export var desired_depots := 1
+## Depots only once this many attack waves have been sent.
+@export var depot_after_wave := 2
+## Distance (px) from the Foundry of the depot, toward the map centre.
+@export var depot_distance := 900.0
 
 @export_group("Attack")
 ## How waves advance on the enemy base: SWEEP clears what it meets on the

@@ -134,3 +134,18 @@ func test_difficulty_never_touches_income() -> void:
 	for level in _levels():
 		assert_eq(level.starved_scrap_pieces, base.starved_scrap_pieces)
 		assert_eq(level.harvester_item, base.harvester_item)
+
+
+func test_damaged_units_go_to_the_nearest_repair_point() -> void:
+	var foundry := Vector2(-3000, 0)
+	var depot := Vector2(-2100, 0)
+	var points: Array[Vector2] = [foundry, depot]
+	assert_eq(CommanderAI.nearest_service_point(Vector2(-1500, 100), points), depot)
+	assert_eq(CommanderAI.nearest_service_point(Vector2(-2900, 0), points), foundry)
+
+
+func test_normal_commander_builds_a_depot() -> void:
+	var profile := load("res://data/ai/commander_normal.tres") as CommanderProfile
+	assert_true(profile.depot_item != null)
+	assert_eq(profile.depot_item.display_name, "Repair Depot")
+	assert_true(profile.desired_depots >= 1)
