@@ -52,3 +52,12 @@ func test_mark_done_only_moves_forward() -> void:
 	assert_eq(TutorialCatalog.completed(), 2)
 	ProjectSettings.set_setting(TutorialCatalog.SETTING_DONE, before)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PATH))
+
+
+func test_every_goal_and_action_is_handled() -> void:
+	var checks := (load("res://tutorial/tutorial_checks.gd") as GDScript).source_code
+	for goal in TutorialChecks.GOALS:
+		assert_contains(checks, "&\"%s\":" % goal, "goal %s has a check" % goal)
+	var actions := (load("res://tutorial/tutorial_actions.gd") as GDScript).source_code
+	for action in TutorialActions.ACTIONS:
+		assert_contains(actions, "&\"%s\":" % action, "action %s is run" % action)

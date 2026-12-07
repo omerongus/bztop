@@ -5,7 +5,8 @@ class_name TutorialChecks
 
 ## Every goal a step may use.
 const GOALS: Array[StringName] = [&"read", &"reach", &"targets_destroyed", &"secondary", &"mines",
-	&"foundry_deployed", &"own", &"carrying", &"cargo_empty", &"selected", &"on_foot", &"in_vehicle", &"first_person"]
+	&"foundry_deployed", &"deployed", &"own", &"carrying", &"cargo_empty", &"selected", &"order",
+	&"on_foot", &"in_vehicle", &"first_person", &"steal", &"enemy_foundry_destroyed"]
 ## Distance (px) to a marker that counts as reached.
 const REACH_RADIUS := 90.0
 
@@ -30,6 +31,8 @@ static func done(director: TutorialDirector, step: TutorialStep) -> bool:
 		&"foundry_deployed":
 			var foundry := Foundry.of_team(tree, team)
 			return foundry != null and foundry.is_deployed()
+		&"deployed":
+			return count_deployed(tree, team, step.goal_arg) >= maxi(step.goal_count, 1)
 		&"own":
 			return count_own(tree, team, step.goal_arg) >= step.goal_count
 		&"carrying":
@@ -39,12 +42,18 @@ static func done(director: TutorialDirector, step: TutorialStep) -> bool:
 		&"selected":
 			var selection := SelectionManager.of(tree)
 			return selection != null and selection.get_selected().size() >= step.goal_count
+		&"order":
+			return count_ordered(tree, team, step.goal_arg) >= step.goal_count
 		&"on_foot":
 			return body != null and body.stats.on_foot
 		&"in_vehicle":
 			return body != null and not body.stats.on_foot
 		&"first_person":
 			return FirstPersonView.is_on(tree)
+		&"steal":
+			return body != null and body.is_in_group(TutorialActions.PRIZE_GROUP)
+		&"enemy_foundry_destroyed":
+			return director.step_time > 0.5 and Foundry.of_team(tree, Team.Id.RED) == null
 	push_error("TutorialChecks: unknown goal '%s'" % step.goal)
 	return true
 
@@ -53,11 +62,35 @@ static func reached(at: Vector2, marker: Vector2, radius: float) -> bool:
 	return marker.is_finite() and at.distance_to(marker) <= radius
 
 
-## Units of `team` named `display_name` (UnitStats.display_name).
+## Units of `team` named `display_name` (UnitStats.display_name), not counting
+## the player's own body.
 static func count_own(tree: SceneTree, team: Team.Id, display_name: String) -> int:
 	var count := 0
 	for node in tree.get_nodes_in_group(Unit.ALL_GROUP):
 		var unit := node as Unit
-		if unit and unit.team == team and unit.stats.display_name == display_name:
+		if unit and unit.team == team and unit.stats.display_name == display_name \
+				and not unit.is_in_group(Unit.PLAYER_GROUP):
+			count += 1
+	return count
+
+
+## Mobile buildings of `team` named `display_name` that are deployed.
+static func count_deployed(tree: SceneTree, team: Team.Id, display_name: String) -> int:
+	var count := 0
+	for node in tree.get_nodes_in_group(Unit.ALL_GROUP):
+		var building := node as MobileBuilding
+		if building and building.team == team and building.stats.display_name == display_name and building.is_deployed():
+			count += 1
+	return count
+
+
+## Units of `team` whose standing order is named `order_name` (Order.describe():
+## "follow", "hold", "return", "attack"...).
+static func count_ordered(tree: SceneTree, team: Team.Id, order_name: String) -> int:
+	var count := 0
+	for node in tree.get_nodes_in_group(Unit.ALL_GROUP):
+		var unit := node as Unit
+		var ai := unit.controller as UnitAIController if unit and unit.team == team else null
+		if ai and ai.order and ai.order.describe() == order_name:
 			count += 1
 	return count
