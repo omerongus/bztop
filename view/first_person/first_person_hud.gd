@@ -42,7 +42,7 @@ func _draw() -> void:
 	var distance := view.crosshair_distance_m()
 	var range_text := "RNG  %3d m" % roundi(distance) if distance >= 0.0 else "RNG  ---"
 	draw_string(font, center + Vector2(34, 5), range_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(green, 0.8))
-	_draw_compass(Vector2(center.x, center.y - 150.0), font, green)  # under the tips panel
+	_draw_compass(Vector2(center.x, center.y - 150.0), font, green)  # under the tutorial panel
 	for arc in view.damage_arcs():
 		_draw_damage_arc(center, arc.bearing - view.yaw, arc.left / DAMAGE_TIME)
 	var threat := view.threat()

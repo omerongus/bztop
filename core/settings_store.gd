@@ -1,6 +1,6 @@
 @tool
 class_name SettingsStore
-## Saves the player's settings (match rules, difficulty, map, tips, sound, UI
+## Saves the player's settings (match rules, difficulty, map, tutorial progress, sound, UI
 ## scale: project settings changed by the menus) to user://settings.cfg and
 ## loads them back at startup, so they survive restarts.
 
@@ -13,7 +13,8 @@ const SECTION := "settings"
 ## The project setting keys that are saved.
 static func keys() -> Array[String]:
 	return [GameRules.FRIENDLY_FIRE, GameRules.SALVAGE_MULTIPLIER, GameRules.FOG_OF_WAR,
-		GameRules.DIFFICULTY, TipsPanel.SETTING, AudioDirector.SETTING, Hud.SCALE_SETTING, MapCatalog.SETTING]
+		GameRules.DIFFICULTY, AudioDirector.SETTING, Hud.SCALE_SETTING, MapCatalog.SETTING,
+		TutorialCatalog.SETTING_MISSION, TutorialCatalog.SETTING_DONE]
 
 
 ## Writes the current values of keys() to `path`. Returns the error code.

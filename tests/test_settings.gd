@@ -32,5 +32,5 @@ func test_missing_file_changes_nothing() -> void:
 
 
 func test_every_menu_setting_is_saved() -> void:
-	for key in [GameRules.FOG_OF_WAR, GameRules.DIFFICULTY, AudioDirector.SETTING, Hud.SCALE_SETTING, TipsPanel.SETTING, MapCatalog.SETTING]:
+	for key in [GameRules.FOG_OF_WAR, GameRules.DIFFICULTY, AudioDirector.SETTING, Hud.SCALE_SETTING, MapCatalog.SETTING, TutorialCatalog.SETTING_DONE]:
 		assert_true(SettingsStore.keys().has(key), key)

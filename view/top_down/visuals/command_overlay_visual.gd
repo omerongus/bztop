@@ -36,6 +36,7 @@ func _draw() -> void:
 			draw_arc(node.global_position, r, 0.0, TAU, 24, RING_COLOR, 2.0)
 			if unit:
 				_draw_standing_order(unit)
+	_draw_tutorial_objective()
 	_draw_offscreen_selection(selection)
 	_draw_offscreen_alerts()
 	_draw_construction_sites()
@@ -108,6 +109,24 @@ func _draw_arrow(from: Vector2, to: Vector2, color: Color, skip: float) -> void:
 	draw_line(from + dir * skip, to, color, 2.0)
 	var side := dir.orthogonal() * 6.0
 	draw_colored_polygon(PackedVector2Array([to, to - dir * 12.0 + side, to - dir * 12.0 - side]), color)
+
+
+## The tutorial step's objective: a pulsing amber ring with OBJECTIVE, and an
+## edge marker while it is off-screen.
+func _draw_tutorial_objective() -> void:
+	var director := TutorialDirector.of(get_tree())
+	var at := director.marker_position() if director else Vector2.INF
+	if not at.is_finite():
+		return
+	var amber := Color(1.0, 0.72, 0.25)
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 250.0)
+	draw_arc(at, 60.0 + pulse * 10.0, 0.0, TAU, 40, Color(amber, 0.5 + 0.4 * pulse), 3.0)
+	draw_arc(at, TutorialChecks.REACH_RADIUS, 0.0, TAU, 40, Color(amber, 0.2), 1.5)
+	_centered(ThemeDB.fallback_font, at + Vector2(0, -80), "OBJECTIVE", 13, amber)
+	var view := WorldView.of(get_tree())
+	var on_screen := view != null and get_viewport().get_visible_rect().grow(-30.0).has_point(view.ground_to_screen(at))
+	if not on_screen:
+		_draw_offscreen_marker(at, amber, "OBJECTIVE")  # edge marker only when the ring is out of sight
 
 
 ## Selected units off-screen: one edge marker per direction (16 sectors),

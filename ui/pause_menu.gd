@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## Pause menu (P, or Esc when nothing is selected): resume, restart, switch
-## map, the settings (SettingsPanel: difficulty, match rules, tips, sound, UI
+## map, the settings (SettingsPanel: difficulty, match rules, sound, UI
 ## scale), the controls card, main menu, quit. Pauses the whole scene tree
 ## while open.
 
