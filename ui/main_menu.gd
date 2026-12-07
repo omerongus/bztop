@@ -1,6 +1,6 @@
 class_name MainMenu
 extends Control
-## The start screen: title, Play (the chosen map), the tutorial missions, map choice, the settings
+## The start screen: title, Play (the chosen map), the tutorial missions, online 1v1 (OnlinePanel), map choice, the settings
 ## (SettingsPanel) and Quit. Built in code with the HUD theme, in the
 ## retro-military style: dark field, phosphor title, amber subtitle.
 
@@ -55,6 +55,10 @@ func _ready() -> void:
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		if done:
 			button.add_theme_color_override("font_color", HudTheme.DIM_COLOR)
+	var online_panel := OnlinePanel.new()
+	add_child(online_panel)
+	var online := MenuPanel.add_button(column, "ONLINE 1v1", online_panel.open)
+	online.add_theme_font_size_override("font_size", 18)
 	_map_button = MenuPanel.add_button(column, "", _next_map)
 	_map_info = HudTheme.label("", true, HudTheme.DIM_COLOR)
 	_map_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -66,6 +70,7 @@ func _ready() -> void:
 	MenuPanel.add_button(column, "Quit", func(): get_tree().quit())
 	_refresh()
 	play.grab_focus()
+	NetAutoconnect.start_from_args(get_tree())  # test helper: --net-host= / --net-join=
 
 
 func _play() -> void:
