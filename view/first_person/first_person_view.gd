@@ -108,7 +108,7 @@ func _build_scene() -> void:
 	_world.add_child(sun)
 	_camera = Camera3D.new()
 	_camera.fov = 75.0
-	_camera.near = 0.05
+	_camera.near = 0.15  # less depth fighting between flat terrain and the ground
 	_camera.far = 400.0
 	_world.add_child(_camera)
 	var ground := MeshInstance3D.new()
@@ -242,6 +242,7 @@ func _make_proxy(node: Node2D) -> Node3D:
 		var color := Color(0.12, 0.12, 0.14) if block.style == Block.Style.BOUNDARY else Color(0.45, 0.36, 0.28)
 		var proxy := _box_proxy(Vector3(block.size.x * SCALE, height, block.size.y * SCALE), color)
 		proxy.get_child(0).position.y = height * 0.5
+		proxy.position = _to_3d(block.global_position)  # static: placed once here (see _update_proxy)
 		return proxy
 	if node is TerrainZone:
 		return FirstPersonProxies.zone(node as TerrainZone, _material)
@@ -265,7 +266,7 @@ func _box_proxy(size: Vector3, color: Color) -> Node3D:
 
 func _update_proxy(node: Node2D, proxy: Node3D) -> void:
 	if node is TerrainZone or node is Block:
-		return  # static
+		return  # static: placed by _make_proxy / FirstPersonProxies.zone
 	proxy.position = _to_3d(node.global_position)
 	if node is MobileBuilding:
 		var building := node as MobileBuilding
