@@ -123,3 +123,20 @@ The mode is the project setting `gameplay/view/mode` (`WorldView.Mode`: TOP_DOWN
 6. ✅ Commanding: selection + orders (Command pattern), control groups
 7. ✅ Commander AI + win/lose on `map_01`
 8. Gameplay polish pass, then assets (HUD/UI plan: issue #15)
+
+## Online 1v1 (in progress)
+
+Main menu > ONLINE 1v1: two players connect peer to peer over WebRTC (no
+game server; a public STUN server helps find a route through home routers).
+The host presses HOST A GAME and sends the code to the other player through
+any chat app; the guest pastes it under JOIN A GAME and sends back the reply
+code; the host pastes that and both games connect. The host plays Blue and
+picks the map; the guest plays Red. Code in `net/`; desktop WebRTC comes from
+the `addons/webrtc_native` extension (Linux, Windows x86_64, macOS).
+Syncing the match itself is still to come: for now both games load the map
+but each plays its own match.
+
+Testing two games on one machine: launch one with
+`godot --path . -- --net-host=DIR [--net-start=res://world/map_02.tscn]` and
+another with `godot --path . -- --net-join=DIR`; they swap codes through files
+in DIR (see `net/net_autoconnect.gd`).
