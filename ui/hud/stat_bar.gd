@@ -5,8 +5,12 @@ extends Control
 
 ## Text on the left.
 var title := ""
-## Color of the filled part.
-var fill_color := Color(0.4, 0.9, 0.5)
+## Color of the filled part (redraws when changed).
+var fill_color := Color(0.4, 0.9, 0.5):
+	set(value):
+		if value != fill_color:
+			fill_color = value
+			queue_redraw()
 ## Current value.
 var value := 0.0
 ## Value of a full bar.

@@ -40,6 +40,8 @@ var _foundry: MobileBuilding
 var _construct_column: VBoxContainer
 ## Builder the structure buttons were built for.
 var _builder: Builder
+## The selected Constructor's job status.
+var _job_label: Label
 ## Keys of the structure buttons, in order (actions construct_1, construct_2).
 const CONSTRUCT_KEYS := ["Z", "C", "T"]
 
@@ -158,6 +160,8 @@ func _update_constructor_buttons() -> void:
 	var builders := input.selected_constructors() if input else ([] as Array[Unit])
 	var builder := Builder.of(builders[0]) if not builders.is_empty() else null
 	_construct_column.visible = builder != null
+	if builder and _job_label:
+		_job_label.text = job_text(builders[0].controller as ConstructorController)
 	if builder == _builder:
 		return
 	_builder = builder
@@ -167,6 +171,8 @@ func _update_constructor_buttons() -> void:
 	if builder == null:
 		return
 	_construct_column.add_child(HudTheme.label("CONSTRUCTOR: place with LMB / E", true, HudTheme.ACCENT))
+	_job_label = HudTheme.label(job_text(builders[0].controller as ConstructorController), true, HudTheme.PHOSPHOR)
+	_construct_column.add_child(_job_label)
 	for i in builder.structures.size():
 		var item := builder.structures[i]
 		var key: String = CONSTRUCT_KEYS[i] if i < CONSTRUCT_KEYS.size() else ""
@@ -174,6 +180,21 @@ func _update_constructor_buttons() -> void:
 		button.tooltip_text = "%s: %d scrap, %d s of work on site" % [item.display_name, item.cost, roundi(item.build_time)]
 		button.pressed.connect(func(): input.begin_placement(item))
 		_construct_column.add_child(button)
+
+
+## What the Constructor is doing: "JOB: Gun Tower 45%" (or driving to its
+## site), why its last order was refused, or idle.
+static func job_text(constructor: ConstructorController) -> String:
+	if constructor == null:
+		return ""
+	if constructor.job:
+		var at_site := constructor.unit.global_position.distance_to(constructor.site) <= constructor.job.footprint_radius + constructor.unit.stats.radius + 40.0
+		if not at_site:
+			return "JOB: %s · driving to the site" % constructor.job.display_name
+		return "JOB: %s %d%%" % [constructor.job.display_name, roundi(constructor.job_ratio() * 100.0)]
+	if constructor.last_error != "":
+		return "REFUSED: %s" % ("not enough scrap" if constructor.last_error == "scrap" else constructor.last_error)
+	return "IDLE: pick a structure"
 
 
 ## A left-aligned build button with the item's cost on its right; the text

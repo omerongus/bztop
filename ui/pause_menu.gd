@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Pause menu (P, or Esc when nothing is selected): resume, restart, match
-## rules (friendly fire, salvage multiplier, fog of war), tips and sound on/off, quit. Pauses the whole scene tree while open.
+## rules (friendly fire, salvage multiplier, fog of war), tips and sound on/off,
+## UI scale, the controls card, quit. Pauses the whole scene tree while open.
 
 ## The menu's button column (built in code, see MenuPanel).
 var _box: VBoxContainer
@@ -14,6 +15,8 @@ var _tips_button: Button
 var _fog_button: Button
 ## Toggle button for sound.
 var _sound_button: Button
+## Cycle button for the HUD scale.
+var _scale_button: Button
 
 
 func _ready() -> void:
@@ -27,6 +30,14 @@ func _ready() -> void:
 	_fog_button = MenuPanel.add_button(_box, "", _toggle_fog)
 	_tips_button = MenuPanel.add_button(_box, "", _toggle_tips)
 	_sound_button = MenuPanel.add_button(_box, "", _toggle_sound)
+	_scale_button = MenuPanel.add_button(_box, "", func():
+		Hud.cycle_ui_scale()
+		_refresh())
+	MenuPanel.add_button(_box, "Controls (?)", func():
+		var card := ControlsCard.of(get_tree())
+		if card:
+			card.visible = true
+		_close())
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 18)  # keep Quit away from the toggles
 	_box.add_child(gap)
@@ -97,5 +108,6 @@ func _refresh() -> void:
 	_fog_button.text = "Fog of war: %s" % ("ON" if GameRules.fog_of_war() else "OFF")
 	_tips_button.text = "Tips: %s" % ("ON" if TipsPanel.enabled() else "OFF")
 	_sound_button.text = "Sound: %s" % ("ON" if AudioDirector.enabled() else "OFF")
+	_scale_button.text = "UI scale: %d%%" % roundi(Hud.ui_scale() * 100.0)
 	_salvage_button.text = "Wreck scrap: %d%% of cost" % roundi(GameRules.salvage_multiplier() * 100.0)
 	_friendly_fire_button.text = "Friendly fire: %s" % ("ON" if GameRules.friendly_fire() else "OFF")

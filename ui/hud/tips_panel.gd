@@ -59,7 +59,7 @@ static func set_enabled(value: bool) -> void:
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_stylebox_override("panel", HudTheme._box(Color(0.05, 0.08, 0.1, 0.8), HudTheme.ACCENT, 4.0))
+	add_theme_stylebox_override("panel", HudTheme._box(HudTheme.PANEL_COLOR, HudTheme.ACCENT, 4.0))
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(column)

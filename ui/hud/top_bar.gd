@@ -20,15 +20,16 @@ func _ready() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 28)
 	add_child(row)
-	_scrap = HudTheme.label("", false, Color(0.95, 0.85, 0.5))
+	_scrap = HudTheme.label("", false, HudTheme.ACCENT)
 	_field = HudTheme.label("", false, HudTheme.DIM_COLOR)
 	_time = HudTheme.label()
 	_units = HudTheme.label()
 	_speed = HudTheme.label("", false, HudTheme.WARNING)
+	var help := HudTheme.label("?  CONTROLS", true, HudTheme.DIM_COLOR)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for child in [_scrap, _field, _units, spacer, _speed, _time]:
+	for child in [_scrap, _field, _units, spacer, _speed, help, _time]:
 		row.add_child(child)
 
 
