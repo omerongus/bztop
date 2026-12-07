@@ -127,8 +127,8 @@ func selected_constructors() -> Array[Unit]:
 	if selection:
 		for node in selection.get_selected():
 			var unit := node as Unit
-			if unit and unit.controller is ConstructorController:
-				result.append(unit)
+			if unit and (unit.controller is ConstructorController or (NetSession.is_guest(get_tree()) and Builder.of(unit) != null)):
+				result.append(unit)  # (online guest: copies have no controller)
 	return result
 
 
@@ -155,6 +155,16 @@ func _confirm_placement(keep_placing: bool) -> void:
 		EventBus.alert_raised.emit("Can't build here: " + placement_problem, Vector2.INF, true)
 		return
 	var builders := selected_constructors()
+	if NetSession.is_guest(get_tree()):  # the host's Constructor takes the job
+		builders.sort_custom(func(a: Unit, b: Unit):
+			return a.global_position.distance_squared_to(placement_point) < b.global_position.distance_squared_to(placement_point))
+		var sync := NetSync.of(get_tree())
+		if sync:
+			sync.send_order(builders[0], BuildOrder.new(placing, placement_point))
+		_mark(placement_point, Color(0.95, 0.8, 0.3))
+		if not keep_placing:
+			placing = null
+		return
 	builders.sort_custom(func(a: Unit, b: Unit):
 		var a_busy := (a.controller as ConstructorController).job != null
 		var b_busy := (b.controller as ConstructorController).job != null
@@ -186,8 +196,6 @@ func order_mode() -> MoveMode.Id:
 
 ## Orders the selected units to `point` (attack what's there, or move).
 func order_at(point: Vector2) -> void:
-	if NetSession.is_guest(get_tree()):
-		return  # online guest: commanding units comes in a later update
 	var selection := SelectionManager.of(get_tree())
 	if selection:
 		_order_at(point, selection)
@@ -208,8 +216,6 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if NetSession.is_guest(get_tree()):
-		return  # online guest: commanding units comes in a later update
 	var selection := SelectionManager.of(get_tree())
 	if selection == null:
 		return
@@ -361,6 +367,11 @@ func _give_all(selection: SelectionManager, make_order: Callable) -> void:
 
 
 func _give(node: Node2D, order: Order) -> void:
+	if NetSession.is_guest(get_tree()):  # the host's unit takes the order
+		var sync := NetSync.of(get_tree())
+		if sync and node is Unit and (node as Unit).net_commandable:
+			sync.send_order(node as Unit, order)
+		return
 	var ai := (node as Unit).controller as UnitAIController if node is Unit else null
 	if ai and ai.accepts_orders():
 		ai.give_order(order)

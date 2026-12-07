@@ -139,8 +139,10 @@ their state 20 times a second, and every shot, effect and camera shake; the
 guest's copies glide to that state and never simulate on their own (look for
 `NetSession.is_guest`). The guest's input goes to the host every frame and
 drives its Red tank there (`NetPlayerController`; Space, N and M too). Red's AI
-commander is removed. Still to come: the guest running its base (building,
-orders); until then the guest fights with its tank only.
+commander is removed. The guest runs its base too: its orders (move, attack,
+follow, hold, return, deploy, Constructor jobs) and build menu actions (build,
+cancel, rally point) go to the host (`NetSync.send_order` / `send_base`), which
+sends back the build queues and the match stats.
 
 Testing two games on one machine: launch one with
 `godot --path . -- --net-host=DIR [--net-start=res://world/map_02.tscn]` and

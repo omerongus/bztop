@@ -306,3 +306,17 @@ func net_action(action: StringName) -> void:
 	var sync := NetSync.of(get_tree())
 	if sync and multiplayer.is_server():
 		sync.receive_action(action)
+
+
+@rpc("any_peer", "reliable")
+func net_order(id: int, data: Array) -> void:
+	var sync := NetSync.of(get_tree())
+	if sync and multiplayer.is_server():
+		sync.receive_order(id, data)
+
+
+@rpc("any_peer", "reliable")
+func net_base(id: int, op: StringName, arg) -> void:
+	var sync := NetSync.of(get_tree())
+	if sync and multiplayer.is_server():
+		sync.receive_base(id, op, arg)

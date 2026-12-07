@@ -62,3 +62,28 @@ func test_online_maps_have_a_red_player_spawn() -> void:
 
 func test_offline_is_not_the_guest() -> void:
 	assert_false(NetSession.is_guest(null))
+
+
+func test_orders_survive_the_trip_to_the_host() -> void:
+	var sync := NetSync.new()
+	var move := sync._make_order(sync._order_data(MoveOrder.new(Vector2(120, -40), MoveMode.Id.SWEEP))) as MoveOrder
+	assert_true(move != null)
+	if move:
+		assert_eq(move.destination, Vector2(120, -40))
+		assert_eq(move.mode, MoveMode.Id.SWEEP)
+	assert_true(sync._make_order(sync._order_data(HoldOrder.new())) is HoldOrder)
+	assert_true(sync._make_order(sync._order_data(ReturnOrder.new())) is ReturnOrder)
+	var item := load("res://data/buildables/gun_tower.tres") as BuildableData
+	var build := sync._make_order(sync._order_data(BuildOrder.new(item, Vector2(5, 6)))) as BuildOrder
+	assert_true(build != null)
+	if build:
+		assert_eq(build.item, item)
+		assert_eq(build.site, Vector2(5, 6))
+	sync.free()
+
+
+func test_orders_naming_unknown_units_are_dropped() -> void:
+	var sync := NetSync.new()
+	assert_eq(sync._make_order([NetSync.OrderKind.ATTACK, 12345]), null)
+	assert_eq(sync._make_order([NetSync.OrderKind.BUILD, "user://evil.tres", Vector2.ZERO]), null)
+	sync.free()

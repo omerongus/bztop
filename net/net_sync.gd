@@ -19,14 +19,17 @@ const GROUP := "net_sync"
 ## Snapshots per second.
 const SNAPSHOT_RATE := 20.0
 ## Values per unit in a snapshot: id, x, y, hull turn, turret turn, health,
-## team, disguise team, crewed (0/1), cargo, building mode, mode progress.
-const STRIDE := 12
+## team, disguise team, crewed (0/1), cargo, building mode, mode progress,
+## takes orders (0/1).
+const STRIDE := 13
 ## Map node of the Red player's Respawner (disabled offline).
 const RED_SPAWN := "Spawns/RedPlayerSpawn"
 ## Seconds the "other player left" alert shows before the main menu.
 const LEAVE_DELAY := 3.0
 ## What a net_spawn creates.
 enum Kind { UNIT, SCRAP, MINE }
+## Orders the guest sends (see _order_data).
+enum OrderKind { MOVE, ATTACK, FOLLOW, HOLD, RETURN, BUILD }
 
 ## Guest: seconds until your tank respawns (from the host).
 var respawn_time := 0.0
@@ -38,7 +41,7 @@ var _guest_ready := false
 var _timer := 0.0
 ## Host: next id to give a node.
 var _next_id := 1
-## Host: ids the guest has a copy of (id -> true).
+## Host: ids the guest has a copy of (id -> node).
 var _sent := {}
 ## Host: ids of units destroyed since the last snapshot.
 var _died := {}
@@ -190,15 +193,26 @@ func _send_snapshot() -> void:
 	for id in now:
 		var node: Node = now[id]
 		if not _sent.has(id):
-			_sent[id] = true
+			_sent[id] = node
 			_session.net_spawn.rpc(id, _kind_of(node), _spawn_data(node))
 		if node is Unit:
 			units.append_array(_unit_state(id, node))
+	_session.net_snapshot.rpc(units, _scores(), _you())
+
+
+## Scrap and match stats: [0, scrap Blue, scrap Red, built Blue, built Red,
+## lost Blue, lost Red, gathered Blue, gathered Red, spent Blue, spent Red].
+func _scores() -> PackedInt32Array:
 	var economy := Economy.of(get_tree())
-	var scrap := PackedInt32Array()
-	if economy:
-		scrap = PackedInt32Array([0, economy.get_scrap(Team.Id.BLUE), economy.get_scrap(Team.Id.RED)])
-	_session.net_snapshot.rpc(units, scrap, _you())
+	var match_controller := MatchController.of(get_tree())
+	if economy == null or match_controller == null:
+		return PackedInt32Array()
+	var b := Team.Id.BLUE
+	var r := Team.Id.RED
+	return PackedInt32Array([0, economy.get_scrap(b), economy.get_scrap(r),
+		match_controller.built.get(b, 0), match_controller.built.get(r, 0),
+		match_controller.losses_of(b), match_controller.losses_of(r),
+		economy.gathered.get(b, 0), economy.gathered.get(r, 0), economy.spent.get(b, 0), economy.spent.get(r, 0)])
 
 
 func _kind_of(node: Node) -> Kind:
@@ -223,19 +237,97 @@ func _unit_state(id: int, unit: Unit) -> PackedFloat32Array:
 	return PackedFloat32Array([id, unit.global_position.x, unit.global_position.y, unit.hull.rotation,
 		unit.turret.rotation, unit.health.current, unit.team, unit.disguise_team,
 		1.0 if unit.controller else 0.0, unit.cargo.amount if unit.cargo else 0,
-		building.mode if building else 0, building.mode_progress if building else 0.0])
+		building.mode if building else 0, building.mode_progress if building else 0.0,
+		1.0 if unit.controller is UnitAIController and (unit.controller as UnitAIController).accepts_orders() else 0.0])
 
 
-## The guest's body: [id, ammo, primary reload, secondary reload, secondary weapon path, respawn seconds].
+## The guest's body and base: [id, ammo, primary reload, secondary reload,
+## secondary weapon path, respawn seconds, _base()].
 func _you() -> Array:
 	var pilot := _remote_pilot()
 	if pilot == null:
 		var respawner := get_tree().current_scene.get_node_or_null(RED_SPAWN) as Respawner
-		return [-1, 0.0, 0.0, 0.0, "", respawner.time_left() if respawner else 0.0]
+		return [-1, 0.0, 0.0, 0.0, "", respawner.time_left() if respawner else 0.0, _base()]
 	return [_id_of(pilot), pilot.ammo.current if pilot.ammo else 0.0,
 		pilot.primary.cooldown if pilot.primary else 0.0,
 		pilot.secondary.cooldown if pilot.secondary else 0.0,
-		pilot.secondary.data.resource_path if pilot.secondary and pilot.secondary.data else "", 0.0]
+		pilot.secondary.data.resource_path if pilot.secondary and pilot.secondary.data else "", 0.0, _base()]
+
+
+## The guest's buildings: [[id, queued item paths, progress, rally offset], ...].
+func _base() -> Array:
+	var result := []
+	for building in MobileBuilding.of_team_all(get_tree(), Team.Id.RED):
+		var paths := PackedStringArray()
+		for item in building.production.items:
+			paths.append(item.resource_path)
+		result.append([_id_of(building), paths, building.production.progress, building.rally_offset])
+	return result
+
+
+## A unit order from the guest (see send_order).
+func receive_order(id: int, data: Array) -> void:
+	var unit := _guest_unit(id)
+	if unit == null or data.is_empty():
+		return
+	var ai := unit.controller as UnitAIController
+	if ai == null or not ai.accepts_orders():
+		return
+	var order := _make_order(data)
+	if order == null:
+		return
+	ai.give_order(order)
+	var constructor := ai as ConstructorController
+	if order is BuildOrder and constructor and constructor.job != (order as BuildOrder).item:
+		tell_guest("Can't build here: " + constructor.last_error, Vector2.INF, true)
+
+
+## A build menu action of the guest on one of its buildings (see send_base):
+## build (item index), cancel (queue index), rally (point).
+func receive_base(id: int, op: StringName, arg: Variant) -> void:
+	var building := _guest_unit(id) as MobileBuilding
+	if building == null:
+		return
+	match op:
+		&"build":
+			if not building.build(int(arg)):
+				tell_guest(BuildPanel.build_error(building, int(arg)), Vector2.INF, true)
+		&"cancel":
+			building.cancel_build(int(arg))
+		&"rally":
+			if arg is Vector2:
+				building.set_rally_point(arg)
+
+
+## The guest's unit with net id `id`, or null (gone, or not the guest's).
+func _guest_unit(id: int) -> Unit:
+	var node = _sent.get(id)
+	if not is_instance_valid(node) or not node is Unit:
+		return null
+	var unit := node as Unit
+	return unit if unit.team == Team.Id.RED and not unit.is_queued_for_deletion() else null
+
+
+## The Order described by `data` (see _order_data), or null.
+func _make_order(data: Array) -> Order:
+	match int(data[0]):
+		OrderKind.MOVE:
+			return MoveOrder.new(data[1], int(data[2]) as MoveMode.Id)
+		OrderKind.ATTACK:
+			var target = _sent.get(int(data[1]))
+			return AttackOrder.new(target) if is_instance_valid(target) else null
+		OrderKind.FOLLOW:
+			var leader = _sent.get(int(data[1]))
+			return FollowOrder.new(leader, data[2]) if is_instance_valid(leader) else null
+		OrderKind.HOLD:
+			return HoldOrder.new()
+		OrderKind.RETURN:
+			return ReturnOrder.new()
+		OrderKind.BUILD:
+			var path := str(data[1])
+			var item := load(path) as BuildableData if path.begins_with("res://") else null
+			return BuildOrder.new(item, data[2]) if item else null
+	return null
 
 
 # --- Guest ---
@@ -252,6 +344,41 @@ func send_intent(controller: Controller) -> void:
 func send_action(action: StringName) -> void:
 	if _session.state == NetSession.State.CONNECTED:
 		_session.net_action.rpc_id(NetSession.HOST_ID, action)
+
+
+## Sends `order` for your unit `unit` to the host (CommandInput on the guest).
+func send_order(unit: Unit, order: Order) -> void:
+	var data := _order_data(order)
+	if not data.is_empty() and _session.state == NetSession.State.CONNECTED:
+		_session.net_order.rpc_id(NetSession.HOST_ID, _net_id(unit), data)
+
+
+## Sends a build menu action for your building to the host (see receive_base).
+func send_base(building: MobileBuilding, op: StringName, arg: Variant) -> void:
+	if _session.state == NetSession.State.CONNECTED:
+		_session.net_base.rpc_id(NetSession.HOST_ID, _net_id(building), op, arg)
+
+
+## The host's id of a copy, or -1.
+func _net_id(node: Node) -> int:
+	return int(node.get_meta(&"net_id", -1)) if is_instance_valid(node) else -1
+
+
+## [OrderKind, ...] for `order`, or [] if it can't be sent.
+func _order_data(order: Order) -> Array:
+	if order is MoveOrder:
+		return [OrderKind.MOVE, (order as MoveOrder).destination, (order as MoveOrder).mode]
+	if order is AttackOrder:
+		return [OrderKind.ATTACK, _net_id((order as AttackOrder).target)]
+	if order is FollowOrder:
+		return [OrderKind.FOLLOW, _net_id((order as FollowOrder).leader), (order as FollowOrder).offset]
+	if order is HoldOrder:
+		return [OrderKind.HOLD]
+	if order is ReturnOrder:
+		return [OrderKind.RETURN]
+	if order is BuildOrder and (order as BuildOrder).item:
+		return [OrderKind.BUILD, (order as BuildOrder).item.resource_path, (order as BuildOrder).site]
+	return []
 
 
 func receive_spawn(id: int, kind: int, data: Array) -> void:
@@ -281,6 +408,7 @@ func receive_spawn(id: int, kind: int, data: Array) -> void:
 			SpawnLayers.projectiles(get_tree()).add_child(piece)
 			node = piece
 	if node:
+		node.set_meta(&"net_id", id)  # so orders can name it (_net_id)
 		_copies[id] = node
 
 
@@ -318,19 +446,35 @@ func receive_snapshot(units: PackedFloat32Array, scrap: PackedInt32Array, you: A
 			unit.cargo.amount = int(units[i + 9])
 		if unit is MobileBuilding:
 			(unit as MobileBuilding).net_set_mode(int(units[i + 10]) as MobileBuilding.Mode, units[i + 11])
-	var economy := Economy.of(get_tree())
-	if economy and scrap.size() == 3:
-		for team in [Team.Id.BLUE, Team.Id.RED]:
-			if economy.get_scrap(team) != scrap[team]:
-				economy._store(team, scrap[team])
+		unit.net_commandable = units[i + 12] > 0.5
+	_apply_scores(scrap)
 	_apply_you(you)
+
+
+## Scrap and match stats from the host (see _scores).
+func _apply_scores(scores: PackedInt32Array) -> void:
+	var economy := Economy.of(get_tree())
+	if economy == null or scores.size() != 11:
+		return
+	var b := Team.Id.BLUE
+	var r := Team.Id.RED
+	for team in [b, r]:
+		if economy.get_scrap(team) != scores[team]:
+			economy._store(team, scores[team])
+	economy.gathered = {b: scores[7], r: scores[8]}
+	economy.spent = {b: scores[9], r: scores[10]}
+	var match_controller := MatchController.of(get_tree())
+	if match_controller:
+		match_controller.built = {b: scores[3], r: scores[4]}
+		match_controller.losses = {b: scores[5], r: scores[6]}
 
 
 ## Your body: drive the right copy, and show its ammo, reloads and secondary weapon.
 func _apply_you(you: Array) -> void:
-	if you.size() < 6:
+	if you.size() < 7:
 		return
 	respawn_time = you[5]
+	_apply_base(you[6])
 	var node = _copies.get(int(you[0]))
 	var body: Unit = node if is_instance_valid(node) and node is Unit else null
 	var current := get_tree().get_first_node_in_group(Unit.PLAYER_GROUP) as Unit
@@ -352,6 +496,30 @@ func _apply_you(you: Array) -> void:
 		body.secondary.cooldown = you[3]
 		if you[4] != "" and (body.secondary.data == null or body.secondary.data.resource_path != you[4]):
 			body.secondary.data = load(you[4])
+
+
+## Your buildings' build queues and rally points (see _base).
+func _apply_base(base: Array) -> void:
+	for entry in base:
+		var node = _copies.get(int(entry[0]))
+		if not is_instance_valid(node) or not node is MobileBuilding:
+			continue
+		var building := node as MobileBuilding
+		var queue := building.production
+		var paths: PackedStringArray = entry[1]
+		var changed := paths.size() != queue.items.size()
+		if not changed:
+			for i in paths.size():
+				if queue.items[i].resource_path != paths[i]:
+					changed = true
+					break
+		if changed:
+			queue.items.clear()
+			for path in paths:
+				queue.items.append(load(path) as BuildableData)
+			queue.queue_changed.emit()
+		queue.progress = entry[2]
+		building.rally_offset = entry[3]
 
 
 func receive_shot(data: Array) -> void:
