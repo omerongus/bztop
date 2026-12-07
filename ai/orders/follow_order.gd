@@ -24,4 +24,5 @@ func describe() -> String:
 
 
 func feedback(_ai: UnitAIController) -> Dictionary:
-	return {label = "FOLLOW", color = Order.FOLLOW_COLOR, target = leader if is_instance_valid(leader) else null}
+	return {label = "FOLLOW", color = Order.FOLLOW_COLOR, target = leader if is_instance_valid(leader) else null,
+		label_on_unit = true}  # the followers carry the order, not the leader

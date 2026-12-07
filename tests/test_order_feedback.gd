@@ -12,6 +12,7 @@ func test_follow_points_at_the_leader() -> void:
 	var info := FollowOrder.new(leader, Vector2.ZERO).feedback(null)
 	assert_eq(info.target, leader)
 	assert_eq(info.label, "FOLLOW")
+	assert_true(info.get("label_on_unit", false), "FOLLOW is shown on the follower, not the leader")
 
 
 func test_attack_points_at_the_target() -> void:

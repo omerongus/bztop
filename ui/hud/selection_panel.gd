@@ -82,8 +82,10 @@ func _process(_delta: float) -> void:
 		var more := "  (+%d)" % (count - MAX_ICONS) if count > MAX_ICONS else ""
 		var input := CommandInput.of(get_tree())
 		var mode := MoveMode.label(input.move_mode) if input else "?"
-		_footer.text = "%d selected%s · E move/attack · V mode: %s (Alt: other) · F follow · H hold · G return · Esc clear" \
-			% [count, more, mode]
+		var buildings := selection.get_selected().any(func(n): return n is MobileBuilding)
+		var hold := "H hold / deploy" if buildings else "H hold"
+		_footer.text = "%d selected%s · E move/attack · V mode: %s (Alt: other) · F follow · %s · G return · Esc clear" \
+			% [count, more, mode, hold]
 
 
 ## Rebuilds the per-type buttons when the army changes.

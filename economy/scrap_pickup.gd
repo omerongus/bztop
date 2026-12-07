@@ -19,6 +19,14 @@ var _collected := false
 
 
 ## Spawns a piece at `pos`. Deferred-safe: call it from physics callbacks too.
+## Scrap lying on the map, all pieces together.
+static func total_on_map(tree: SceneTree) -> int:
+	var total := 0
+	for node in tree.get_nodes_in_group(GROUP):
+		total += (node as ScrapPickup).value
+	return total
+
+
 static func spawn(tree: SceneTree, pos: Vector2, p_value: int) -> void:
 	var layer := SpawnLayers.projectiles(tree)
 	if layer == null:

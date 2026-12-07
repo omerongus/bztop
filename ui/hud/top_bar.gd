@@ -37,9 +37,7 @@ func _process(_delta: float) -> void:
 	var team := Hud.player_team(tree)
 	var economy := Economy.of(tree)
 	_scrap.text = "SCRAP  %d" % economy.get_scrap(team) if economy else ""
-	var on_map := 0
-	for node in tree.get_nodes_in_group(ScrapPickup.GROUP):
-		on_map += (node as ScrapPickup).value
+	var on_map := ScrapPickup.total_on_map(tree)
 	_field.text = "ON MAP  %d" % on_map
 	_field.add_theme_color_override("font_color", HudTheme.WARNING if on_map < 100 else HudTheme.DIM_COLOR)
 	var count := 0

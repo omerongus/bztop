@@ -1,40 +1,52 @@
 class_name TipsPanel
 extends PanelContainer
-## First-minutes coaching: one short tip at a time under the top bar. Each tip
-## stays until the player does what it explains (or a timeout passes), then
-## the next one appears. Turned off with the "Tips" toggle in the pause menu
-## (project setting gameplay/ui/show_tips).
+## Coaching: one short tip at a time under the top bar, plus a "Next:" line
+## with the most useful thing to do now. A tip appears only once it is
+## relevant (its `when` check, e.g. a Factory exists) and stays until the
+## player does what it explains (its `done` check) or, for tips without one,
+## until it has been read (READ_TIME; MAX_TIME at most). Tips not relevant yet wait their turn;
+## they never appear early. Turned off with the "Tips" toggle in the pause
+## menu (project setting gameplay/ui/show_tips).
 
 ## Project setting key: whether tips are shown.
 const SETTING := "gameplay/ui/show_tips"
-## Seconds a tip stays at most when the player doesn't act on it.
-const TIMEOUT := 22.0
+## Seconds a tip without a `done` check stays.
+const READ_TIME := 14.0
 ## Seconds a tip stays at least, so it can be read.
 const MIN_TIME := 5.0
+## Seconds a tip waiting for the player gives up (so one ignored tip doesn't
+## block the rest); the Next line keeps nudging.
+const MAX_TIME := 45.0
+## Bank at or above which the Next line says to spend scrap.
+const SPEND_AT := 80
 
-## The tips, in order: text, the name of the check that completes it, and
-## optionally `true` when the tip waits for it (no timeout).
+## The tips, in teaching order: text, `when` (check that makes it relevant;
+## &"" = from the start) and `done` (check that completes it; &"" = read and go).
 const TIPS := [
-	["You are BLUE. Protect YOUR FOUNDRY (west) and destroy the ENEMY FOUNDRY (east) to win.", &""],
-	["Your Foundry starts PACKED and builds nothing until deployed. Select it (Ctrl+click it, or its button in the army roster below), then H deploys it here, or E drives it to the cursor and deploys there.", &"_deployed", true],
-	["Scrap is money. Drive your tank over yellow scrap (it holds 15) and unload it next to your Foundry.", &"_delivered"],
-	["Build from anywhere: 1 Harvester (gathers scrap by itself) · 2 Scout · 3 Sentry · 4 Constructor · 5 Factory. Tanks need a Factory.", &"_built"],
-	["The Factory rolls out packed: select it and press H (or E) to deploy it. It builds every tank: Light, Heavy, Artillery; Tab switches the build menu between your buildings.", &""],
-	["Constructors build Gun Towers (Z), Scrap Silos (C, unload points near the fields) and the Tech Center (T), which unlocks the Factory's Rocket Tank (anti-armor) and Assault Tank.", &""],
-	["Artillery shells anything your team can see, over walls: keep a Scout, tank or tower in front as its eyes.", &""],
-	["Move mode (V): Sweep fights what it meets on the way; Rush races there around slow ground. Hold Alt for the other one.", &""],
-	["Command: Q selects units near you (tap again for more), then E sends them to the cursor.", &"_selected"],
-	["Space gets you out of your tank (it waits, EMPTY) and into any empty vehicle. On foot you see in first person (Y: top-down); shoot a tank's cockpit hatch (the light dot at its front) with your rifle to kill its crew, then steal it: its team ignores you until you attack. Watch out: tanks run pilots over.", &""],
-	["Scrap fields run out (ON MAP, top bar). Then destroyed units are the scrap: wrecks drop their cost.", &""],
+	["You are BLUE. Protect YOUR FOUNDRY (west) and destroy the ENEMY FOUNDRY (east) to win.", &"", &""],
+	["Your Foundry starts PACKED and builds nothing until deployed. Select it (Ctrl+click it, or its button in the army roster below), then H deploys it here, or E drives it to the cursor and deploys there.", &"_packed", &"_deployed"],
+	["Scrap is money. Harvesters gather it by themselves: build one with 1. Your tank can also drive over scrap pieces (holds 15) and unload them next to the Foundry.", &"_deployed", &"_has_harvester"],
+	["Build from anywhere: 1 Harvester · 2 Scout · 3 Sentry · 4 Constructor · 5 Factory. Tanks need a Factory.", &"_deployed", &"_built_more"],
+	["Your Factory rolls out packed: select it and press H (or E) to deploy it.", &"_has_factory", &"_factory_deployed"],
+	["The Factory builds every tank: Light, Heavy, Artillery. Tab switches the build menu between your buildings.", &"_factory_deployed", &""],
+	["Constructors build Gun Towers (Z), Scrap Silos (C, unload points near the fields) and the Tech Center (T), which unlocks the Factory's Rocket Tank (anti-armor) and Assault Tank.", &"_has_constructor", &""],
+	["Command: Q selects your units near you (tap again for more), then E sends them to the cursor. F: follow me · H: hold · G: back to base.", &"_has_army", &"_selected"],
+	["Move mode (V): Sweep fights what it meets on the way; Rush races there around slow ground. Hold Alt for the other one.", &"_selected", &""],
+	["Artillery shells anything your team can see, over walls: keep a Scout, tank or tower in front as its eyes.", &"_has_artillery", &""],
+	["Scrap fields run out (ON MAP, top bar). Then wrecks are the scrap: make the enemy come to you and keep the field.", &"_scrap_low", &""],
+	["Space gets you out of your tank (it waits, EMPTY) and into any empty vehicle. On foot you see in first person (Y: top-down); shoot a tank's cockpit hatch (the light dot at its front) with your rifle to kill its crew, then steal it. Tanks run pilots over.", &"_late", &""],
 ]
 
-## Index of the tip on screen.
-var _index := 0
+## Tips already shown (index -> true).
+var _seen := {}
+## Index of the tip on screen, or -1.
+var _index := -1
 ## Seconds the current tip has been shown.
 var _shown := 0.0
-## Player scrap when the current tip appeared (for _delivered / _built).
-var _scrap_at_start := 0
+## Seconds since the match started (game time).
+var _clock := 0.0
 var _label: Label
+var _next: Label
 
 
 static func enabled() -> bool:
@@ -48,52 +60,144 @@ static func set_enabled(value: bool) -> void:
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_stylebox_override("panel", HudTheme._box(Color(0.05, 0.08, 0.1, 0.8), HudTheme.ACCENT, 4.0))
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(column)
 	_label = HudTheme.label("", false, HudTheme.TEXT_COLOR)
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_label.custom_minimum_size = Vector2(460, 0)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(_label)
-	_show(0)
+	column.add_child(_label)
+	_next = HudTheme.label("", true, HudTheme.ACCENT)
+	_next.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(_next)
 
 
 func _process(delta: float) -> void:
-	if _index >= TIPS.size() or not enabled():
+	if not enabled():
 		visible = false
 		return
-	_shown += delta  # scaled by game speed; stops while paused
-	var check: StringName = TIPS[_index][1]
-	var done_by_player: bool = check != &"" and call(check)
-	var waits: bool = TIPS[_index].size() > 2 and TIPS[_index][2]
-	if (_shown >= TIMEOUT and not waits) or (done_by_player and _shown >= MIN_TIME):
-		_show(_index + 1)
-	visible = _index < TIPS.size()
+	_clock += delta  # scaled by game speed; stops while paused
+	_shown += delta
+	if _index >= 0:
+		var done: StringName = TIPS[_index][2]
+		var finished: bool = _shown >= READ_TIME if done == &"" \
+			else _shown >= MAX_TIME or (_shown >= MIN_TIME and call(done))
+		if finished:
+			_index = -1
+	if _index < 0:
+		_index = _next_tip()
+		_shown = 0.0
+	_label.visible = _index >= 0
+	if _index >= 0:
+		_seen[_index] = true
+		_label.text = "TIP  ·  %s" % TIPS[_index][0]
+	_next.text = next_step()
+	_next.visible = _next.text != ""
+	visible = _label.visible or _next.visible
 
 
-func _show(index: int) -> void:
-	_index = index
-	_shown = 0.0
-	var economy := Economy.of(get_tree())
-	_scrap_at_start = economy.get_scrap(Hud.player_team(get_tree())) if economy else 0
-	if _index < TIPS.size():
-		_label.text = "TIP %d/%d  ·  %s" % [_index + 1, TIPS.size(), TIPS[_index][0]]
+## The first tip not shown yet whose `when` holds and whose `done` doesn't
+## already (a tip about something the player has done is skipped), or -1.
+func _next_tip() -> int:
+	for i in TIPS.size():
+		if _seen.has(i):
+			continue
+		var when: StringName = TIPS[i][1]
+		var done: StringName = TIPS[i][2]
+		if (when == &"" or call(when)) and (done == &"" or not call(done)):
+			return i
+	return -1
 
 
-func _delivered() -> bool:
-	var economy := Economy.of(get_tree())
-	var tank := get_tree().get_first_node_in_group(Unit.PLAYER_GROUP) as Unit
-	# Scrap rose while the tank's hold is empty again: something was unloaded.
-	return economy != null and tank != null and tank.cargo != null and tank.cargo.amount == 0 \
-			and economy.get_scrap(Hud.player_team(get_tree())) > _scrap_at_start
+## The most useful thing to do now, as a short line ("" = nothing pressing).
+func next_step() -> String:
+	var tree := get_tree()
+	var team := Hud.player_team(tree)
+	var foundry := Foundry.of_team(tree, team)
+	if foundry == null:
+		return ""
+	if foundry.mode == MobileBuilding.Mode.PACKED:
+		return "NEXT: deploy your Foundry (select it, H)"
+	if not foundry.is_deployed():
+		return ""
+	var factory := Factory.of_team(tree, team)
+	if factory and factory.mode == MobileBuilding.Mode.PACKED:
+		return "NEXT: deploy your Factory (select it, H)"
+	if not _has_harvester() and not _queued(foundry, "Harvester"):
+		return "NEXT: build a Harvester (1)"
+	var economy := Economy.of(tree)
+	var scrap := economy.get_scrap(team) if economy else 0
+	var busy := not foundry.production.items.is_empty() or (factory != null and not factory.production.items.is_empty())
+	if scrap >= SPEND_AT and not busy:
+		if factory == null:
+			return "NEXT: %d scrap to spend: a Factory (5) builds tanks" % scrap
+		return "NEXT: %d scrap to spend: build units (number keys, Tab: building)" % scrap
+	return ""
+
+
+func _queued(building: MobileBuilding, display_name: String) -> bool:
+	for item in building.production.items:
+		if item.display_name == display_name:
+			return true
+	return false
+
+
+func _count_own(predicate: Callable) -> int:
+	var team := Hud.player_team(get_tree())
+	var count := 0
+	for node in get_tree().get_nodes_in_group(Unit.ALL_GROUP):
+		var unit := node as Unit
+		if unit and unit.team == team and predicate.call(unit):
+			count += 1
+	return count
+
+
+func _packed() -> bool:
+	var foundry := Foundry.of_team(get_tree(), Hud.player_team(get_tree()))
+	return foundry != null and foundry.mode == MobileBuilding.Mode.PACKED
+
+
+func _has_harvester() -> bool:
+	return _count_own(func(u: Unit): return u.controller is HarvesterController) > 0
+
+
+func _built_more() -> bool:
+	return _count_own(func(u: Unit): return not u.is_player_controlled() and not u is MobileBuilding and not u.controller is HarvesterController) > 0
+
+
+func _has_factory() -> bool:
+	return Factory.of_team(get_tree(), Hud.player_team(get_tree())) != null
+
+
+func _factory_deployed() -> bool:
+	var factory := Factory.of_team(get_tree(), Hud.player_team(get_tree()))
+	return factory != null and factory.is_deployed()
+
+
+func _has_constructor() -> bool:
+	return _count_own(func(u: Unit): return u.controller is ConstructorController) > 0
+
+
+func _has_artillery() -> bool:
+	return _count_own(func(u: Unit): return u.controller is ArtilleryController) > 0
+
+
+func _has_army() -> bool:
+	return _count_own(func(u: Unit): return u.is_armed() and u.is_mobile() and u.controller is UnitAIController and not u is MobileBuilding) >= 2
+
+
+func _scrap_low() -> bool:
+	return ScrapPickup.total_on_map(get_tree()) <= 150
+
+
+func _late() -> bool:
+	return _clock >= 150.0
 
 
 func _deployed() -> bool:
 	var foundry := Foundry.of_team(get_tree(), Hud.player_team(get_tree()))
 	return foundry == null or foundry.mode != MobileBuilding.Mode.PACKED
-
-
-func _built() -> bool:
-	var foundry := Foundry.of_team(get_tree(), Hud.player_team(get_tree()))
-	return foundry != null and not foundry.production.items.is_empty()
 
 
 func _selected() -> bool:

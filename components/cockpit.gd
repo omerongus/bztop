@@ -47,9 +47,7 @@ func eject(destroyed := false) -> Unit:
 	Crew.transfer(vehicle, pilot)
 	if destroyed:
 		pilot.velocity = side * eject_speed
-		pilot.health.protect(eject_grace)
-		EventBus.alert_raised.emit("%s destroyed: you ejected! Get into an empty vehicle (Space) or get back to base"
-			% vehicle.stats.display_name, pos, true)
+		pilot.health.protect(eject_grace)  # AlertMonitor tells the player
 	return pilot
 
 
