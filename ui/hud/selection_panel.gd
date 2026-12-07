@@ -58,6 +58,15 @@ func _ready() -> void:
 	_bind_selection.call_deferred()
 
 
+## Wraps the hint line to fit in `width` px (Hud layout).
+func set_max_width(width: float) -> void:
+	var target := clampf(width - 20.0, 220.0, 640.0)
+	if not is_equal_approx(_footer.custom_minimum_size.x, target):
+		_footer.custom_minimum_size.x = target
+		_footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		reset_size()
+
+
 func _bind_selection() -> void:
 	var selection := SelectionManager.of(get_tree())
 	if selection:
@@ -77,9 +86,13 @@ func _process(_delta: float) -> void:
 		_group_buttons[i].visible = members > 0 or assigning
 	var count := selection.get_selected().size()
 	if count == 0:
-		_footer.text = "Q select near you · click a type above · Ctrl+drag box · then E to order"
+		_footer.text = "Q select your units near you (never your own tank) · click a type above · Ctrl+drag · then E"
 	else:
 		var more := "  (+%d)" % (count - MAX_ICONS) if count > MAX_ICONS else ""
+		if count == 1:
+			var only := selection.get_selected()[0] as Unit
+			if only:
+				more = " (%s)" % only.stats.display_name
 		var input := CommandInput.of(get_tree())
 		var mode := MoveMode.label(input.move_mode) if input else "?"
 		var buildings := selection.get_selected().any(func(n): return n is MobileBuilding)

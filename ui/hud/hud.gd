@@ -1,7 +1,8 @@
 class_name Hud
 extends CanvasLayer
 ## Player HUD root: lays out the panels (TopBar, TankPanel, BuildPanel,
-## SelectionPanel, TipsPanel) with the shared HudTheme. Only interactive controls
+## SelectionPanel, TipsPanel, ControlsCard, HoverInfo) with the shared
+## HudTheme, scaled by the UI scale setting (pause menu). Only interactive controls
 ## (buttons, unit icons, the minimap) are in BLOCKING_GROUP: clicking them
 ## never fires the tank's weapons (see PlayerController and blocks_mouse()),
 ## while panel backgrounds let shots and world clicks through.
@@ -12,28 +13,108 @@ const BLOCKING_GROUP := "hud_blocking"
 const MARGIN := 8.0
 ## Height (px) of the top bar; panels below it start lower.
 const TOP_BAR_HEIGHT := 24.0
+## Project setting key: HUD scale.
+const SCALE_SETTING := "gameplay/ui/scale"
+## UI scale steps (pause menu cycles through them).
+const SCALES := [0.85, 1.0, 1.15, 1.3]
+
+## Screen px kept free at the bottom right for the minimap (its own layer, unscaled).
+const MINIMAP_SPACE := 196.0
+
+var _root: Control
+var _tank: TankPanel
+var _build: BuildPanel
+var _selection: SelectionPanel
+var _tips: TipsPanel
 
 
 func _ready() -> void:
 	layer = 10
 	var root := Control.new()
 	root.name = "Root"
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root = root
 	root.theme = HudTheme.get_theme()
 	add_child(root)
 	var top := TopBar.new()
 	top.anchor_right = 1.0
 	top.offset_bottom = TOP_BAR_HEIGHT
 	root.add_child(top)
-	_place(root, TankPanel.new(), Vector2(0, 1), Vector2(MARGIN, -MARGIN),
+	_tank = TankPanel.new()
+	_place(root, _tank, Vector2(0, 1), Vector2(MARGIN, -MARGIN),
 		Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_BEGIN)
-	_place(root, BuildPanel.new(), Vector2(1, 0), Vector2(-MARGIN, TOP_BAR_HEIGHT + MARGIN),
+	_build = BuildPanel.new()
+	_place(root, _build, Vector2(1, 0), Vector2(-MARGIN, TOP_BAR_HEIGHT + MARGIN),
 		Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_END)
-	_place(root, SelectionPanel.new(), Vector2(0.5, 1), Vector2(0, -MARGIN),
-		Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_BEGIN)
-	_place(root, TipsPanel.new(), Vector2(0.5, 0), Vector2(0, TOP_BAR_HEIGHT + MARGIN + 40.0),
-		Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END)
+	# Selection and tips are positioned each frame by _layout() (centred, but
+	# never over the tank panel, the build panel or the minimap).
+	_selection = SelectionPanel.new()
+	_place(root, _selection, Vector2(0, 1), Vector2(0, -MARGIN),
+		Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_BEGIN)
+	_tips = TipsPanel.new()
+	_place(root, _tips, Vector2(0, 0), Vector2(0, TOP_BAR_HEIGHT + MARGIN + 40.0),
+		Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_END)
+	_place(root, ControlsCard.new(), Vector2(0.5, 0.5), Vector2.ZERO,
+		Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_BOTH)
+	root.add_child(HoverInfo.new())
+	_apply_scale()
+
+
+func _process(_delta: float) -> void:
+	_apply_scale()
+	_layout()
+
+
+## Keeps the centred panels clear of their neighbours at any UI scale: the
+## selection bar sits between the tank panel and the minimap (its hint text
+## wraps to fit), the tips panel left of the build panel.
+func _layout() -> void:
+	var width := _root.size.x
+	var minimap := MINIMAP_SPACE / _root.scale.x
+	var left := _tank.get_rect().end.x + MARGIN
+	var right := width - minimap - MARGIN
+	_selection.set_max_width(right - left)
+	_selection.offset_left = centred_x(_selection.size.x, width, left, right)
+	_selection.offset_right = _selection.offset_left
+	var build_left := _build.get_rect().position.x if _build.visible else width
+	_tips.set_max_width(build_left - 2.0 * MARGIN - MARGIN)
+	_tips.offset_left = centred_x(_tips.size.x, width, MARGIN, build_left - MARGIN)
+	_tips.offset_right = _tips.offset_left
+
+
+## Left edge for a panel `size` wide: centred on the screen, pushed into
+## [left, right] when it would overlap a neighbour.
+static func centred_x(size: float, screen: float, left: float, right: float) -> float:
+	var x := (screen - size) * 0.5
+	if x + size > right:
+		x = right - size
+	return maxf(x, left)
+
+
+## Scales the HUD: the root is shrunk by the scale and then scaled up, so the
+## anchored panels keep to the screen edges at any scale.
+func _apply_scale() -> void:
+	var factor := ui_scale()
+	var screen := get_viewport().get_visible_rect().size
+	if _root.scale.x == factor and _root.size.is_equal_approx(screen / factor):
+		return
+	_root.scale = Vector2(factor, factor)
+	_root.position = Vector2.ZERO
+	_root.size = screen / factor
+
+
+static func ui_scale() -> float:
+	return ProjectSettings.get_setting(SCALE_SETTING, 1.0)
+
+
+## Next UI scale step (wraps around).
+static func cycle_ui_scale() -> void:
+	var current := ui_scale()
+	var index := 0
+	for i in SCALES.size():
+		if is_equal_approx(SCALES[i], current):
+			index = (i + 1) % SCALES.size()
+	ProjectSettings.set_setting(SCALE_SETTING, SCALES[index])
 
 
 ## True when the mouse is over a HUD control that takes clicks.
