@@ -1,0 +1,3 @@
+mono.ttf and cond.ttf are Latin subsets of IBM Plex Mono Medium and IBM Plex Sans Condensed Bold.
+Copyright (c) 2017 IBM Corp. with Reserved Font Name "Plex". SIL Open Font License 1.1: https://openfontlicense.org
+Only the review pictures use them.

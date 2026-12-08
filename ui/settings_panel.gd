@@ -2,7 +2,7 @@ class_name SettingsPanel
 extends VBoxContainer
 ## The settings buttons shared by the main menu and the pause menu:
 ## difficulty, match rules (friendly fire, wreck scrap, fog of war),
-## sound and UI scale. Every change is saved at once (SettingsStore).
+## sound, UI scale and screen effects. Every change is saved at once (SettingsStore).
 
 ## Difficulty the running match is played at (-1 in the main menu): when the
 ## setting differs, the button says it applies from the next match.
@@ -14,6 +14,7 @@ var _salvage_button: Button
 var _fog_button: Button
 var _sound_button: Button
 var _scale_button: Button
+var _effects_button: Button
 
 
 func _ready() -> void:
@@ -35,6 +36,9 @@ func _ready() -> void:
 		_changed())
 	_scale_button = MenuPanel.add_button(self, "", func():
 		Hud.cycle_ui_scale()
+		_changed())
+	_effects_button = MenuPanel.add_button(self, "", func():
+		ScreenEffects.set_enabled(not ScreenEffects.enabled())
 		_changed())
 	refresh()
 
@@ -58,3 +62,4 @@ func refresh() -> void:
 	_fog_button.text = "Fog of war: %s" % ("ON" if GameRules.fog_of_war() else "OFF")
 	_sound_button.text = "Sound: %s" % ("ON" if AudioDirector.enabled() else "OFF")
 	_scale_button.text = "UI scale: %d%%" % roundi(Hud.ui_scale() * 100.0)
+	_effects_button.text = "Screen effects: %s" % ("ON" if ScreenEffects.enabled() else "OFF")

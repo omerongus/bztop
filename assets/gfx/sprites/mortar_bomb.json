@@ -1,0 +1,15 @@
+{
+ "name": "Mortar bomb",
+ "headings": 8,
+ "art_pixel": 1.8,
+ "layers": {
+  "hull": {
+   "frame": 14,
+   "columns": 8,
+   "headings": 8,
+   "fans": [],
+   "headlights": [],
+   "ground_glow": []
+  }
+ }
+}

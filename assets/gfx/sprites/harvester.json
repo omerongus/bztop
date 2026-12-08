@@ -1,0 +1,41 @@
+{
+ "name": "Harvester",
+ "headings": 32,
+ "art_pixel": 1.8,
+ "layers": {
+  "hull": {
+   "frame": 48,
+   "columns": 8,
+   "headings": 32,
+   "fans": [
+    [
+     -18,
+     18.6,
+     6.3
+    ],
+    [
+     3,
+     16.6,
+     4.6
+    ],
+    [
+     3,
+     -17,
+     4.7
+    ],
+    [
+     -17.6,
+     -17,
+     4.7
+    ]
+   ],
+   "headlights": [
+    [
+     23,
+     -14
+    ]
+   ],
+   "ground_glow": []
+  }
+ }
+}

@@ -17,6 +17,8 @@ extends CanvasLayer
 
 ## Group of the view (see of()).
 const GROUP := "first_person_view"
+## Height in pixels of the 3D picture (the same art pixels as the top-down view).
+const ART_ROWS := 360
 ## Metres per ground px.
 const SCALE := 0.1
 ## Eye height of the pilot, in metres.
@@ -45,6 +47,8 @@ var yaw := 0.0
 var pitch := 0.0
 
 var _viewport: SubViewport
+var _container: SubViewportContainer
+var _hud_layer: CanvasLayer
 var _camera: Camera3D
 var _world: Node3D
 var _effects: FirstPersonEffects
@@ -85,29 +89,38 @@ func _ready() -> void:
 	layer = 5  # above the 2D world, below the HUD (10)
 	process_mode = Node.PROCESS_MODE_ALWAYS  # releases the mouse when paused
 	EventBus.match_ended.connect(func(_w, _l): _match_over = true)
-	var container := SubViewportContainer.new()
-	container.stretch = true
-	container.set_anchors_preset(Control.PRESET_FULL_RECT)
-	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(container)
+	_container = SubViewportContainer.new()
+	_container.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_container)
 	_viewport = SubViewport.new()
 	_viewport.own_world_3d = true
-	_viewport.msaa_3d = Viewport.MSAA_2X
-	container.add_child(_viewport)
+	_container.add_child(_viewport)
+	get_viewport().size_changed.connect(_fit_viewport)
+	_fit_viewport()
 	_world = Node3D.new()
 	_viewport.add_child(_world)
 	_build_scene()
-	var crt := ColorRect.new()
-	crt.material = FirstPersonLook.crt_material()
-	crt.set_anchors_preset(Control.PRESET_FULL_RECT)
-	crt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(crt)
+	_hud_layer = CanvasLayer.new()
+	_hud_layer.layer = 7  # sharp, above the screen effects (6)
+	add_child(_hud_layer)
 	_hud = FirstPersonHud.new()
 	_hud.view = self
 	_hud.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_hud)
+	_hud_layer.add_child(_hud)
 	_set_active(false)
+
+
+## The 3D world is drawn ART_ROWS pixels high and scaled up without smoothing.
+func _fit_viewport() -> void:
+	var size := get_viewport().get_visible_rect().size
+	if size.y <= 0.0:
+		return
+	var art := Vector2i(maxi(roundi(ART_ROWS * size.x / size.y), 1), ART_ROWS)
+	_viewport.size = art
+	_container.size = Vector2(art)
+	_container.scale = size / Vector2(art)
 
 
 func _build_scene() -> void:
@@ -220,6 +233,8 @@ func _process(delta: float) -> void:
 func _set_active(active: bool) -> void:
 	_active = active
 	visible = active
+	if _hud_layer:
+		_hud_layer.visible = active
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
 	if not active:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -341,7 +356,7 @@ func _make_proxy(node: Node2D) -> Node3D:
 	if node is Block:
 		var block := node as Block
 		var height := 14.0 if block.style == Block.Style.BOUNDARY else 6.0
-		var color := Color(0.1, 0.1, 0.11) if block.style == Block.Style.BOUNDARY else Color(0.4, 0.33, 0.26)
+		var color := Color(0.09, 0.09, 0.13) if block.style == Block.Style.BOUNDARY else Color(0.19, 0.2, 0.24)
 		var proxy := _box_proxy(Vector3(block.size.x * SCALE, height, block.size.y * SCALE), color)
 		proxy.get_child(0).position.y = height * 0.5
 		proxy.position = _to_3d(block.global_position)  # static: placed once here (see _update_proxy)

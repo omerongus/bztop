@@ -1,0 +1,31 @@
+{
+ "name": "Constructor",
+ "headings": 32,
+ "art_pixel": 1.8,
+ "layers": {
+  "hull": {
+   "frame": 60,
+   "columns": 8,
+   "headings": 32,
+   "fans": [
+    [
+     -1.6,
+     -14.6,
+     5.6
+    ],
+    [
+     -1.6,
+     15,
+     6.2
+    ]
+   ],
+   "headlights": [
+    [
+     19.6,
+     -14
+    ]
+   ],
+   "ground_glow": []
+  }
+ }
+}

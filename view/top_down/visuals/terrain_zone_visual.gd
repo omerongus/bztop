@@ -14,6 +14,7 @@ var _pattern_points: PackedVector2Array = []
 
 func _ready() -> void:
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED  # the terrain tile repeats across the zone
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var zone := get_parent() as TerrainZone
 	if zone:
 		zone.changed.connect(_rebuild)
@@ -50,7 +51,7 @@ func _draw() -> void:
 	if tile:
 		var uvs := PackedVector2Array()
 		for p in polygon:
-			uvs.append(p / tile.get_size())
+			uvs.append(p / (tile.get_size() * SpriteCatalog.ART_PIXEL))
 		draw_colored_polygon(polygon, Color.WHITE, uvs, tile)
 	var outline := polygon.duplicate()
 	outline.append(polygon[0])

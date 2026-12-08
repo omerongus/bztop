@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://bl4cyrjyv448t"
+path="res://.godot/imported/gun_tower_top_red.obj-c17e2a80eb8d63df40c8d710dc5711ce.mesh"
+
+[deps]
+
+files=["res://.godot/imported/gun_tower_top_red.obj-c17e2a80eb8d63df40c8d710dc5711ce.mesh"]
+
+source_file="res://assets/gfx/models/gun_tower_top_red.obj"
+dest_files=["res://.godot/imported/gun_tower_top_red.obj-c17e2a80eb8d63df40c8d710dc5711ce.mesh", "res://.godot/imported/gun_tower_top_red.obj-c17e2a80eb8d63df40c8d710dc5711ce.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

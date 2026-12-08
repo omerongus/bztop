@@ -1,7 +1,7 @@
 class_name ScorchVisual
 extends Node2D
-## A scorch mark a big explosion leaves on the ground (SpriteCatalog.SCORCH):
-## it fades out over LIFETIME seconds. At most MAX_MARKS at a time.
+## A scorch mark a big explosion leaves on the ground: it fades out over
+## LIFETIME seconds. At most MAX_MARKS at a time.
 
 ## Group of every scorch mark.
 const GROUP := "scorch_marks"
@@ -16,13 +16,11 @@ const MAX_MARKS := 60
 var radius := 20.0
 ## Seconds since it was made.
 var _t := 0.0
-var _sprite: Texture2D
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
-	rotation = randf() * TAU
-	_sprite = SpriteCatalog.texture(SpriteCatalog.SCORCH)
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
 func _process(delta: float) -> void:
@@ -34,5 +32,6 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	if _sprite:
-		draw_texture_rect(_sprite, Rect2(-radius, -radius, radius * 2.0, radius * 2.0), false)
+	var tex := SpriteCatalog.texture("tiles/scorch.png")
+	if tex:
+		draw_texture_rect(tex, Rect2(-radius, -radius, radius * 2.0, radius * 2.0), false)

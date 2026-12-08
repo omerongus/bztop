@@ -47,6 +47,19 @@ static func unit(u: Unit, material: Callable) -> Node3D:
 	return build(u.stats, u.is_mobile(), u.look_team(), u.cockpit, threat_range(u), material)
 
 
+## Adds the pixel-art model of `art` in `layer` under `parent` (the same part
+## list as the sprites), or returns null when there is none.
+static func _model(parent: Node3D, art: String, layer: String, team: Team.Id) -> MeshInstance3D:
+	var mesh := PixelModels.mesh(art, layer, team)
+	if mesh == null:
+		return null
+	var instance := MeshInstance3D.new()
+	instance.name = "Model"
+	instance.mesh = mesh
+	parent.add_child(instance)
+	return instance
+
+
 ## Proxy from data: the unit's look (`stats`), whether it moves, the team it
 ## shows, its cockpit (or null) and its threat range in px (0 = no ring).
 static func build(stats: UnitStats, mobile: bool, look_team: Team.Id, cockpit: Cockpit, reach: float, material: Callable) -> Node3D:
@@ -62,7 +75,19 @@ static func build(stats: UnitStats, mobile: bool, look_team: Team.Id, cockpit: C
 	root.add_child(turret)
 	var paint: Array[MeshInstance3D] = []
 	var top := 0.0  # where the top part sits
-	if stats.on_foot:
+	var art := SpriteCatalog.art_name(stats.resource_path.get_file().get_basename())
+	var models: Array[MeshInstance3D] = []
+	var body_model := _model(hull, art, "hull", look_team)
+	if body_model:
+		models.append(body_model)
+		top = body_model.mesh.get_aabb().end.y
+		if mobile and not stats.on_foot:
+			_hover_glow(hull, r, team)  # the lift fans light the ground
+		var gun := _model(turret, art, "top", look_team)
+		if gun:
+			models.append(gun)
+			top = maxf(top, gun.mesh.get_aabb().end.y)
+	elif stats.on_foot:
 		top = _pilot(hull, r, armour, team, material, paint)
 	elif stats.hull_shape == UnitStats.HullShape.PAD:
 		top = _tower(hull, stats, r, armour, team, material, paint)
@@ -72,8 +97,10 @@ static func build(stats: UnitStats, mobile: bool, look_team: Team.Id, cockpit: C
 		top = _hover_box(hull, r, armour, team, material, paint)
 	else:
 		top = _hover_wedge(hull, r, armour, team, material, paint)
-	turret.position.y = top
-	_top_part(turret, stats, r, armour, team, material, paint)
+	if models.is_empty():
+		turret.position.y = top
+		_top_part(turret, stats, r, armour, team, material, paint)
+	root.set_meta(&"models", models)
 	if cockpit:
 		var hatch := _mesh(_sphere(cockpit.hatch_radius * S * 1.15, 0.6), FirstPersonLook.glow(Color(0.65, 0.95, 1.0), 1.4))
 		hatch.name = "Hatch"
@@ -81,7 +108,9 @@ static func build(stats: UnitStats, mobile: bool, look_team: Team.Id, cockpit: C
 		hatch.position = Vector3(off.x, top - 0.02, off.y)
 		hull.add_child(hatch)
 	root.set_meta(&"paint", paint)
-	root.add_child(_label("Empty", "EMPTY", top + r + 0.9, Color(0.85, 0.85, 0.85), 40))
+	var empty_label := _label("Empty", "EMPTY", top + r + 0.6, Color(0.85, 0.85, 0.85), 32)
+	empty_label.offset = Vector2(0, 40)  # a line above the name, at any distance
+	root.add_child(empty_label)
 	var info := _label("Info", stats.display_name.to_upper(), top + r + 0.6, team.lightened(0.3), 32)
 	root.add_child(info)
 	var bar := _mesh(_quad(Vector2(maxf(r * 1.4, 1.0), 0.14)), _health_bar_material())
@@ -120,6 +149,10 @@ static func update_unit(u: Unit, proxy: Node3D, material: Callable, state: Dicti
 			elif empty:
 				color = color.darkened(0.3)
 			mesh.material_override = material.call(color)
+		# A model keeps its own colours (the EMPTY tag marks a hulk): only a hit repaints it.
+		var override: Material = material.call(Color(1.0, 0.95, 0.85)) if paint_state == "flash" else null
+		for model: MeshInstance3D in proxy.get_meta(&"models"):
+			model.material_override = override
 	var hatch := proxy.get_node_or_null("Hull/Hatch") as MeshInstance3D
 	if hatch:
 		var pulse := 1.0 + 0.9 * (0.5 + 0.5 * sin(float(state.get("time", 0.0)) * 5.0))
@@ -296,28 +329,17 @@ static func _hover_glow(hull: Node3D, r: float, team: Color) -> void:
 
 # --- Buildings ----------------------------------------------------------------
 
-## Proxy of a Foundry or Factory: a "Body" scaled to the (un)deployed
-## footprint each frame (a block with an upper deck and a team band), a
-## "Beacon" on top, and the same "Info" and "Health" as units.
-static func building(b: MobileBuilding, material: Callable) -> Node3D:
+## Proxy of a Foundry or Factory: its "Packed" and "Open" models (one shown),
+## a "Beacon" on top, and the same "Info" and "Health" as units.
+static func building(b: MobileBuilding, _material: Callable) -> Node3D:
 	var root := Node3D.new()
-	var body := Node3D.new()
-	body.name = "Body"
-	root.add_child(body)
-	var armour := armour_color(b.team)
+	var art := SpriteCatalog.art_name(SpriteCatalog.key_of(b))
 	var team := Team.color_of(b.team)
-	var base := _mesh(_box(Vector3.ONE), material.call(armour))
-	base.position.y = 0.5
-	body.add_child(base)
-	var deck := _mesh(_box(Vector3(0.55, 0.4, 0.62)), material.call(armour.darkened(0.15)))
-	deck.position = Vector3(-0.12, 1.2, 0.0)
-	body.add_child(deck)
-	var stack := _mesh(_box(Vector3(0.12, 0.5, 0.12)), material.call(Color(0.15, 0.15, 0.14)))
-	stack.position = Vector3(0.28, 1.25, 0.3)
-	body.add_child(stack)
-	var band := _mesh(_box(Vector3(1.01, 0.05, 1.01)), FirstPersonLook.glow(team, 1.6))
-	band.position.y = 0.8
-	body.add_child(band)
+	for part in [["Packed", art + "_packed"], ["Open", art]]:
+		var node := Node3D.new()
+		node.name = part[0]
+		root.add_child(node)
+		_model(node, part[1], "hull", b.team)
 	var beacon := _mesh(_sphere(0.35, 1.0), FirstPersonLook.glow(Color(1.0, 0.75, 0.3), 2.5))
 	beacon.name = "Beacon"
 	root.add_child(beacon)
@@ -328,18 +350,16 @@ static func building(b: MobileBuilding, material: Callable) -> Node3D:
 	return root
 
 
-## Sizes the building between packed and deployed and places its labels.
+## Shows the packed or the open model and places the labels over it.
 static func update_building(b: MobileBuilding, proxy: Node3D, state: Dictionary) -> void:
 	var deployed := b.deploy_ratio()
-	var footprint := b.size * S
-	var packed := Vector2.ONE * b.stats.radius * 2.0 * S
-	var size := packed.lerp(footprint, deployed)
-	var height := lerpf(2.2, 5.0, deployed)
-	var lift := (1.0 - deployed) * HOVER
-	var body := proxy.get_node("Body") as Node3D
-	body.scale = Vector3(size.x, height, size.y)
-	body.position.y = lift
-	var top := lift + height * 1.4
+	var packed := proxy.get_node("Packed") as Node3D
+	var open := proxy.get_node("Open") as Node3D
+	packed.visible = deployed < 0.5
+	open.visible = not packed.visible
+	packed.rotation.y = -b.hull.global_rotation
+	var shown := (packed if packed.visible else open).get_node_or_null("Model") as MeshInstance3D
+	var top := shown.mesh.get_aabb().end.y if shown else 4.0
 	var beacon := proxy.get_node("Beacon") as MeshInstance3D
 	beacon.position.y = top + 0.4
 	beacon.visible = deployed >= 1.0 or fmod(float(state.get("time", 0.0)), 0.8) < 0.4  # blinks while (un)deploying
@@ -552,10 +572,12 @@ static func _label(node_name: String, text: String, y: float, color: Color, font
 	label.name = node_name
 	label.text = text
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.font = HudTheme.font()
 	label.font_size = font_size
-	label.pixel_size = 0.011
-	label.fixed_size = false
-	label.outline_size = 10
+	label.pixel_size = 0.0015  # fixed_size: a constant size on screen, big enough for 360 rows
+	label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	label.fixed_size = true
+	label.outline_size = 8
 	label.position.y = y
 	label.modulate = color
 	label.no_depth_test = false

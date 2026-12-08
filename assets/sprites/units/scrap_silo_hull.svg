@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120"><g stroke="#12140f" stroke-width="1.5" stroke-linejoin="round">
-<polygon points="78.5,52.3 78.5,67.7 67.7,78.5 52.3,78.5 41.5,67.7 41.5,52.3 52.3,41.5 67.7,41.5" fill="#3a3a36"/>
-<polygon points="74,54 74,66 66,74 54,74 46,66 46,54 54,46 66,46" fill="#55554e"/>
-<path d="M78.5 52.3 L78.5 67.7 M52.3 78.5 L67.7 78.5 M41.5 52.3 L41.5 67.7 M52.3 41.5 L67.7 41.5" stroke="#ff00ff" stroke-width="3"/>
-<circle cx="60" cy="60" r="11" fill="#2a2d27"/><path d="M50 60 L70 60 M60 50 L60 70" stroke="#6d7363" stroke-width="1"/>
-</g></svg>

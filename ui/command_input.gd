@@ -88,7 +88,7 @@ const GROUP := "command_input"
 func _ready() -> void:
 	add_to_group(GROUP)
 	_box_layer = CanvasLayer.new()
-	_box_layer.layer = 5
+	_box_layer.layer = 8  # the drag box stays sharp, above the screen effects
 	add_child(_box_layer)
 	_box = Control.new()
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE

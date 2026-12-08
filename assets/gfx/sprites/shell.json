@@ -1,0 +1,15 @@
+{
+ "name": "Shell",
+ "headings": 32,
+ "art_pixel": 1.8,
+ "layers": {
+  "hull": {
+   "frame": 16,
+   "columns": 8,
+   "headings": 32,
+   "fans": [],
+   "headlights": [],
+   "ground_glow": []
+  }
+ }
+}

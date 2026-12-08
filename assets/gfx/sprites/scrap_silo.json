@@ -1,0 +1,30 @@
+{
+ "name": "Scrap Silo",
+ "headings": 1,
+ "art_pixel": 1.8,
+ "layers": {
+  "hull": {
+   "frame": 56,
+   "columns": 1,
+   "headings": 1,
+   "fans": [],
+   "headlights": [],
+   "ground_glow": [
+    [
+     0,
+     0,
+     62,
+     "team",
+     0.5
+    ],
+    [
+     48,
+     32,
+     26,
+     "warm",
+     0.6
+    ]
+   ]
+  }
+ }
+}

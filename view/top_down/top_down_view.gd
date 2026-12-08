@@ -9,6 +9,8 @@ extends WorldView
 
 ## Camera following the player (created in _ready).
 var camera: CameraRig
+## World-space labels, bars and order markers, above the screen effects.
+var _marks: CanvasLayer
 
 
 ## Factory shared by the running view and the editor (WorldView.attach()):
@@ -44,8 +46,25 @@ func _ready() -> void:
 	add_child(camera)
 	camera.make_current()
 	add_child(FogVisual.new())
-	add_child(CommandOverlayVisual.new())
-	add_child(DebugOverlayVisual.new())
+	marks_layer().add_child(CommandOverlayVisual.new())
+	marks_layer().add_child(DebugOverlayVisual.new())
+
+
+## The layer for marks: it follows the camera but isn't touched by the screen
+## effects (ScreenEffects is on layer 6).
+func marks_layer() -> CanvasLayer:
+	if _marks == null:
+		_marks = CanvasLayer.new()
+		_marks.name = "Marks"
+		_marks.layer = 7
+		_marks.follow_viewport_enabled = true
+		add_child(_marks)
+	return _marks
+
+
+func _process(_delta: float) -> void:
+	if _marks:
+		_marks.visible = not FirstPersonView.is_on(get_tree())  # it would cover the 3D view
 
 
 func make_visual(entity: Node, kind: StringName) -> void:
@@ -57,17 +76,13 @@ func spawn_effect(kind: StringName, ground_pos: Vector2, params: Dictionary) -> 
 		EFFECT_EXPLOSION:
 			if not Visibility.player_sees(get_tree(), ground_pos):
 				return  # hidden by the fog of war
-			var e := ExplosionVisual.new()
-			e.radius = params.get("radius", 20.0)
-			e.color = params.get("color", Color.ORANGE)
-			e.duration = params.get("duration", 0.3)
-			e.position = ground_pos
-			if e.radius >= ScorchVisual.MIN_RADIUS and get_tree().get_nodes_in_group(ScorchVisual.GROUP).size() < ScorchVisual.MAX_MARKS:
+			var radius: float = params.get("radius", 20.0)
+			if radius >= ScorchVisual.MIN_RADIUS and get_tree().get_nodes_in_group(ScorchVisual.GROUP).size() < ScorchVisual.MAX_MARKS:
 				var scorch := ScorchVisual.new()
-				scorch.radius = e.radius * 0.8
+				scorch.radius = radius * 0.8
 				scorch.position = ground_pos
 				add_child(scorch)
-			add_child(e)
+			ExplosionVisual.spawn(self, ground_pos, radius)
 		_:
 			push_error("TopDownView: unknown effect '%s'" % kind)
 

@@ -1,0 +1,92 @@
+{
+ "explosion_large": {
+  "name": "Explosion, large",
+  "frame": 72,
+  "frames": 18,
+  "columns": 8,
+  "fps": 20,
+  "loops": false,
+  "headings": 1
+ },
+ "explosion_small": {
+  "name": "Explosion, small",
+  "frame": 32,
+  "frames": 12,
+  "columns": 8,
+  "fps": 20,
+  "loops": false,
+  "headings": 1
+ },
+ "hit": {
+  "name": "Hit",
+  "frame": 18,
+  "frames": 6,
+  "columns": 6,
+  "fps": 18,
+  "loops": false,
+  "headings": 1
+ },
+ "smoke": {
+  "name": "Smoke puff",
+  "frame": 18,
+  "frames": 9,
+  "columns": 8,
+  "fps": 10,
+  "loops": false,
+  "headings": 1
+ },
+ "fire": {
+  "name": "Fire",
+  "frame": 18,
+  "frames": 8,
+  "columns": 8,
+  "fps": 10,
+  "loops": true,
+  "headings": 1
+ },
+ "sparks": {
+  "name": "Work sparks",
+  "frame": 20,
+  "frames": 12,
+  "columns": 8,
+  "fps": 12,
+  "loops": true,
+  "headings": 1
+ },
+ "dust": {
+  "name": "Hover dust",
+  "frame": 56,
+  "frames": 8,
+  "columns": 8,
+  "fps": 8,
+  "loops": true,
+  "headings": 1
+ },
+ "muzzle_cannon": {
+  "name": "Cannon flash",
+  "frame": 34,
+  "frames": 3,
+  "columns": 3,
+  "fps": 18,
+  "loops": false,
+  "headings": 32
+ },
+ "muzzle_gun": {
+  "name": "Machine-gun flash",
+  "frame": 16,
+  "frames": 2,
+  "columns": 2,
+  "fps": 24,
+  "loops": false,
+  "headings": 32
+ },
+ "pickup": {
+  "name": "Scrap collected",
+  "frame": 14,
+  "frames": 6,
+  "columns": 6,
+  "fps": 15,
+  "loops": false,
+  "headings": 1
+ }
+}

@@ -1,36 +1,33 @@
 class_name ScrapVisual
 extends Node2D
-## Top-down scrap piece: a random scrap sprite (or a beige shard) at a random angle.
-
-const SHAPE := [Vector2(-7, -4), Vector2(2, -8), Vector2(8, 0), Vector2(1, 7), Vector2(-6, 4)]
-
+## Top-down scrap piece: one of the small scrap piles, with its amber cells
+## glowing so it can be found in the dark.
 
 ## Seconds until the next fog check (scrap doesn't move: no need every frame).
 var _check := 0.0
-
-
-## This piece's sprite (one of SpriteCatalog.SCRAP), or null.
-var _sprite: Texture2D
+## Which pile art this piece uses.
+var _variant := 0
 
 
 func _ready() -> void:
-	rotation = randf() * TAU
-	_sprite = SpriteCatalog.texture(SpriteCatalog.SCRAP[randi() % SpriteCatalog.SCRAP.size()])
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_variant = randi() % SpriteCatalog.SCRAP_PIECES
+	PaintLayer.add(self, "Glow", _paint.bind("_glow"), true)
 
 
 func _process(delta: float) -> void:
 	_check -= delta
 	if _check <= 0.0:
 		_check = 0.25
+		global_rotation = 0.0  # the light is drawn into the art
 		visible = Visibility.player_sees(get_tree(), get_parent().global_position)  # fog of war
 
 
 func _draw() -> void:
-	if _sprite:
-		draw_texture_rect(_sprite, Rect2(-10, -10, 20, 20), false)
-		return
-	var c := Color(0.75, 0.7, 0.55)
-	var pts := PackedVector2Array(SHAPE)
-	draw_colored_polygon(pts, c.darkened(0.3))
-	pts.append(pts[0])
-	draw_polyline(pts, c, 1.5)
+	_paint(self, "")
+
+
+func _paint(canvas: CanvasItem, suffix: String) -> void:
+	var tex := SpriteCatalog.texture("sprites/scrap_%d%s.png" % [_variant, suffix])
+	if tex:
+		SpriteCatalog.draw_cell(canvas, tex, 0, tex.get_width(), 1)

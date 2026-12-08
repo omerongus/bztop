@@ -1,0 +1,30 @@
+{
+ "name": "Tech Center",
+ "headings": 1,
+ "art_pixel": 1.8,
+ "layers": {
+  "hull": {
+   "frame": 64,
+   "columns": 1,
+   "headings": 1,
+   "fans": [],
+   "headlights": [],
+   "ground_glow": [
+    [
+     -30,
+     0,
+     48,
+     "team",
+     0.62
+    ],
+    [
+     10,
+     40,
+     40,
+     "team",
+     0.5
+    ]
+   ]
+  }
+ }
+}

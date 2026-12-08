@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
-<g fill="none" stroke="#b9a874" stroke-width="1.5" opacity="0.45">
-<path d="M6 30 Q40 16 70 28 T124 24"/><path d="M4 70 Q34 58 66 72 T124 66"/><path d="M8 108 Q44 96 72 110 T124 104"/>
-</g>
-<g fill="#8c7d55" opacity="0.5"><circle cx="40" cy="48" r="2"/><circle cx="96" cy="90" r="2"/><circle cx="18" cy="88" r="1.5"/></g>
-</svg>
