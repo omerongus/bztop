@@ -5,6 +5,9 @@ Hovertank action-RTS in Godot 4.7 (GDScript). Original IP: own names, units and 
 ## Run
 Open the project in Godot 4.7 and press F5 (main scene: the main menu, `ui/main_menu.tscn`: pick the map, **Shattered Basin**, `world/map_02.tscn`, large, or **The Crossing**, `world/map_01.tscn`, small, and the settings, then Play; settings are saved to `user://settings.cfg`). Your Foundry starts **packed**: select it and press H to deploy it (or E to drive it somewhere and deploy there). Destroy the Red Foundry to win; lose yours and you lose. `world/test_arena.tscn` is a small sandbox for tuning (no commander, Foundries start deployed).
 
+## Releases
+Push a tag (`git tag v0.1.0 && git push origin v0.1.0`) and `.github/workflows/release.yml` builds Linux, Windows, macOS (universal, ad-hoc signed, not notarised) and web, and attaches the zips to a GitHub release. Pull requests build the same zips as run artifacts. The export presets are in `export_presets.cfg`; the Godot version is pinned in the workflow and `tools/godot.sha512`. The web zip must be served over HTTP.
+
 ## Controls
 | Action | Input |
 |---|---|

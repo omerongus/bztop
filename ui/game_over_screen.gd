@@ -55,6 +55,6 @@ func _on_match_ended(winner: Team.Id, loser: Team.Id) -> void:
 		if session:
 			session.close()  # online: ends the session for both
 		get_tree().change_scene_to_file(MainMenu.SCENE))
-	MenuPanel.add_button(box, "Quit", func(): get_tree().quit())
+	MenuPanel.add_quit_button(box, get_tree())
 	visible = true
 	get_tree().paused = true

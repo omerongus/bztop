@@ -71,7 +71,8 @@ func _ready() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	orders.add_child(spacer)
-	_order(orders, "Quit", func(): get_tree().quit())
+	if not OS.has_feature("web"):  # a web game can't close its tab
+		_order(orders, "Quit", func(): get_tree().quit())
 
 	_header = HudHeader.new()
 	screen.add_child(_header)
