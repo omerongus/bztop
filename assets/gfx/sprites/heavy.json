@@ -1,0 +1,47 @@
+{
+ "name": "Heavy Tank",
+ "headings": 32,
+ "art_pixel": 1.8,
+ "layers": {
+  "hull": {
+   "frame": 48,
+   "columns": 8,
+   "headings": 32,
+   "fans": [
+    [
+     -15,
+     19,
+     6.8
+    ],
+    [
+     11.4,
+     16.6,
+     4.6
+    ],
+    [
+     12.6,
+     -17.6,
+     4.9
+    ],
+    [
+     -11.4,
+     -17.6,
+     4.9
+    ]
+   ],
+   "headlights": [
+    [
+     28,
+     -17
+    ]
+   ],
+   "ground_glow": []
+  },
+  "top": {
+   "frame": 56,
+   "columns": 8,
+   "headings": 32,
+   "muzzle_x": 45.6
+  }
+ }
+}

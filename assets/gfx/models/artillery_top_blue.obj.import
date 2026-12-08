@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cejmwvdwdvjyy"
+path="res://.godot/imported/artillery_top_blue.obj-d5469f98fe3b4b3db69df025627707bb.mesh"
+
+[deps]
+
+files=["res://.godot/imported/artillery_top_blue.obj-d5469f98fe3b4b3db69df025627707bb.mesh"]
+
+source_file="res://assets/gfx/models/artillery_top_blue.obj"
+dest_files=["res://.godot/imported/artillery_top_blue.obj-d5469f98fe3b4b3db69df025627707bb.mesh", "res://.godot/imported/artillery_top_blue.obj-d5469f98fe3b4b3db69df025627707bb.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

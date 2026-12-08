@@ -1,0 +1,41 @@
+{
+ "name": "Assault Tank",
+ "headings": 32,
+ "art_pixel": 1.8,
+ "layers": {
+  "hull": {
+   "frame": 44,
+   "columns": 8,
+   "headings": 32,
+   "fans": [
+    [
+     -1.6,
+     -19.6,
+     6.6
+    ],
+    [
+     -2,
+     20,
+     7.2
+    ]
+   ],
+   "headlights": [
+    [
+     30.4,
+     -27
+    ],
+    [
+     30.4,
+     27
+    ]
+   ],
+   "ground_glow": []
+  },
+  "top": {
+   "frame": 36,
+   "columns": 8,
+   "headings": 32,
+   "muzzle_x": 26.0
+  }
+ }
+}

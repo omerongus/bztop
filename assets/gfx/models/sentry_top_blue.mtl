@@ -1,0 +1,30 @@
+newmtl steel
+Kd 0.427 0.459 0.478
+Ks 0 0 0
+
+newmtl dark
+Kd 0.188 0.216 0.227
+Ks 0 0 0
+
+newmtl hull
+Kd 0.337 0.376 0.282
+Ks 0 0 0
+
+newmtl team
+Kd 0.184 0.424 0.796
+Ks 0 0 0
+
+newmtl rust
+Kd 0.498 0.247 0.153
+Ks 0 0 0
+
+newmtl eye
+Kd 0.361 0.961 0.604
+Ks 0 0 0
+Ke 0.361 0.961 0.604
+
+newmtl tlight
+Kd 0.561 0.878 1.000
+Ks 0 0 0
+Ke 0.561 0.878 1.000
+

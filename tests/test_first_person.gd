@@ -99,7 +99,7 @@ func test_artillery_and_tank_silhouettes_differ() -> void:
 	var material := func(c: Color): return StandardMaterial3D.new()
 	var a := FirstPersonProxies.build(load("res://data/units/artillery.tres"), true, Team.Id.BLUE, null, 0.0, material)
 	var b := FirstPersonProxies.build(load("res://data/units/light_tank.tres"), true, Team.Id.BLUE, null, 0.0, material)
-	assert_true(_mesh_count(a) != _mesh_count(b), "artillery and tank are built differently")
+	assert_true(a.get_node("Hull/Model").mesh != b.get_node("Hull/Model").mesh, "artillery and tank are built differently")
 	a.free()
 	b.free()
 
@@ -121,9 +121,3 @@ func _unit(scene_name: String) -> Unit:
 	(Engine.get_main_loop() as SceneTree).root.add_child(unit)  # @onready components
 	return unit
 
-
-func _mesh_count(node: Node) -> int:
-	var count := 1 if node is MeshInstance3D else 0
-	for child in node.get_children():
-		count += _mesh_count(child)
-	return count

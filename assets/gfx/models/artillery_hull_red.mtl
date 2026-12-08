@@ -1,0 +1,61 @@
+newmtl steel
+Kd 0.427 0.459 0.478
+Ks 0 0 0
+
+newmtl hazard
+Kd 0.690 0.478 0.141
+Ks 0 0 0
+
+newmtl hull
+Kd 0.337 0.376 0.282
+Ks 0 0 0
+
+newmtl team
+Kd 0.698 0.188 0.133
+Ks 0 0 0
+
+newmtl rust
+Kd 0.498 0.247 0.153
+Ks 0 0 0
+
+newmtl amber
+Kd 1.000 0.812 0.353
+Ks 0 0 0
+Ke 1.000 0.812 0.353
+
+newmtl dark
+Kd 0.188 0.216 0.227
+Ks 0 0 0
+
+newmtl tcoil
+Kd 1.000 0.604 0.486
+Ks 0 0 0
+Ke 1.000 0.604 0.486
+
+newmtl bladed
+Kd 0.039 0.047 0.063
+Ks 0 0 0
+
+newmtl eye
+Kd 0.361 0.961 0.604
+Ks 0 0 0
+Ke 0.361 0.961 0.604
+
+newmtl tarp
+Kd 0.357 0.337 0.220
+Ks 0 0 0
+
+newmtl scrap2
+Kd 0.788 0.561 0.259
+Ks 0 0 0
+
+newmtl tlight
+Kd 1.000 0.604 0.486
+Ks 0 0 0
+Ke 1.000 0.604 0.486
+
+newmtl white
+Kd 1.000 0.965 0.847
+Ks 0 0 0
+Ke 1.000 0.965 0.847
+

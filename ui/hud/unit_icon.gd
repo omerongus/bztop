@@ -1,10 +1,10 @@
 class_name UnitIcon
 extends Control
-## Selection-panel tile for one unit: team-coloured box with the unit's short
-## name and a health bar. Click = select only this unit; Shift+click = drop it.
+## Selection-panel tile for one unit: its phosphor icon (or short name) in a
+## team-coloured box with a health bar. Click = select only this unit; Shift+click = drop it.
 
 ## Tile size in px.
-const SIZE := Vector2(28, 28)
+const SIZE := Vector2(44, 38)
 
 ## The unit shown (may die while shown).
 var unit: Unit
@@ -13,6 +13,7 @@ var unit: Unit
 func _init() -> void:
 	custom_minimum_size = SIZE
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_to_group(Hud.BLOCKING_GROUP)
 
 
@@ -36,10 +37,14 @@ func _draw() -> void:
 		draw_rect(rect, Color(0.2, 0.2, 0.2, 0.6))
 		return
 	var color := Team.color_of(unit.team)
-	draw_rect(rect, color.darkened(0.6))
+	draw_rect(rect, color.darkened(0.8))
 	draw_rect(rect, color, false, 1.0)
-	draw_string(get_theme_default_font(), Vector2(0, 16), unit.stats.short_name,
-		HORIZONTAL_ALIGNMENT_CENTER, size.x, HudTheme.SMALL_FONT_SIZE, HudTheme.TEXT_COLOR)
+	var icon := SpriteCatalog.unit_icon(SpriteCatalog.key_of(unit))
+	if icon:
+		draw_texture(icon, Vector2((size.x - icon.get_width()) * 0.5, 1.0).floor())
+	else:
+		draw_string(get_theme_default_font(), Vector2(0, 16), unit.stats.short_name,
+			HORIZONTAL_ALIGNMENT_CENTER, size.x, HudTheme.SMALL_FONT_SIZE, HudTheme.TEXT_COLOR)
 	var ratio := unit.health.ratio()
 	var bar := Rect2(2, size.y - 5, size.x - 4, 3)
 	draw_rect(bar, Color(0, 0, 0, 0.7))

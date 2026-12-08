@@ -1,0 +1,37 @@
+{
+ "name": "Repair Depot",
+ "headings": 1,
+ "art_pixel": 1.8,
+ "layers": {
+  "hull": {
+   "frame": 58,
+   "columns": 1,
+   "headings": 1,
+   "fans": [],
+   "headlights": [],
+   "ground_glow": [
+    [
+     54,
+     0,
+     46,
+     "warm",
+     0.8
+    ],
+    [
+     0,
+     -42,
+     44,
+     "team",
+     0.6
+    ],
+    [
+     0,
+     46,
+     44,
+     "team",
+     0.6
+    ]
+   ]
+  }
+ }
+}

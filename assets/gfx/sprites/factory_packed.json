@@ -1,0 +1,45 @@
+{
+ "name": "Factory, packed",
+ "headings": 32,
+ "art_pixel": 1.8,
+ "layers": {
+  "hull": {
+   "frame": 96,
+   "columns": 8,
+   "headings": 32,
+   "fans": [
+    [
+     36,
+     -36,
+     10
+    ],
+    [
+     -40,
+     -36,
+     10
+    ],
+    [
+     -40,
+     36,
+     10
+    ],
+    [
+     36,
+     37,
+     11.8
+    ]
+   ],
+   "headlights": [
+    [
+     60,
+     -22
+    ],
+    [
+     60,
+     22
+    ]
+   ],
+   "ground_glow": []
+  }
+ }
+}

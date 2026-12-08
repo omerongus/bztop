@@ -1,0 +1,47 @@
+{
+ "name": "Artillery",
+ "headings": 32,
+ "art_pixel": 1.8,
+ "layers": {
+  "hull": {
+   "frame": 58,
+   "columns": 8,
+   "headings": 32,
+   "fans": [
+    [
+     11.6,
+     -12.6,
+     4.1
+    ],
+    [
+     11.6,
+     12.6,
+     4.1
+    ],
+    [
+     -11.4,
+     -12.6,
+     4.1
+    ],
+    [
+     -11.4,
+     13,
+     4.5
+    ]
+   ],
+   "headlights": [
+    [
+     26.4,
+     13
+    ]
+   ],
+   "ground_glow": []
+  },
+  "top": {
+   "frame": 70,
+   "columns": 8,
+   "headings": 32,
+   "muzzle_x": 58.0
+  }
+ }
+}

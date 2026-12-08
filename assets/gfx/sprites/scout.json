@@ -1,0 +1,37 @@
+{
+ "name": "Scout",
+ "headings": 32,
+ "art_pixel": 1.8,
+ "layers": {
+  "hull": {
+   "frame": 40,
+   "columns": 8,
+   "headings": 32,
+   "fans": [
+    [
+     -6.6,
+     -9.4,
+     4
+    ],
+    [
+     -6,
+     10.4,
+     4.5
+    ]
+   ],
+   "headlights": [
+    [
+     30,
+     0
+    ]
+   ],
+   "ground_glow": []
+  },
+  "top": {
+   "frame": 22,
+   "columns": 8,
+   "headings": 32,
+   "muzzle_x": 14.6
+  }
+ }
+}

@@ -1,0 +1,37 @@
+{
+ "name": "Light Tank",
+ "headings": 32,
+ "art_pixel": 1.8,
+ "layers": {
+  "hull": {
+   "frame": 36,
+   "columns": 8,
+   "headings": 32,
+   "fans": [
+    [
+     -0.4,
+     -14,
+     5.3
+    ],
+    [
+     -1.6,
+     14.6,
+     5.9
+    ]
+   ],
+   "headlights": [
+    [
+     19,
+     -14
+    ]
+   ],
+   "ground_glow": []
+  },
+  "top": {
+   "frame": 44,
+   "columns": 8,
+   "headings": 32,
+   "muzzle_x": 34.0
+  }
+ }
+}

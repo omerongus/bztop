@@ -14,7 +14,7 @@ const SECTION := "settings"
 static func keys() -> Array[String]:
 	return [GameRules.FRIENDLY_FIRE, GameRules.SALVAGE_MULTIPLIER, GameRules.FOG_OF_WAR,
 		GameRules.DIFFICULTY, AudioDirector.SETTING, Hud.SCALE_SETTING, MapCatalog.SETTING,
-		TutorialCatalog.SETTING_MISSION, TutorialCatalog.SETTING_DONE]
+		TutorialCatalog.SETTING_MISSION, TutorialCatalog.SETTING_DONE, ScreenEffects.SETTING]
 
 
 ## Writes the current values of keys() to `path`. Returns the error code.

@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://b3bxrgdocgj78"
+path="res://.godot/imported/scout_hull_red.obj-8a6166d39624f0c874edefe43dd1762f.mesh"
+
+[deps]
+
+files=["res://.godot/imported/scout_hull_red.obj-8a6166d39624f0c874edefe43dd1762f.mesh"]
+
+source_file="res://assets/gfx/models/scout_hull_red.obj"
+dest_files=["res://.godot/imported/scout_hull_red.obj-8a6166d39624f0c874edefe43dd1762f.mesh", "res://.godot/imported/scout_hull_red.obj-8a6166d39624f0c874edefe43dd1762f.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

@@ -1,8 +1,8 @@
 class_name FirstPersonLook
 ## The first-person art direction in one place: military retro-futurism, a
 ## cold-war tank crew on a dead moon. Dark sky with stars and a ringed planet,
-## low sun, dusty regolith ground with a faint vector grid, phosphor-green
-## and amber HUD colours, and a light CRT overlay (scanlines, vignette).
+## low sun, night regolith ground with a faint survey grid, and phosphor-green
+## and amber HUD colours (the glass over it is ScreenEffects).
 ## All shaders and colours are original.
 
 ## HUD phosphor green (normal readouts).
@@ -11,8 +11,10 @@ const HUD_GREEN := Color(0.45, 1.0, 0.55)
 const HUD_AMBER := Color(1.0, 0.72, 0.25)
 ## HUD red (danger).
 const HUD_RED := Color(1.0, 0.32, 0.25)
-## Horizon dust: fog and sky band.
-const DUST := Color(0.36, 0.29, 0.23)
+## Night haze: fog and sky band.
+const DUST := Color(0.13, 0.15, 0.21)
+## Cool fill light, so the shaded sides keep their colours at night.
+const MOONLIGHT := Color(0.52, 0.58, 0.74)
 ## Rotation of the sun (low, for long shadows).
 const SUN_ROTATION := Vector3(-27.0, 38.0, 0.0)
 
@@ -25,8 +27,9 @@ static func environment() -> Environment:
 	sky.sky_material = sky_material
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.9
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = MOONLIGHT
+	env.ambient_light_energy = 1.0
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.glow_enabled = true  # emissive trims, hatches and tracers bloom a little
 	env.glow_intensity = 0.7
@@ -51,13 +54,6 @@ static func sun() -> DirectionalLight3D:
 static func ground_material() -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = _shader(GROUND_SHADER)
-	return material
-
-
-## Full-screen CRT pass over the 3D view (scanlines and vignette).
-static func crt_material() -> ShaderMaterial:
-	var material := ShaderMaterial.new()
-	material.shader = _shader(CRT_SHADER)
 	return material
 
 
@@ -91,8 +87,8 @@ static func _shader(code: String) -> Shader:
 const SKY_SHADER := """
 shader_type sky;
 uniform vec3 zenith = vec3(0.015, 0.02, 0.05);
-uniform vec3 horizon = vec3(0.36, 0.29, 0.23);
-uniform vec3 below = vec3(0.09, 0.08, 0.07);
+uniform vec3 horizon = vec3(0.13, 0.15, 0.21);
+uniform vec3 below = vec3(0.04, 0.045, 0.065);
 uniform vec3 planet_dir = vec3(-0.55, 0.32, -0.77);
 uniform float planet_size = 0.2;
 
@@ -136,9 +132,9 @@ void sky() {
 
 const GROUND_SHADER := """
 shader_type spatial;
-uniform vec3 base_color = vec3(0.17, 0.155, 0.13);
-uniform vec3 dark_color = vec3(0.09, 0.085, 0.08);
-uniform vec3 line_color = vec3(0.22, 0.42, 0.26);
+uniform vec3 base_color = vec3(0.115, 0.13, 0.17);
+uniform vec3 dark_color = vec3(0.055, 0.063, 0.095);
+uniform vec3 line_color = vec3(0.2, 0.225, 0.265);
 varying vec3 world_pos;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -161,18 +157,5 @@ void fragment() {
 	ALBEDO = mix(ground, line_color, line);
 	EMISSION = line_color * line * 0.25;
 	ROUGHNESS = 1.0;
-}
-"""
-
-const CRT_SHADER := """
-shader_type canvas_item;
-uniform float scanline_strength = 0.07;
-uniform float vignette_strength = 0.55;
-
-void fragment() {
-	float line = 0.5 + 0.5 * sin(FRAGCOORD.y * 3.14159);
-	vec2 c = SCREEN_UV - 0.5;
-	float vignette = smoothstep(0.35, 0.85, length(c * vec2(1.0, 1.25)));
-	COLOR = vec4(0.0, 0.02, 0.0, line * scanline_strength + vignette * vignette_strength);
 }
 """

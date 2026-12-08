@@ -8,3 +8,4 @@
 /webversion/
 /SCRAPFRONT.*
 /libwebrtc_native.*
+__pycache__/
