@@ -35,7 +35,7 @@ func _ready() -> void:
 		get_tree().paused = false
 		_leave_online()
 		get_tree().change_scene_to_file(MainMenu.SCENE))
-	MenuPanel.add_button(_box, "Quit", func(): get_tree().quit())
+	MenuPanel.add_quit_button(_box, get_tree())
 	_refresh()
 	visible = false
 

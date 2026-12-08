@@ -43,6 +43,12 @@ static func build(parent: Node, title: String) -> VBoxContainer:
 	return box
 
 
+## A Quit button, left out in the browser (a web game can't close its tab).
+static func add_quit_button(box: VBoxContainer, tree: SceneTree) -> void:
+	if not OS.has_feature("web"):
+		add_button(box, "Quit", func(): tree.quit())
+
+
 static func add_button(box: VBoxContainer, text: String, on_pressed: Callable) -> Button:
 	var button := Button.new()
 	button.theme_type_variation = HudTheme.MENU_BUTTON

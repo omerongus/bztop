@@ -41,6 +41,10 @@ func _ready() -> void:
 		DisplayServer.clipboard_set(_code.text)
 		_copy_button.text = "Copied!")
 	_paste = _text_box(box, true)
+	if OS.has_feature("web"):
+		# The browser clipboard is read late: a paste gives what was read last
+		# (often our own code). Asking on focus refreshes it before Ctrl+V.
+		_paste.focus_entered.connect(func(): DisplayServer.clipboard_get())
 	_paste_button = MenuPanel.add_button(box, "", _on_paste)
 	_lobby = VBoxContainer.new()
 	box.add_child(_lobby)
@@ -97,6 +101,10 @@ func _join() -> void:
 
 func _on_paste() -> void:
 	var text := _paste.text.strip_edges()
+	if text != "" and text == _code.text:
+		_status.text = "That is your own code. Paste the other player's code."
+		_paste.text = ""
+		return
 	if _paste_mode == &"join":
 		_session.join(text)
 	elif _paste_mode == &"accept":

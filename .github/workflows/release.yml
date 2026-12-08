@@ -1,0 +1,84 @@
+name: Build and release
+
+# Pushing a tag such as v0.1.0 builds Linux, Windows, macOS and web and
+# attaches them to a GitHub release. Pull requests that touch the project and
+# manual runs build only (download the zips from the run's artifacts).
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths-ignore: ["**.md", "playtests/**"]
+  workflow_dispatch:
+
+env:
+  # Change together with tools/godot.sha512.
+  GODOT_VERSION: "4.7.2"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cache Godot and export templates
+        uses: actions/cache@v6
+        with:
+          path: ~/godot-dl
+          key: godot-${{ env.GODOT_VERSION }}-${{ hashFiles('tools/godot.sha512') }}
+
+      - name: Install Godot
+        run: |
+          set -euo pipefail
+          release="$GODOT_VERSION-stable"
+          editor="Godot_v${release}_linux.x86_64"
+          templates="Godot_v${release}_export_templates.tpz"
+          mkdir -p ~/godot-dl && cd ~/godot-dl
+          for file in "$editor.zip" "$templates"; do
+            [ -f "$file" ] || curl -fsSLO "https://github.com/godotengine/godot-builds/releases/download/$release/$file"
+          done
+          sha512sum -c "$GITHUB_WORKSPACE/tools/godot.sha512"
+          unzip -qo "$editor.zip" -d "$RUNNER_TEMP/godot"
+          mv "$RUNNER_TEMP/godot/$editor" "$RUNNER_TEMP/godot/godot"
+          target=~/.local/share/godot/export_templates/"$GODOT_VERSION.stable"
+          mkdir -p "$target"
+          unzip -qo "$templates" -d "$RUNNER_TEMP/templates"
+          mv "$RUNNER_TEMP"/templates/templates/* "$target/"
+
+      - name: Export all platforms
+        run: tools/export.sh "$RUNNER_TEMP/godot/godot"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: builds
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 1  # about 150 MB a run; releases keep their own copy
+
+  release:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: builds
+          path: dist
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.zip \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --notes "
+          **Downloads**
+          - Windows: unzip, run SCRAPFRONT.exe (unsigned: More info, then Run anyway).
+          - Linux: unzip, run ./SCRAPFRONT.x86_64
+          - macOS: unzip and open the app once, then allow it in System Settings, Privacy & Security, Open Anyway (not notarised).
+          - Web: unzip and serve the folder over HTTP (python3 -m http.server); opening index.html directly does not work.
+          "
