@@ -15,6 +15,9 @@ var _fog_button: Button
 var _sound_button: Button
 var _scale_button: Button
 var _effects_button: Button
+var _color_button: Button
+var _hue_slider: HSlider
+var _preview: TextureRect
 
 
 func _ready() -> void:
@@ -40,7 +43,47 @@ func _ready() -> void:
 	_effects_button = MenuPanel.add_button(self, "", func():
 		ScreenEffects.set_enabled(not ScreenEffects.enabled())
 		_changed())
+	_add_color_picker()
 	refresh()
+
+
+## Team colour: a button that steps through the presets, a hue slider for
+## anything else, and a tank painted in the pick.
+func _add_color_picker() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	add_child(row)
+	_preview = TextureRect.new()
+	_preview.custom_minimum_size = Vector2(56, 56)
+	_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var sheet := SpriteCatalog.sheet("heavy", "hull")
+	if not sheet.is_empty():
+		var atlas := AtlasTexture.new()
+		atlas.atlas = sheet.texture
+		atlas.region = SpriteCatalog.region(0, sheet.frame, sheet.columns)
+		_preview.texture = atlas
+	row.add_child(_preview)
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(column)
+	_color_button = MenuPanel.add_button(column, "", func():
+		var next := (TeamPalette.choice_index(Team.player_color()) + 1) % TeamPalette.CHOICES.size()
+		_pick(TeamPalette.CHOICES[next].color))
+	_color_button.tooltip_text = "Your team's paint. The other side gets a colour that stands out."
+	_hue_slider = HSlider.new()
+	_hue_slider.min_value = 0.0
+	_hue_slider.max_value = 1.0
+	_hue_slider.step = 0.005
+	_hue_slider.tooltip_text = "Any hue"
+	_hue_slider.value_changed.connect(func(hue: float): _pick(TeamPalette.hue_color(hue)))
+	column.add_child(_hue_slider)
+
+
+func _pick(color: Color) -> void:
+	Team.set_player_color(color, get_tree())
+	_changed()
 
 
 func _changed() -> void:
@@ -63,3 +106,8 @@ func refresh() -> void:
 	_sound_button.text = "Sound: %s" % ("ON" if AudioDirector.enabled() else "OFF")
 	_scale_button.text = "UI scale: %d%%" % roundi(Hud.ui_scale() * 100.0)
 	_effects_button.text = "Screen effects: %s" % ("ON" if ScreenEffects.enabled() else "OFF")
+	var color := Team.player_color()
+	var index := TeamPalette.choice_index(color)
+	_color_button.text = "Team colour: %s" % (TeamPalette.CHOICES[index].name if index >= 0 else "Custom")
+	_hue_slider.set_value_no_signal(color.h)
+	_preview.material = SpriteCatalog.paint_material(color)

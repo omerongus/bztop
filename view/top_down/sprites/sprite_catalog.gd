@@ -88,11 +88,17 @@ static func _make_sheet(art: String, layer: String, team: Team.Id, damage: int) 
 static var _materials := {}
 
 
-## The ShaderMaterial for `team` (additive for glow layers); see team_paint.gdshaderinc.
+## The ShaderMaterial for `team`'s paint (additive for glow layers).
 static func team_material(team: Team.Id, additive := false) -> ShaderMaterial:
-	var paint := Team.paint_of(team)
-	var id := "%d/%s/%s" % [team, additive, paint.ramp[2].to_html()]
+	return paint_material(Team.paint_colors.get(team, Color.WHITE), additive)
+
+
+## The ShaderMaterial that paints a template sheet in the paint whose middle
+## shade is `color` (see team_paint.gdshaderinc); one per colour and kind.
+static func paint_material(color: Color, additive := false) -> ShaderMaterial:
+	var id := color.to_rgba32() * 2 + int(additive)
 	if not _materials.has(id):
+		var paint := TeamPalette.paint(color)
 		var material := ShaderMaterial.new()
 		material.shader = load("res://view/top_down/shaders/team_paint%s.gdshader" % ("_glow" if additive else ""))
 		for i in 5:

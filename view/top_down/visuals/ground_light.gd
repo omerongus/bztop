@@ -13,7 +13,7 @@ const CONE_ALPHA := 0.3
 
 
 static func team_light(team: Team.Id) -> Color:
-	return Color(1.0, 0.24, 0.15) if team == Team.Id.RED else Color(0.2, 0.5, 1.0)
+	return Team.paint_of(team).deep
 
 
 static func draw(canvas: CanvasItem, sheet: Dictionary, angle: float, team: Team.Id, lamps: bool) -> void:

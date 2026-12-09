@@ -17,8 +17,8 @@ func _process(delta: float) -> void:
 		_check = 0.2
 		var mine := get_parent() as Mine
 		visible = mine != null and mine.seen_by(Visibility.player_team(get_tree()))
-		if mine and material == null:
-			material = SpriteCatalog.team_material(mine.team)  # a mine never changes sides
+		if mine:
+			material = SpriteCatalog.team_material(mine.team)
 	queue_redraw()
 
 
