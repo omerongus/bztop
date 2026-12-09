@@ -31,8 +31,6 @@ var _top := {}
 var _shadow: PaintLayer
 var _light: PaintLayer
 var _glow: PaintLayer
-## Team whose paint is on the materials now (-1 = none yet).
-var _paint_team := -1
 var _marks: PaintLayer
 var _last_position := Vector2.ZERO
 ## What each layer group showed when last drawn (see _redraw_changes).
@@ -75,10 +73,11 @@ func _process(delta: float) -> void:
 	var damage := SpriteCatalog.damage_level(unit.health.ratio())
 	_hull = SpriteCatalog.sheet(_art, "hull", unit.look_team(), damage)
 	_top = SpriteCatalog.sheet(_art, "top", unit.look_team(), damage)
-	if _paint_team != unit.look_team():  # the team paint (a disguise changes it)
-		_paint_team = unit.look_team()
-		material = SpriteCatalog.team_material(_paint_team)
-		_glow.material = SpriteCatalog.team_material(_paint_team, true)
+	var paint := SpriteCatalog.team_material(unit.look_team())
+	if material != paint:  # the team paint (a disguise or a colour change alters it)
+		material = paint
+		_glow.material = SpriteCatalog.team_material(unit.look_team(), true)
+		_drawn_body = []
 	_glow.visible = not _is_empty()  # nobody aboard: the engines are off
 	_light.visible = not _is_empty()
 	_redraw_changes()
@@ -95,12 +94,12 @@ func _redraw_changes() -> void:
 		queue_redraw()
 		_shadow.queue_redraw()
 		_glow.queue_redraw()
-	var light := [body[0], body[2], _effect_frame("dust") % 8 if _moving and unit.is_mobile() else -1]
+	var light := [body[0], body[2], Team.paint_colors.get(body[2]), _effect_frame("dust") % 8 if _moving and unit.is_mobile() else -1]
 	if light != _drawn_light:
 		_drawn_light = light
 		_light.queue_redraw()
 	var marks := [unit.health.ratio(), unit.cargo.ratio() if unit.cargo else 0.0, _is_empty(), unit.disguise_team,
-		Visibility.player_team(get_tree()), unit.look_team(), _drop_and_aura()]
+		Visibility.player_team(get_tree()), unit.look_team(), Team.paint_colors.get(unit.look_team()), _drop_and_aura()]
 	if marks != _drawn_marks:
 		_drawn_marks = marks
 		_marks.queue_redraw()

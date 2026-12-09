@@ -40,3 +40,32 @@ func test_team_sprites_are_templates_the_game_recolours() -> void:
 	assert_true(sheet.get("painted", false))
 	assert_true(SpriteCatalog.sheet("heavy", "hull", Team.Id.BLUE).texture == sheet.texture, "one sheet for every team")
 	assert_false(SpriteCatalog.sheet("shell", "hull").get("painted", false), "shots have no team paint")
+
+
+func test_the_other_side_always_stands_out() -> void:
+	for entry in TeamPalette.CHOICES:
+		var other := TeamPalette.opponent_for(entry.color)
+		assert_true(TeamPalette.distance(entry.color, other) >= TeamPalette.MIN_DISTANCE, "%s vs its opponent" % entry.name)
+	assert_eq(TeamPalette.opponent_for(TeamPalette.preset_color("blue")), TeamPalette.preset_color("red"), "blue keeps the red enemy")
+	assert_eq(TeamPalette.opponent_for(TeamPalette.preset_color("red")), TeamPalette.preset_color("blue"), "red gets the blue enemy")
+	assert_true(TeamPalette.distance(TeamPalette.hue_color(0.02), TeamPalette.preset_color("red")) < TeamPalette.MIN_DISTANCE, "a near-red pick is too close to red")
+
+
+func test_match_colours_follow_the_pick() -> void:
+	var saved = ProjectSettings.get_setting(Team.PLAYER_COLOR_SETTING, null)
+	Team.set_player_color(Color("#4fb04a"))
+	Team.apply_match_colors(Team.Id.RED)
+	assert_eq(Team.paint_colors[Team.Id.RED], Color("#4fb04a"), "the player's team gets the pick")
+	assert_true(TeamPalette.distance(Team.paint_colors[Team.Id.BLUE], Color("#4fb04a")) >= TeamPalette.MIN_DISTANCE)
+	Team.apply_match_colors(Team.Id.BLUE, true)
+	assert_eq(Team.paint_colors[Team.Id.BLUE], TeamPalette.preset_color("blue"), "online keeps the original colours")
+	assert_eq(Team.paint_colors[Team.Id.RED], TeamPalette.preset_color("red"))
+	if saved == null:
+		ProjectSettings.set_setting(Team.PLAYER_COLOR_SETTING, null)
+	else:
+		ProjectSettings.set_setting(Team.PLAYER_COLOR_SETTING, saved)
+	Team.apply_match_colors(Team.Id.BLUE, true)
+
+
+func test_the_colour_pick_is_saved() -> void:
+	assert_true(SettingsStore.keys().has(Team.PLAYER_COLOR_SETTING))

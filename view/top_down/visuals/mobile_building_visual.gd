@@ -20,8 +20,6 @@ var _sheet := {}
 var _angle := 0.0
 var _packed := true
 var _glow: PaintLayer
-## Team whose paint is on the materials now (-1 = none yet).
-var _paint_team := -1
 var _layers: Array[PaintLayer] = []
 
 
@@ -48,10 +46,10 @@ func _process(_delta: float) -> void:
 	_angle = building.hull.rotation if _packed else 0.0
 	var art := SpriteCatalog.art_name(SpriteCatalog.key_of(building)) + ("_packed" if _packed else "")
 	_sheet = SpriteCatalog.sheet(art, "hull", building.team, SpriteCatalog.damage_level(building.health.ratio()))
-	if _paint_team != building.team:
-		_paint_team = building.team
-		material = SpriteCatalog.team_material(_paint_team)
-		_glow.material = SpriteCatalog.team_material(_paint_team, true)
+	var paint := SpriteCatalog.team_material(building.team)
+	if material != paint:  # a colour change alters it
+		material = paint
+		_glow.material = SpriteCatalog.team_material(building.team, true)
 	queue_redraw()  # health, production and rally change often enough
 	for layer in _layers:
 		layer.queue_redraw()
