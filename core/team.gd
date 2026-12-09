@@ -12,5 +12,17 @@ const COLORS := {
 }
 
 
+## Middle shade of each team's paint (what the sprites are painted with).
+static var paint_colors := {
+	Id.BLUE: TeamPalette.preset_color("blue"),
+	Id.RED: TeamPalette.preset_color("red"),
+}
+
+
+## Team paint for sprites: see TeamPalette.paint().
+static func paint_of(id: Id) -> Dictionary:
+	return TeamPalette.paint(paint_colors.get(id, Color(0.6, 0.6, 0.6)))
+
+
 static func color_of(id: Id) -> Color:
 	return COLORS.get(id, Color.WHITE)

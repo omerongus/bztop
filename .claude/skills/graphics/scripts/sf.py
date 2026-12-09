@@ -301,7 +301,7 @@ def grid(frames, cols):
     return Image.fromarray(out, 'RGBA')
 
 
-def export(items, folder, scanner, hurt):
+def export(items, folder, scanner, hurt, teams=('template',)):
     folder.mkdir(parents=True, exist_ok=True)
     for key, (name, hull, top, heads) in items.items():
         meta = dict(name=name, headings=heads, art_pixel=round(1 / ART, 4), layers={})
@@ -312,7 +312,7 @@ def export(items, folder, scanner, hurt):
             pz = Pixelizer(sprite, ART)
             pix = [pz.at(i * 360 / turns) for i in range(turns)]
             cols = min(8, turns)
-            for team in ([None] if is_prop(key) else ['blue', 'red']):
+            for team in ([None] if is_prop(key) else list(teams)):
                 stem = '_'.join(v for v in (key, layer, team) if v)
                 pairs = [frame(p, team) for p in pix]
                 grid([a for a, _ in pairs], cols).save(folder / f'{stem}.png')
@@ -381,6 +381,7 @@ def main():
     ap.add_argument('-o', '--out', type=Path)
     ap.add_argument('--team', choices=['blue', 'red'], default='blue')
     ap.add_argument('--scanner', action='store_true', help='export: also write the scanner look')
+    ap.add_argument('--teams', nargs='+', default=['template'], help='export: team looks (template, blue, red); the game recolours the template')
     ap.add_argument('--damage', action='store_true', help='export: also write hurt and critical versions')
     a = ap.parse_args()
     if a.command == 'list':
@@ -395,7 +396,7 @@ def main():
     if a.command in ('export', 'effects', 'icons', 'model'):
         folder = a.out or Path({'export': 'sprites', 'model': 'models'}.get(a.command, a.command))
         if a.command == 'export':
-            export(items, folder, a.scanner, a.damage)
+            export(items, folder, a.scanner, a.damage, a.teams)
         elif a.command == 'model':
             model(items, folder)
         else:
