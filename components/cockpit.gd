@@ -44,7 +44,7 @@ func eject(destroyed := false) -> Unit:
 	if not vehicle.is_player_controlled():
 		return vehicle
 	var side := Vector2.from_angle(vehicle.hull.rotation).orthogonal()
-	var pos := exit_point(vehicle.global_position, side, vehicle.stats.radius)
+	var pos := Terrain.open_spot(vehicle.get_tree(), exit_point(vehicle.global_position, side, vehicle.stats.radius))
 	var pilot := UnitFactory.spawn(pilot_scene, vehicle.team, pos, vehicle.get_parent())
 	Crew.transfer(vehicle, pilot)
 	if destroyed:

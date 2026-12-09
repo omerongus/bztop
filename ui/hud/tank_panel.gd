@@ -75,6 +75,9 @@ func _process(_delta: float) -> void:
 		_title.text += "  ·  DISGUISED (until you attack)"
 	_title.add_theme_color_override("font_color", HudTheme.TEXT_COLOR)
 	_terrain.text = "%s: %s" % [unit.terrain.display_name, unit.terrain.describe()] if unit.terrain else "Open ground"
+	var field := Terrain.heights(get_tree())
+	if field and not field.is_flat():
+		_terrain.text += "  ·  alt %+d m" % roundi(field.height_at(unit.global_position) * 0.1)
 	_terrain.add_theme_color_override("font_color", HudTheme.WARNING if unit.terrain and unit.terrain.speed_multiplier < 1.0 else HudTheme.DIM_COLOR)
 	var blink := fmod(Time.get_ticks_msec() / 1000.0, 0.8) < 0.5
 	var low_hull := unit.health.ratio() < LOW_HULL

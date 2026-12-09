@@ -34,6 +34,9 @@ const RING_SHOW := 1.6
 ## Seconds a unit flashes white when hit.
 const FLASH_TIME := 0.1
 
+## Step (px) of the crosshair's search over hilly ground.
+const AIM_STEP := 12.0
+
 ## Mouse look speed (radians per px).
 @export var mouse_sensitivity := 0.0025
 ## Use first person whenever the player is on foot (Y toggles it).
@@ -51,6 +54,10 @@ var _container: SubViewportContainer
 var _hud_layer: CanvasLayer
 var _camera: Camera3D
 var _world: Node3D
+## The flat ground plane, replaced by the relief mesh on hilly maps.
+var _plane: MeshInstance3D
+## The map's height field once looked at (null = not yet).
+var _heights: Heightfield
 var _effects: FirstPersonEffects
 var _hud: FirstPersonHud
 ## Node2D -> its 3D proxy.
@@ -139,6 +146,7 @@ func _build_scene() -> void:
 	ground.mesh = plane
 	ground.material_override = FirstPersonLook.ground_material()
 	_world.add_child(ground)
+	_plane = ground
 	_effects = FirstPersonEffects.new()
 	_world.add_child(_effects)
 
@@ -153,12 +161,52 @@ func move_dir(input: Vector2) -> Vector2:
 	return (forward * -input.y + right * input.x).limit_length(1.0)
 
 
+## Builds the hilly ground the first time it is needed.
+func _read_heights() -> void:
+	if _heights:
+		return
+	_heights = Terrain.heights(get_tree())
+	if _heights == null or _heights.is_flat():
+		return
+	var hills := MeshInstance3D.new()
+	hills.mesh = FirstPersonTerrain.mesh(_heights, get_tree().get_nodes_in_group(TerrainZone.GROUP))
+	var look := FirstPersonLook.ground_material()
+	look.set_shader_parameter(&"paint", 1.0)
+	hills.material_override = look
+	_world.add_child(hills)
+	_plane.visible = false
+
+
+## Altitude (m) of the ground at the point.
+func ground_y(point: Vector2) -> float:
+	return _heights.height_at(point) * SCALE if _heights else 0.0
+
+
+## First point along the view ray that meets the hills, or Vector2.INF.
+func _ray_hit() -> Vector2:
+	var body := player()
+	if body == null or _heights == null or _heights.is_flat():
+		return Vector2.INF
+	var eye := ground_y(body.global_position) + eye_height(body)
+	var forward := Vector2.from_angle(yaw)
+	var distance := AIM_STEP
+	while distance < FAR_AIM:
+		var point := body.global_position + forward * distance
+		if eye + tan(pitch) * distance * SCALE <= ground_y(point):
+			return point
+		distance += AIM_STEP
+	return Vector2.INF
+
+
 ## Ground point under the crosshair (far ahead when looking above the horizon).
 func crosshair_ground() -> Vector2:
+	var hit := _ray_hit()
+	if hit != Vector2.INF:
+		return hit
 	var body := player()
 	var origin := body.global_position if body else Vector2.ZERO
 	var forward := Vector2.from_angle(yaw)
-	if pitch >= -0.01:
+	if pitch >= -0.01 or (_heights and not _heights.is_flat()):
 		return origin + forward * FAR_AIM
 	var distance := minf(eye_height(body) / tan(-pitch) / SCALE, FAR_AIM)
 	return origin + forward * distance
@@ -167,7 +215,8 @@ func crosshair_ground() -> Vector2:
 ## Distance (m) to the ground under the crosshair, or -1 above the horizon.
 func crosshair_distance_m() -> float:
 	var body := player()
-	if body == null or pitch >= -0.01:
+	var hilly := _heights != null and not _heights.is_flat()
+	if body == null or (_ray_hit() == Vector2.INF if hilly else pitch >= -0.01):
 		return -1.0
 	return body.global_position.distance_to(crosshair_ground()) * SCALE
 
@@ -216,10 +265,12 @@ func _process(delta: float) -> void:
 	var scaled := delta  # _process delta already follows Engine.time_scale
 	_time += scaled
 	_watch_body(body)
+	_read_heights()
 	var eye := _to_3d(body.global_position, eye_height(body))
 	if not body.stats.on_foot:  # sit at the hatch, near the front of the hull
 		var hatch := body.cockpit.hatch_position() if body.cockpit else body.global_position
 		eye = _to_3d(hatch, eye_height(body))
+	eye.y += ground_y(body.global_position)
 	_camera.position = eye
 	_camera.rotation = Vector3(pitch, -yaw - PI * 0.5, 0.0)
 	_sync(body)
@@ -345,7 +396,7 @@ func _sync(player_body: Unit) -> void:
 ## A new shot near its barrel gets a muzzle flash.
 func _on_shot_made(shot: Projectile) -> void:
 	if shot.traveled < 60.0 and Visibility.player_sees(get_tree(), shot.global_position):
-		_effects.muzzle_flash(_to_3d(shot.global_position, 1.2 + shot.altitude() * SCALE), shot.data.projectile_color)
+		_effects.muzzle_flash(_to_3d(shot.global_position, ground_y(shot.global_position) + 1.2 + shot.altitude() * SCALE), shot.data.projectile_color)
 
 
 func _make_proxy(node: Node2D) -> Node3D:
@@ -359,9 +410,11 @@ func _make_proxy(node: Node2D) -> Node3D:
 		var color := Color(0.09, 0.09, 0.13) if block.style == Block.Style.BOUNDARY else Color(0.19, 0.2, 0.24)
 		var proxy := _box_proxy(Vector3(block.size.x * SCALE, height, block.size.y * SCALE), color)
 		proxy.get_child(0).position.y = height * 0.5
-		proxy.position = _to_3d(block.global_position)  # static: placed once here (see _update_proxy)
+		proxy.position = _to_3d(block.global_position, ground_y(block.global_position))  # static: placed once here (see _update_proxy)
 		return proxy
 	if node is TerrainZone:
+		if _heights and not _heights.is_flat() and (node as TerrainZone).type.passability != TerrainType.Passability.BLOCKS_ALL:
+			return Node3D.new()  # painted into the hilly ground's colours
 		return FirstPersonProxies.zone(node as TerrainZone, _material)
 	if node is Mine:
 		return FirstPersonProxies.mine(Team.color_of((node as Mine).team), _material)
@@ -384,7 +437,7 @@ func _box_proxy(size: Vector3, color: Color) -> Node3D:
 func _update_proxy(node: Node2D, proxy: Node3D) -> void:
 	if node is TerrainZone or node is Block:
 		return  # static: placed by _make_proxy / FirstPersonProxies.zone
-	proxy.position = _to_3d(node.global_position)
+	proxy.position = _to_3d(node.global_position, ground_y(node.global_position))
 	if node is Unit:
 		var unit := node as Unit
 		var seen := Visibility.player_sees_node(get_tree(), unit)
@@ -398,6 +451,9 @@ func _update_proxy(node: Node2D, proxy: Node3D) -> void:
 			flash = _time - float(_hit_at.get(unit, -10.0)) < FLASH_TIME,
 			info = distance <= INFO_RANGE,
 		}
+		if _heights and not _heights.is_flat() and not unit is MobileBuilding:  # lean with the slope
+			var rise := _heights.gradient_at(unit.global_position)
+			proxy.quaternion = Quaternion(Vector3.UP, Vector3(-rise.x, 1.0, -rise.y).normalized())
 		if unit is MobileBuilding:
 			FirstPersonProxies.update_building(unit as MobileBuilding, proxy, state)
 			return
@@ -407,7 +463,7 @@ func _update_proxy(node: Node2D, proxy: Node3D) -> void:
 		return
 	if node is Projectile:
 		var shot := node as Projectile
-		proxy.position.y = 1.2 + shot.altitude() * SCALE
+		proxy.position.y += 1.2 + shot.altitude() * SCALE
 		proxy.rotation.y = -shot.rotation
 		proxy.visible = Visibility.player_sees(get_tree(), shot.global_position)
 		return
@@ -442,4 +498,4 @@ func spawn_effect(_kind: StringName, ground_pos: Vector2, params: Dictionary) ->
 	var radius: float = params.get("radius", 20.0) * SCALE
 	var color: Color = params.get("color", Color(1, 0.7, 0.3))
 	var duration: float = params.get("duration", 0.4)
-	_effects.explosion(_to_3d(ground_pos), radius, color, duration)
+	_effects.explosion(_to_3d(ground_pos, ground_y(ground_pos)), radius, color, duration)

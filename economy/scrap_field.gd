@@ -55,6 +55,7 @@ func _grow() -> void:
 		return  # online, the host's pieces are copied (NetSync)
 	var piece := ScrapPickup.new()
 	piece.value = piece_value
-	piece.position = Vector2.from_angle(randf() * TAU) * sqrt(randf()) * radius
+	var spot := global_position + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * radius
+	piece.position = to_local(Terrain.open_spot(get_tree(), spot))
 	add_child(piece)
 	_pieces.append(piece)

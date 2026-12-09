@@ -33,7 +33,7 @@ static func spawn(tree: SceneTree, pos: Vector2, p_value: int) -> void:
 		return
 	var piece := ScrapPickup.new()
 	piece.value = p_value
-	piece.position = pos
+	piece.position = Terrain.open_spot(tree, pos)  # never inside a cliff or lake
 	layer.add_child.call_deferred(piece)
 
 
