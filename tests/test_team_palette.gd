@@ -81,3 +81,22 @@ func test_online_colours_are_agreed_by_the_host() -> void:
 	assert_eq(clash[Team.Id.BLUE], blue)
 	var unset := NetSession.match_colors_for(green, Color(0, 0, 0, 0))
 	assert_true(TeamPalette.distance(unset[Team.Id.BLUE], unset[Team.Id.RED]) >= TeamPalette.MIN_DISTANCE, "no colour from the guest")
+
+
+func test_first_person_models_take_the_team_paint() -> void:
+	var saved: Color = Team.paint_colors.get(Team.Id.BLUE, TeamPalette.preset_color("blue"))
+	Team.paint_colors[Team.Id.BLUE] = Color("#4fb04a")
+	var green := _team_surface_color(PixelModels.mesh("heavy", "hull", Team.Id.BLUE))
+	Team.paint_colors[Team.Id.BLUE] = TeamPalette.preset_color("blue")
+	var blue := _team_surface_color(PixelModels.mesh("heavy", "hull", Team.Id.BLUE))
+	Team.paint_colors[Team.Id.BLUE] = saved
+	assert_eq(green, TeamPalette.paint(Color("#4fb04a")).ramp[2])
+	assert_eq(blue, TeamPalette.preset_color("blue"))
+
+
+func _team_surface_color(mesh: Mesh) -> Color:
+	for i in mesh.get_surface_count():
+		var material := mesh.surface_get_material(i) as StandardMaterial3D
+		if material and material.resource_name == "team":
+			return material.albedo_color
+	return Color.BLACK
