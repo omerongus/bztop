@@ -35,6 +35,10 @@ static var _instance: NetSession
 var state := State.IDLE
 ## The guest's map loaded before this game's NetSync existed (NetSync picks it up).
 var guest_ready_early := false
+## The other player's team colour (invalid, alpha 0, until they have sent it).
+var peer_color := Color(0, 0, 0, 0)
+## Paint colour of each team in the online match (Team.Id -> Color), set when it starts.
+var match_colors := {Team.Id.BLUE: TeamPalette.preset_color("blue"), Team.Id.RED: TeamPalette.preset_color("red")}
 ## Round-trip time to the other player in ms (-1 = not known yet).
 var ping_ms := -1
 ## Last status line.
@@ -153,7 +157,16 @@ func local_team() -> Team.Id:
 ## Host: both games load `map_path` and start the match.
 func start_match(map_path: String) -> void:
 	if is_host():
-		_load_match.rpc(map_path)
+		var colors := match_colors_for(Team.player_color(), peer_color)
+		_load_match.rpc(map_path, colors[Team.Id.BLUE], colors[Team.Id.RED])
+
+
+## Both sides' paint: the host's pick, and the guest's unless the two look too
+## alike (or the guest sent none), when the guest gets one that stands out.
+static func match_colors_for(host_color: Color, guest_color: Color) -> Dictionary:
+	if guest_color.a < 0.5 or TeamPalette.distance(host_color, guest_color) < TeamPalette.MIN_DISTANCE:
+		guest_color = TeamPalette.opponent_for(host_color)
+	return {Team.Id.BLUE: host_color, Team.Id.RED: guest_color}
 
 
 func _process(delta: float) -> void:
@@ -202,6 +215,7 @@ func _on_candidate(mid: String, index: int, candidate: String) -> void:
 func _on_peer_connected(_id: int) -> void:
 	state = State.CONNECTED
 	_status("Connected! The host picks the map and starts." if multiplayer.is_server() == false else "Connected! Pick the map and start.")
+	net_color.rpc(Team.player_color())  # each player tells the other their colour
 	connected.emit()
 
 
@@ -227,8 +241,14 @@ func _pong(sent_msec: int) -> void:
 	ping_ms = Time.get_ticks_msec() - sent_msec
 
 
+@rpc("any_peer", "reliable")
+func net_color(color: Color) -> void:
+	peer_color = color
+
+
 @rpc("authority", "call_local", "reliable")
-func _load_match(map_path: String) -> void:
+func _load_match(map_path: String, host_color: Color, guest_color: Color) -> void:
+	match_colors = {Team.Id.BLUE: host_color, Team.Id.RED: guest_color}
 	guest_ready_early = false
 	get_tree().paused = false
 	get_tree().change_scene_to_file(map_path)

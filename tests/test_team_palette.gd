@@ -57,15 +57,27 @@ func test_match_colours_follow_the_pick() -> void:
 	Team.apply_match_colors(Team.Id.RED)
 	assert_eq(Team.paint_colors[Team.Id.RED], Color("#4fb04a"), "the player's team gets the pick")
 	assert_true(TeamPalette.distance(Team.paint_colors[Team.Id.BLUE], Color("#4fb04a")) >= TeamPalette.MIN_DISTANCE)
-	Team.apply_match_colors(Team.Id.BLUE, true)
-	assert_eq(Team.paint_colors[Team.Id.BLUE], TeamPalette.preset_color("blue"), "online keeps the original colours")
-	assert_eq(Team.paint_colors[Team.Id.RED], TeamPalette.preset_color("red"))
+	Team.apply_match_colors(Team.Id.BLUE, {Team.Id.BLUE: Color.RED, Team.Id.RED: Color.BLUE})
+	assert_eq(Team.paint_colors[Team.Id.BLUE], Color.RED, "an online match uses the agreed colours")
 	if saved == null:
 		ProjectSettings.set_setting(Team.PLAYER_COLOR_SETTING, null)
 	else:
 		ProjectSettings.set_setting(Team.PLAYER_COLOR_SETTING, saved)
-	Team.apply_match_colors(Team.Id.BLUE, true)
+	Team.apply_match_colors(Team.Id.BLUE)
 
 
 func test_the_colour_pick_is_saved() -> void:
 	assert_true(SettingsStore.keys().has(Team.PLAYER_COLOR_SETTING))
+
+
+func test_online_colours_are_agreed_by_the_host() -> void:
+	var blue := TeamPalette.preset_color("blue")
+	var red := TeamPalette.preset_color("red")
+	var green := Color("#4fb04a")
+	assert_eq(NetSession.match_colors_for(blue, red)[Team.Id.RED], red, "different colours stay")
+	assert_eq(NetSession.match_colors_for(green, red)[Team.Id.BLUE], green, "the host keeps their pick")
+	var clash := NetSession.match_colors_for(blue, Color("#3a70d0"))
+	assert_true(TeamPalette.distance(clash[Team.Id.BLUE], clash[Team.Id.RED]) >= TeamPalette.MIN_DISTANCE, "a clash is fixed on the guest")
+	assert_eq(clash[Team.Id.BLUE], blue)
+	var unset := NetSession.match_colors_for(green, Color(0, 0, 0, 0))
+	assert_true(TeamPalette.distance(unset[Team.Id.BLUE], unset[Team.Id.RED]) >= TeamPalette.MIN_DISTANCE, "no colour from the guest")

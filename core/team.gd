@@ -44,16 +44,17 @@ static func player_color() -> Color:
 static func set_player_color(color: Color, tree: SceneTree = null) -> void:
 	ProjectSettings.set_setting(PLAYER_COLOR_SETTING, color)
 	var match_controller := MatchController.of(tree) if tree else null
-	if match_controller and not NetSession.is_online(tree):
+	if match_controller and not NetSession.is_online(tree):  # online colours were agreed at the start
 		apply_match_colors(match_controller.player_team)
 
 
 ## Sets both sides' paint for a match: the player's pick, and a contrasting
-## colour for the other side. Online matches keep the original blue and red.
-static func apply_match_colors(player: Id, online := false) -> void:
+## colour for the other side. An online match passes the colours its two
+## players agreed on (NetSession.match_colors).
+static func apply_match_colors(player: Id, online_colors := {}) -> void:
 	var other: Id = Id.RED if player == Id.BLUE else Id.BLUE
-	if online:
-		paint_colors = {Id.BLUE: TeamPalette.preset_color("blue"), Id.RED: TeamPalette.preset_color("red")}
+	if not online_colors.is_empty():
+		paint_colors = online_colors.duplicate()
 		return
 	var mine := player_color()
 	paint_colors = {player: mine, other: TeamPalette.opponent_for(mine)}

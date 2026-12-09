@@ -26,6 +26,9 @@ static func start_from_args(tree: SceneTree) -> void:
 		if arg.begins_with("--net-start="):
 			start_map = arg.split("=", true, 1)[1]
 	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--net-color="):  # this game's team colour, whatever was saved
+			ProjectSettings.set_setting(Team.PLAYER_COLOR_SETTING, Color(arg.split("=", true, 1)[1]))
+	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--net-host=") or arg.begins_with("--net-join="):
 			start(tree, arg.split("=", true, 1)[1], arg.begins_with("--net-host="), start_map)
 			return
@@ -60,6 +63,7 @@ func _process(delta: float) -> void:
 		_scene_timer = 1.0
 		var scene := get_tree().current_scene
 		_write("scene_%s.txt" % _role(), scene.scene_file_path if scene else "")
+		_write("colors_%s.txt" % _role(), "blue %s red %s" % [Team.paint_colors.get(Team.Id.BLUE, Color.BLACK).to_html(false), Team.paint_colors.get(Team.Id.RED, Color.BLACK).to_html(false)])
 		var sync := NetSync.of(get_tree())
 		if sync:
 			_write("sync_%s.txt" % _role(), JSON.stringify(sync.debug_status()))

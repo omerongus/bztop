@@ -90,9 +90,9 @@ static func _shift_hue(hue: float, degrees: float) -> float:
 
 
 ## How different two team colours look, 0 (same) to about 1: hue apart (most
-## weight, none for greys) plus lightness.
+## weight, none for greys; 60 degrees or more counts as fully different) plus lightness.
 static func distance(a: Color, b: Color) -> float:
-	var hue := absf(fposmod(a.h - b.h + 0.5, 1.0) - 0.5) * 2.0  # 0-1
+	var hue := minf(absf(fposmod(a.h - b.h + 0.5, 1.0) - 0.5) * 6.0, 1.0)
 	var colourful := minf(a.s, b.s)
 	return hue * colourful * 0.8 + absf(a.v - b.v) * 0.9 + absf(a.s - b.s) * 0.4
 
