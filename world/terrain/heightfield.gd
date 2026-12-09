@@ -14,8 +14,10 @@ const WARP := 55.0
 ## Height (px) of the small rolling bumps.
 const ROUGHNESS := 9.0
 
-## Rise per px above which ground is a cliff.
-const CLIFF_SLOPE := 0.85
+## Rise per px where a slope starts to be a hard climb.
+const CLIMB_SLOPE := 0.45
+## Rise per px above which ground is a cliff, too steep to drive.
+const CLIFF_SLOPE := 1.2
 ## Height (px) above the ground of eyes, guns and what they aim at.
 const EYE := 22.0
 ## Cliff patches with fewer grid points than this are ignored as bumps.

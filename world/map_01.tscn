@@ -47,7 +47,7 @@ position = Vector2(-1150, -600)
 script = ExtResource("30_height")
 form = 1
 radius = 140
-height = 125
+height = 170
 to = Vector2(0, 360)
 
 [node name="RidgeNorthRed" type="Node2D" parent="Heights"]
@@ -55,7 +55,7 @@ position = Vector2(1150, 600)
 script = ExtResource("30_height")
 form = 1
 radius = 140
-height = 125
+height = 170
 to = Vector2(0, -360)
 
 [node name="RidgeSouth" type="Node2D" parent="Heights"]
@@ -63,7 +63,7 @@ position = Vector2(-1150, 510)
 script = ExtResource("30_height")
 form = 1
 radius = 140
-height = 125
+height = 200
 to = Vector2(0, 220)
 
 [node name="RidgeSouthRed" type="Node2D" parent="Heights"]
@@ -71,23 +71,23 @@ position = Vector2(1150, -510)
 script = ExtResource("30_height")
 form = 1
 radius = 140
-height = 125
+height = 200
 to = Vector2(0, -220)
 
 [node name="RidgeMid" type="Node2D" parent="Heights"]
 position = Vector2(-520, -150)
 script = ExtResource("30_height")
 form = 1
-radius = 120
-height = 105
+radius = 140
+height = 65
 to = Vector2(140, 0)
 
 [node name="RidgeMidRed" type="Node2D" parent="Heights"]
 position = Vector2(520, 150)
 script = ExtResource("30_height")
 form = 1
-radius = 120
-height = 105
+radius = 140
+height = 65
 to = Vector2(-140, 0)
 
 [node name="Massif" type="Node2D" parent="Heights"]
@@ -95,35 +95,35 @@ position = Vector2(-850, 150)
 script = ExtResource("30_height")
 form = 0
 radius = 250
-height = 215
+height = 300
 
 [node name="MassifRed" type="Node2D" parent="Heights"]
 position = Vector2(850, -150)
 script = ExtResource("30_height")
 form = 0
 radius = 250
-height = 215
+height = 300
 
 [node name="Boulder" type="Node2D" parent="Heights"]
 position = Vector2(-600, 850)
 script = ExtResource("30_height")
 form = 0
-radius = 170
-height = 150
+radius = 190
+height = 85
 
 [node name="BoulderRed" type="Node2D" parent="Heights"]
 position = Vector2(600, -850)
 script = ExtResource("30_height")
 form = 0
-radius = 170
-height = 150
+radius = 190
+height = 85
 
 [node name="Rim" type="Node2D" parent="Heights"]
 position = Vector2(-1850, -1230)
 script = ExtResource("30_height")
 form = 1
 radius = 180
-height = 135
+height = 215
 to = Vector2(950, 0)
 
 [node name="RimRed" type="Node2D" parent="Heights"]
@@ -131,7 +131,7 @@ position = Vector2(1850, 1230)
 script = ExtResource("30_height")
 form = 1
 radius = 180
-height = 135
+height = 215
 to = Vector2(-950, 0)
 
 [node name="Overlook" type="Node2D" parent="Heights"]
@@ -139,7 +139,7 @@ position = Vector2(-450, -480)
 script = ExtResource("30_height")
 form = 2
 radius = 220
-height = 60
+height = 72
 flank = 0.3
 
 [node name="OverlookRed" type="Node2D" parent="Heights"]
@@ -147,7 +147,7 @@ position = Vector2(450, 480)
 script = ExtResource("30_height")
 form = 2
 radius = 220
-height = 60
+height = 72
 flank = 0.3
 
 [node name="OverlookRampW" type="Node2D" parent="Heights"]
@@ -155,7 +155,7 @@ position = Vector2(-570, -480)
 script = ExtResource("30_height")
 form = 4
 radius = 110
-height = 60
+height = 72
 to = Vector2(-230, 0)
 
 [node name="OverlookRampWRed" type="Node2D" parent="Heights"]
@@ -163,7 +163,7 @@ position = Vector2(570, 480)
 script = ExtResource("30_height")
 form = 4
 radius = 110
-height = 60
+height = 72
 to = Vector2(230, 0)
 
 [node name="OverlookRampE" type="Node2D" parent="Heights"]
@@ -171,7 +171,7 @@ position = Vector2(-330, -480)
 script = ExtResource("30_height")
 form = 4
 radius = 110
-height = 60
+height = 72
 to = Vector2(230, 0)
 
 [node name="OverlookRampERed" type="Node2D" parent="Heights"]
@@ -179,7 +179,7 @@ position = Vector2(330, 480)
 script = ExtResource("30_height")
 form = 4
 radius = 110
-height = 60
+height = 72
 to = Vector2(-230, 0)
 
 [node name="BaseRise" type="Node2D" parent="Heights"]
@@ -236,7 +236,7 @@ position = Vector2(-140, -700)
 script = ExtResource("30_height")
 form = 1
 radius = 120
-height = 105
+height = 150
 to = Vector2(280, 0)
 
 [node name="BarSouth" type="Node2D" parent="Heights"]
@@ -244,7 +244,7 @@ position = Vector2(-140, 700)
 script = ExtResource("30_height")
 form = 1
 radius = 120
-height = 105
+height = 150
 to = Vector2(280, 0)
 
 [node name="Terrain" type="Node2D" parent="."]

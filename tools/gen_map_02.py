@@ -16,24 +16,24 @@ FOUNDRY_X = 3200
 
 # Blue's half: (name, kind, position, params). Mirrored for Red.
 BLUE = [
-    # Walls: steep ridges and peaks (too steep to drive), a gap in the middle
-    # of the base line and round the ends.
-    ("RidgeBaseN", "ridge", (-2650, -1010), dict(to=(0, 500), r=140, h=125)),
-    ("RidgeBaseS", "ridge", (-2650, 510), dict(to=(0, 500), r=140, h=125)),
-    ("RocksForwardN", "ridge", (-2220, -1550), dict(to=(140, 0), r=130, h=115)),
-    ("PeakMidN", "hill", (-1050, -520), dict(r=170, h=150)),
-    ("RidgeMidS", "ridge", (-1160, 760), dict(to=(120, 0), r=120, h=105)),
-    ("SpurW", "ridge", (-1650, -330), dict(to=(0, 160), r=130, h=115)),
-    ("PassBarN", "ridge", (-380, -1640), dict(to=(0, 240), r=110, h=100)),
-    ("PeakFlank", "hill", (-1550, 1150), dict(r=250, h=215)),
-    ("RidgeCentre", "ridge", (-130, -560), dict(to=(260, 0), r=200, h=175)),
+    # Walls (too steep to drive; height about the radius) and climbs (slow;
+    # about half), a gap in the middle of the base line and round the ends.
+    ("RidgeBaseN", "ridge", (-2650, -1010), dict(to=(0, 500), r=140, h=220)),
+    ("RidgeBaseS", "ridge", (-2650, 510), dict(to=(0, 500), r=140, h=220)),
+    ("RocksForwardN", "ridge", (-2220, -1550), dict(to=(140, 0), r=150, h=68)),
+    ("PeakMidN", "hill", (-1050, -520), dict(r=190, h=85)),
+    ("RidgeMidS", "ridge", (-1160, 760), dict(to=(120, 0), r=150, h=68)),
+    ("SpurW", "ridge", (-1650, -330), dict(to=(0, 160), r=130, h=158)),
+    ("PassBarN", "ridge", (-380, -1640), dict(to=(0, 240), r=110, h=134)),
+    ("PeakFlank", "hill", (-1550, 1150), dict(r=250, h=300)),
+    ("RidgeCentre", "ridge", (-130, -560), dict(to=(260, 0), r=200, h=300)),
     # Plateaus to hold, each with a ramp at either end.
-    ("PlateauPass", "mesa", (-750, -1350), dict(r=230, h=60, flank=0.3)),
-    ("PlateauPassRampW", "ramp", (-880, -1350), dict(to=(-230, 0), r=110, h=60)),
-    ("PlateauPassRampE", "ramp", (-620, -1350), dict(to=(230, 0), r=110, h=60)),
-    ("PlateauFlank", "mesa", (-1900, 600), dict(r=200, h=55, flank=0.3)),
-    ("PlateauFlankRampW", "ramp", (-2010, 600), dict(to=(-210, 0), r=100, h=55)),
-    ("PlateauFlankRampE", "ramp", (-1790, 600), dict(to=(210, 0), r=100, h=55)),
+    ("PlateauPass", "mesa", (-750, -1350), dict(r=230, h=75, flank=0.3)),
+    ("PlateauPassRampW", "ramp", (-880, -1350), dict(to=(-230, 0), r=110, h=75)),
+    ("PlateauPassRampE", "ramp", (-620, -1350), dict(to=(230, 0), r=110, h=75)),
+    ("PlateauFlank", "mesa", (-1900, 600), dict(r=200, h=65, flank=0.3)),
+    ("PlateauFlankRampW", "ramp", (-2010, 600), dict(to=(-210, 0), r=100, h=65)),
+    ("PlateauFlankRampE", "ramp", (-1790, 600), dict(to=(210, 0), r=100, h=65)),
     # Rolling ground, all drivable.
     ("RiseHome", "hill", (-2950, 330), dict(r=420, h=60)),
     ("RiseForward", "hill", (-1500, -1050), dict(r=380, h=55)),

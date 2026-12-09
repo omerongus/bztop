@@ -62,8 +62,8 @@ The game is simulated on a **flat 2D ground plane**: every Node2D position is a 
 
 **Relief.** Both playable maps have altitude: `HeightFeature` nodes (hill, ridge, mesa, crater, ramp) build the map's `Heightfield`, with bent, noisy, point-symmetric shapes; a map without any (tutorial, test arena) is flat. What it does:
 
-- **Cliffs:** ground steeper than `Heightfield.CLIFF_SLOPE` (0.85), and pockets it closes off, can't be driven on (collider and navmesh holes); it is drawn as bare rock, with the same mask.
-- **Slopes:** climbing is slower (down to 55%), descending a little faster; fastest routes prefer level ground. A Foundry or structure needs flat ground.
+- **Cliffs:** ground steeper than `Heightfield.CLIFF_SLOPE` (1.2), and pockets it closes off, can't be driven on (collider and navmesh holes); it is drawn as pale rock with a lit lip and a black foot, from the same mask.
+- **Slopes:** above `CLIMB_SLOPE` (0.45) climbing gets much slower, down to 30% just below the cliff limit; contrast and scree grow with the slope, and the minimap shows climbs in amber. Descending is a little faster; fastest routes prefer level ground. A Foundry or structure needs flat ground.
 - **Fire and sight:** the ground stops direct shots and hides what is behind it, from the AI and the fog of war too. Lobbed shells (mortar, artillery) fly over; their splash and mines ignore height.
 - **High ground:** +20% shot range at 100 px above the target, +25% sight (`Terrain.range_bonus`, `sight_bonus`). The HUD shows your altitude.
 

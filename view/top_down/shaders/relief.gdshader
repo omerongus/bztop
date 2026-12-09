@@ -1,7 +1,8 @@
 shader_type canvas_item;
 // Shades flat ground art by the map's height field: lit slopes, cast shadows,
-// brighter tops, broken contour lines and bare rock exactly where the ground is
-// too steep to drive (the cliff mask). Zones also pass a mask to fray their edge. Snapped to
+// brighter tops and broken contour lines. Contrast and bare rock grow with the
+// slope across the climbing band; the cliff mask (too steep to drive) gets a
+// bright lip toward the sun and a dark foot away from it. Zones also pass a mask to fray their edge. Snapped to
 // the art pixel grid, in steps with irregular grain. Sun at the upper left,
 // like the sprites.
 
@@ -15,6 +16,8 @@ uniform vec2 mask_extent;
 uniform vec2 grid_origin;
 uniform vec2 grid_size; // grid points
 uniform float cell = 24.0;
+uniform float climb_slope; // Heightfield.CLIMB_SLOPE
+uniform float cliff_slope; // Heightfield.CLIFF_SLOPE
 uniform float art_pixel = 1.8;
 uniform float rock_size = 576.0; // ground px covered by one rock tile
 
@@ -26,6 +29,20 @@ void vertex() {
 
 float height(vec2 p) {
 	return textureLod(heights, ((p - grid_origin) / cell + 0.5) / grid_size, 0.0).r;
+}
+
+float value_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = smoothstep(vec2(0.0), vec2(1.0), fract(p));
+	vec4 c = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1, 0), vec2(127.1, 311.7)),
+		dot(i + vec2(0, 1), vec2(127.1, 311.7)), dot(i + vec2(1, 1), vec2(127.1, 311.7)))) * 43758.5453);
+	return mix(mix(c.x, c.y, f.x), mix(c.z, c.w, f.x), f.y);
+}
+
+float cliff_at(vec2 p) {
+	// Ragged by a few px, so the grid the mask comes from doesn't show.
+	p += (vec2(value_noise(p / 17.0), value_noise(p / 17.0 + 31.0)) - 0.5) * 13.0;
+	return step(0.5, textureLod(cliffs, ((p - grid_origin) / cell + 0.5) / grid_size, 0.0).r);
 }
 
 float grain(vec2 p) {
@@ -40,7 +57,10 @@ void fragment() {
 		height(p + vec2(0.0, cell)) - height(p - vec2(0.0, cell))) / (cell * 2.0);
 	vec3 sun = normalize(vec3(-1.0, -1.0, 1.0));
 	vec3 n = normalize(vec3(-g * 1.6, 1.0));
-	float light = 1.0 + (dot(n, sun) - sun.z) * 0.95;
+	// 0 on easy ground, near full well before the limit, so climbs read clearly.
+	float band = smoothstep(climb_slope * 0.7, cliff_slope * 0.75, length(g));
+	float wall = cliff_at(p);
+	float light = 1.0 + (dot(n, sun) - sun.z) * (0.95 + band * 0.7 + wall * 0.4);
 	float shadow = 0.0;
 	for (int i = 1; i <= 16; i++) {
 		float d = float(i) * 18.0;
@@ -48,16 +68,24 @@ void fragment() {
 	}
 	light *= 1.0 - shadow * 0.35;
 	light *= 1.0 + clamp(h / 280.0, -0.25, 0.5);
-	light = max(light, 0.35);
+	// Walls keep enough light on the shaded side to still read as rock.
+	light = max(light, wall > 0.5 ? 0.34 : mix(0.35, 0.2, band));
 	float n0 = grain(pixel);
 	light = floor(light * 9.0 + n0) / 9.0;
 	vec4 base = COLOR; // already the texture times the draw colour
-	float cliff = textureLod(cliffs, ((p - grid_origin) / cell + 0.5) / grid_size, 0.0).r;
-	float steep = step(0.5, cliff + (grain(floor(pixel / 3.0)) - 0.5) * 0.35);
-	vec3 stone = texture(rock, p / rock_size).rgb * 0.85;
-	vec3 colour = mix(base.rgb, stone * 1.15, steep * 0.8 * step(0.01, base.a));
-	// A dark foot line round the walls, so they read at a glance.
-	light *= 1.0 - 0.3 * steep * (1.0 - step(0.75, cliff));
+	vec3 stone = texture(rock, p / rock_size).rgb;
+	float solid = step(0.01, base.a);
+	// Climbable slopes: broken streaks of scree, thicker the steeper.
+	float scree = step(grain(floor(pixel / vec2(2.0, 3.0)) + 3.0), band * 0.6);
+	vec3 colour = mix(base.rgb, stone * vec3(1.12, 1.0, 0.82), max(band * 0.7, scree) * solid);
+	// Walls: pale rock, a lit lip on the sun side, a black foot on the far side.
+	colour = mix(colour, stone * 1.5, wall * solid);
+	vec2 toward = vec2(-0.707, -0.707) * art_pixel;
+	float lip = wall * (1.0 - cliff_at(p + toward * 4.0));
+	float foot = wall * (1.0 - cliff_at(p - toward * 5.0));
+	float cast_edge = (1.0 - wall) * cliff_at(p + toward * 5.0);
+	light = mix(light, max(light, 1.0) * 1.5, lip);
+	light *= 1.0 - 0.75 * max(foot, cast_edge);
 	// A contour every 24 px of height, one art pixel wide, with gaps.
 	float level = floor(h / 24.0);
 	float edge = float(level != floor(height(p + vec2(art_pixel, 0.0)) / 24.0)

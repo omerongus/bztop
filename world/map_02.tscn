@@ -31,7 +31,7 @@ position = Vector2(-2650, -1010)
 script = ExtResource("30_height")
 form = 1
 radius = 140
-height = 125
+height = 220
 to = Vector2(0, 500)
 
 [node name="RidgeBaseS" type="Node2D" parent="Heights"]
@@ -39,30 +39,30 @@ position = Vector2(-2650, 510)
 script = ExtResource("30_height")
 form = 1
 radius = 140
-height = 125
+height = 220
 to = Vector2(0, 500)
 
 [node name="RocksForwardN" type="Node2D" parent="Heights"]
 position = Vector2(-2220, -1550)
 script = ExtResource("30_height")
 form = 1
-radius = 130
-height = 115
+radius = 150
+height = 68
 to = Vector2(140, 0)
 
 [node name="PeakMidN" type="Node2D" parent="Heights"]
 position = Vector2(-1050, -520)
 script = ExtResource("30_height")
 form = 0
-radius = 170
-height = 150
+radius = 190
+height = 85
 
 [node name="RidgeMidS" type="Node2D" parent="Heights"]
 position = Vector2(-1160, 760)
 script = ExtResource("30_height")
 form = 1
-radius = 120
-height = 105
+radius = 150
+height = 68
 to = Vector2(120, 0)
 
 [node name="SpurW" type="Node2D" parent="Heights"]
@@ -70,7 +70,7 @@ position = Vector2(-1650, -330)
 script = ExtResource("30_height")
 form = 1
 radius = 130
-height = 115
+height = 158
 to = Vector2(0, 160)
 
 [node name="PassBarN" type="Node2D" parent="Heights"]
@@ -78,7 +78,7 @@ position = Vector2(-380, -1640)
 script = ExtResource("30_height")
 form = 1
 radius = 110
-height = 100
+height = 134
 to = Vector2(0, 240)
 
 [node name="PeakFlank" type="Node2D" parent="Heights"]
@@ -86,14 +86,14 @@ position = Vector2(-1550, 1150)
 script = ExtResource("30_height")
 form = 0
 radius = 250
-height = 215
+height = 300
 
 [node name="RidgeCentre" type="Node2D" parent="Heights"]
 position = Vector2(-130, -560)
 script = ExtResource("30_height")
 form = 1
 radius = 200
-height = 175
+height = 300
 to = Vector2(260, 0)
 
 [node name="PlateauPass" type="Node2D" parent="Heights"]
@@ -101,7 +101,7 @@ position = Vector2(-750, -1350)
 script = ExtResource("30_height")
 form = 2
 radius = 230
-height = 60
+height = 75
 flank = 0.3
 
 [node name="PlateauPassRampW" type="Node2D" parent="Heights"]
@@ -109,7 +109,7 @@ position = Vector2(-880, -1350)
 script = ExtResource("30_height")
 form = 4
 radius = 110
-height = 60
+height = 75
 to = Vector2(-230, 0)
 
 [node name="PlateauPassRampE" type="Node2D" parent="Heights"]
@@ -117,7 +117,7 @@ position = Vector2(-620, -1350)
 script = ExtResource("30_height")
 form = 4
 radius = 110
-height = 60
+height = 75
 to = Vector2(230, 0)
 
 [node name="PlateauFlank" type="Node2D" parent="Heights"]
@@ -125,7 +125,7 @@ position = Vector2(-1900, 600)
 script = ExtResource("30_height")
 form = 2
 radius = 200
-height = 55
+height = 65
 flank = 0.3
 
 [node name="PlateauFlankRampW" type="Node2D" parent="Heights"]
@@ -133,7 +133,7 @@ position = Vector2(-2010, 600)
 script = ExtResource("30_height")
 form = 4
 radius = 100
-height = 55
+height = 65
 to = Vector2(-210, 0)
 
 [node name="PlateauFlankRampE" type="Node2D" parent="Heights"]
@@ -141,7 +141,7 @@ position = Vector2(-1790, 600)
 script = ExtResource("30_height")
 form = 4
 radius = 100
-height = 55
+height = 65
 to = Vector2(210, 0)
 
 [node name="RiseHome" type="Node2D" parent="Heights"]
@@ -184,7 +184,7 @@ position = Vector2(2650, 1010)
 script = ExtResource("30_height")
 form = 1
 radius = 140
-height = 125
+height = 220
 to = Vector2(0, -500)
 
 [node name="RidgeBaseSRed" type="Node2D" parent="Heights"]
@@ -192,30 +192,30 @@ position = Vector2(2650, -510)
 script = ExtResource("30_height")
 form = 1
 radius = 140
-height = 125
+height = 220
 to = Vector2(0, -500)
 
 [node name="RocksForwardNRed" type="Node2D" parent="Heights"]
 position = Vector2(2220, 1550)
 script = ExtResource("30_height")
 form = 1
-radius = 130
-height = 115
+radius = 150
+height = 68
 to = Vector2(-140, 0)
 
 [node name="PeakMidNRed" type="Node2D" parent="Heights"]
 position = Vector2(1050, 520)
 script = ExtResource("30_height")
 form = 0
-radius = 170
-height = 150
+radius = 190
+height = 85
 
 [node name="RidgeMidSRed" type="Node2D" parent="Heights"]
 position = Vector2(1160, -760)
 script = ExtResource("30_height")
 form = 1
-radius = 120
-height = 105
+radius = 150
+height = 68
 to = Vector2(-120, 0)
 
 [node name="SpurWRed" type="Node2D" parent="Heights"]
@@ -223,7 +223,7 @@ position = Vector2(1650, 330)
 script = ExtResource("30_height")
 form = 1
 radius = 130
-height = 115
+height = 158
 to = Vector2(0, -160)
 
 [node name="PassBarNRed" type="Node2D" parent="Heights"]
@@ -231,7 +231,7 @@ position = Vector2(380, 1640)
 script = ExtResource("30_height")
 form = 1
 radius = 110
-height = 100
+height = 134
 to = Vector2(0, -240)
 
 [node name="PeakFlankRed" type="Node2D" parent="Heights"]
@@ -239,14 +239,14 @@ position = Vector2(1550, -1150)
 script = ExtResource("30_height")
 form = 0
 radius = 250
-height = 215
+height = 300
 
 [node name="RidgeCentreRed" type="Node2D" parent="Heights"]
 position = Vector2(130, 560)
 script = ExtResource("30_height")
 form = 1
 radius = 200
-height = 175
+height = 300
 to = Vector2(-260, 0)
 
 [node name="PlateauPassRed" type="Node2D" parent="Heights"]
@@ -254,7 +254,7 @@ position = Vector2(750, 1350)
 script = ExtResource("30_height")
 form = 2
 radius = 230
-height = 60
+height = 75
 flank = 0.3
 
 [node name="PlateauPassRampWRed" type="Node2D" parent="Heights"]
@@ -262,7 +262,7 @@ position = Vector2(880, 1350)
 script = ExtResource("30_height")
 form = 4
 radius = 110
-height = 60
+height = 75
 to = Vector2(230, 0)
 
 [node name="PlateauPassRampERed" type="Node2D" parent="Heights"]
@@ -270,7 +270,7 @@ position = Vector2(620, 1350)
 script = ExtResource("30_height")
 form = 4
 radius = 110
-height = 60
+height = 75
 to = Vector2(-230, 0)
 
 [node name="PlateauFlankRed" type="Node2D" parent="Heights"]
@@ -278,7 +278,7 @@ position = Vector2(1900, -600)
 script = ExtResource("30_height")
 form = 2
 radius = 200
-height = 55
+height = 65
 flank = 0.3
 
 [node name="PlateauFlankRampWRed" type="Node2D" parent="Heights"]
@@ -286,7 +286,7 @@ position = Vector2(2010, -600)
 script = ExtResource("30_height")
 form = 4
 radius = 100
-height = 55
+height = 65
 to = Vector2(210, 0)
 
 [node name="PlateauFlankRampERed" type="Node2D" parent="Heights"]
@@ -294,7 +294,7 @@ position = Vector2(1790, -600)
 script = ExtResource("30_height")
 form = 4
 radius = 100
-height = 55
+height = 65
 to = Vector2(-210, 0)
 
 [node name="RiseHomeRed" type="Node2D" parent="Heights"]

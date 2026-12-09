@@ -167,8 +167,10 @@ func _relief_texture() -> Texture2D:
 			var rise := field.gradient_at(p)
 			var shade := clampf((rise.x + rise.y) * 0.7 + field.height_at(p) / 300.0, -0.6, 0.6)
 			var color := Color(1, 1, 0.85, shade * 0.6) if shade > 0.0 else Color(0, 0, 0, -shade)
-			if field.blocked[y * field.size.x + x] == 1:
-				color = Color(0.3, 0.46, 0.3, 0.85).lightened(maxf(shade, 0.0)).darkened(maxf(-shade, 0.0))
+			if field.blocked[y * field.size.x + x] == 1:  # wall
+				color = Color(0.55, 0.78, 0.55, 0.95).darkened(maxf(-shade, 0.0) * 0.5)
+			elif rise.length() > Heightfield.CLIMB_SLOPE:  # slow climb
+				color = Color(0.62, 0.45, 0.16, 0.75)
 			picture.set_pixel(x, y, color)
 	_relief = ImageTexture.create_from_image(picture)
 	return _relief

@@ -26,9 +26,11 @@ const HIGH_FULL := 100.0
 ## Extra shot range and sight at that height above what you shoot or look at.
 const RANGE_BONUS := 0.2
 const SIGHT_BONUS := 0.25
-## Speed lost (gained) per unit of slope when climbing (descending), and limits.
-const SLOPE_DRAG := 0.6
-const CLIMB_MIN := 0.55
+## Speed lost (gained) per unit of gentle slope when climbing (descending).
+const SLOPE_DRAG := 0.4
+## Speed factor at the steepest climb (Heightfield.CLIFF_SLOPE), and the most
+## gained going down.
+const CLIMB_MIN := 0.3
 const DESCENT_MAX := 1.15
 
 
@@ -50,8 +52,16 @@ static func line_of_sight(tree: SceneTree, from: Vector2, to: Vector2) -> bool:
 static func slope_speed(field: Heightfield, point: Vector2, direction: Vector2) -> float:
 	if field == null or field.is_flat() or direction == Vector2.ZERO:
 		return 1.0
-	var grade := field.gradient_at(point).dot(direction.normalized())
-	return clampf(1.0 - grade * SLOPE_DRAG, CLIMB_MIN, DESCENT_MAX)
+	return grade_speed(field.gradient_at(point).dot(direction.normalized()))
+
+
+## Speed factor for a rise of `grade` px per px (negative = downhill): a mild
+## effect on gentle ground, then a steep loss up to the cliff limit.
+static func grade_speed(grade: float) -> float:
+	if grade <= Heightfield.CLIMB_SLOPE:
+		return minf(1.0 - grade * SLOPE_DRAG, DESCENT_MAX)
+	var hard := clampf((grade - Heightfield.CLIMB_SLOPE) / (Heightfield.CLIFF_SLOPE - Heightfield.CLIMB_SLOPE), 0.0, 1.0)
+	return lerpf(1.0 - Heightfield.CLIMB_SLOPE * SLOPE_DRAG, CLIMB_MIN, hard)
 
 
 ## `point`, or the nearest spot to it that a vehicle can reach: off cliffs and

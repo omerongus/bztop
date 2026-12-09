@@ -22,6 +22,8 @@ static func material(tree: SceneTree) -> ShaderMaterial:
 		_material.set_shader_parameter(&"grid_origin", field.origin)
 		_material.set_shader_parameter(&"grid_size", Vector2(field.size))
 		_material.set_shader_parameter(&"cell", Heightfield.CELL)
+		_material.set_shader_parameter(&"climb_slope", Heightfield.CLIMB_SLOPE)
+		_material.set_shader_parameter(&"cliff_slope", Heightfield.CLIFF_SLOPE)
 		_material.set_shader_parameter(&"cliffs", ImageTexture.create_from_image(_cliff_image(field)))
 		var rock := SpriteCatalog.texture("tiles/rock.png")
 		if rock:

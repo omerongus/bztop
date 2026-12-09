@@ -13,17 +13,17 @@ FORMS = {"hill": 0, "ridge": 1, "mesa": 2, "crater": 3, "ramp": 4}
 
 # Blue's side: (name, form, position, radius, height, extra). Mirrored for Red.
 PAIRS = [
-    # Walls.
-    ("RidgeNorth", "ridge", (-1150, -600), 140, 125, dict(to=(0, 360))),
-    ("RidgeSouth", "ridge", (-1150, 510), 140, 125, dict(to=(0, 220))),
-    ("RidgeMid", "ridge", (-520, -150), 120, 105, dict(to=(140, 0))),
-    ("Massif", "hill", (-850, 150), 250, 215, {}),
-    ("Boulder", "hill", (-600, 850), 170, 150, {}),
-    ("Rim", "ridge", (-1850, -1230), 180, 135, dict(to=(950, 0))),
+    # Walls (too steep) and climbs (slow): height about the radius, or half it.
+    ("RidgeNorth", "ridge", (-1150, -600), 140, 170, dict(to=(0, 360))),
+    ("RidgeSouth", "ridge", (-1150, 510), 140, 200, dict(to=(0, 220))),
+    ("RidgeMid", "ridge", (-520, -150), 140, 65, dict(to=(140, 0))),
+    ("Massif", "hill", (-850, 150), 250, 300, {}),
+    ("Boulder", "hill", (-600, 850), 190, 85, {}),
+    ("Rim", "ridge", (-1850, -1230), 180, 215, dict(to=(950, 0))),
     # A plateau to hold, with a ramp at either end.
-    ("Overlook", "mesa", (-450, -480), 220, 60, dict(flank=0.3)),
-    ("OverlookRampW", "ramp", (-570, -480), 110, 60, dict(to=(-230, 0))),
-    ("OverlookRampE", "ramp", (-330, -480), 110, 60, dict(to=(230, 0))),
+    ("Overlook", "mesa", (-450, -480), 220, 72, dict(flank=0.3)),
+    ("OverlookRampW", "ramp", (-570, -480), 110, 72, dict(to=(-230, 0))),
+    ("OverlookRampE", "ramp", (-330, -480), 110, 72, dict(to=(230, 0))),
     # Rolling ground, all drivable.
     ("BaseRise", "hill", (-1650, -480), 340, 55, {}),
     ("Swell", "hill", (-650, 520), 300, 45, {}),
@@ -31,8 +31,8 @@ PAIRS = [
 ]
 CENTRE = [
     ("LakeBed", "crater", (0, 0), 360, 40, {}),
-    ("BarNorth", "ridge", (-140, -700), 120, 105, dict(to=(280, 0))),
-    ("BarSouth", "ridge", (-140, 700), 120, 105, dict(to=(280, 0))),
+    ("BarNorth", "ridge", (-140, -700), 120, 150, dict(to=(280, 0))),
+    ("BarSouth", "ridge", (-140, 700), 120, 150, dict(to=(280, 0))),
 ]
 
 

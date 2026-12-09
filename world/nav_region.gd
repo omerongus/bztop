@@ -118,5 +118,6 @@ func _build_router(poly: NavigationPolygon) -> TerrainRouter:
 				var speed := Terrain.speed_multiplier(Terrain.at(get_tree(), router.center_of(cell)))
 				var field := Terrain.heights(get_tree())
 				var slope := field.gradient_at(router.center_of(cell)).length() if field and not field.is_flat() else 0.0
-				router.set_cost(cell, (1.0 + slope * Terrain.SLOPE_DRAG * 0.5) / maxf(speed, 0.1))
+				# As if climbing straight up it, so fast routes go round steep ground.
+				router.set_cost(cell, 1.0 / (maxf(speed, 0.1) * Terrain.grade_speed(slope)))
 	return router
