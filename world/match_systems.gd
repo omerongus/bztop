@@ -21,7 +21,7 @@ func _ready() -> void:
 	SettingsStore.load_saved()  # the player's saved settings (also when a map is run directly)
 	if NetSession.is_online(get_tree()):
 		player_team = NetSession.of(get_tree()).local_team()  # online: host Blue, guest Red
-	Team.apply_match_colors(player_team, NetSession.is_online(get_tree()))
+	Team.apply_match_colors(player_team, NetSession.of(get_tree()).match_colors if NetSession.is_online(get_tree()) else {})
 	($Economy as Economy).starting_scrap = starting_scrap
 	($Selection as SelectionManager).team = player_team
 	($MatchController as MatchController).player_team = player_team
