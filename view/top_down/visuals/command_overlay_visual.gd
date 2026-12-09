@@ -33,7 +33,7 @@ func _draw() -> void:
 		for node in selection.get_selected():
 			var unit := node as Unit
 			var r := (unit.stats.radius if unit else 18.0) + 8.0
-			draw_arc(node.global_position, r, 0.0, TAU, 24, RING_COLOR, 2.0)
+			draw_arc(_at(node.global_position), r, 0.0, TAU, 24, RING_COLOR, 2.0)
 			if unit:
 				_draw_standing_order(unit)
 	_draw_tutorial_objective()
@@ -48,19 +48,26 @@ func _draw() -> void:
 		var ok := input.placement_problem == ""
 		var color := Color(0.4, 1.0, 0.5) if ok else Color(1.0, 0.35, 0.3)
 		var radius := input.placing.footprint_radius
-		draw_circle(input.placement_point, radius, Color(color, 0.18))
-		draw_arc(input.placement_point, radius, 0.0, TAU, 32, color, 2.0)
+		draw_circle(_at(input.placement_point), radius, Color(color, 0.18))
+		draw_arc(_at(input.placement_point), radius, 0.0, TAU, 32, color, 2.0)
 		var label := "%s  %d" % [input.placing.display_name, input.placing.cost]
 		if not ok:
 			label += "  ·  " + input.placement_problem
-		draw_string(ThemeDB.fallback_font, input.placement_point + Vector2(-radius, -radius - 8.0), label,
+		draw_string(ThemeDB.fallback_font, _at(input.placement_point) + Vector2(-radius, -radius - 8.0), label,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 13, color)
 	for marker in input.markers:
 		var k: float = marker.t / CommandInput.MARKER_TIME
 		var c: Color = marker.color
 		c.a = k
-		draw_arc(marker.pos, lerpf(26.0, 8.0, k), 0.0, TAU, 20, c, 2.0)
+		draw_arc(_at(marker.pos), lerpf(26.0, 8.0, k), 0.0, TAU, 20, c, 2.0)
 	_draw_acks(input)
+
+
+## Where to draw something that stands at `point`: the same point, moved up the
+## screen on high ground when the world is seen in 3D.
+func _at(point: Vector2) -> Vector2:
+	var view := WorldView.of(get_tree()) as ThreeDView
+	return point + view.lift(point) if view else point
 
 
 ## A fresh order: a line from each unit to its target that fades out, a
@@ -79,20 +86,20 @@ func _draw_acks(input: CommandInput) -> void:
 			target_pos = (target as Node2D).global_position
 		elif target is Vector2:
 			target_pos = target
-		var label_at: Vector2 = unit.global_position + Vector2(0, -_radius(unit) - 18.0)
+		var label_at: Vector2 = _at(unit.global_position) + Vector2(0, -_radius(unit) - 18.0)
 		if target_pos != null:
-			_draw_arrow(unit.global_position, target_pos, Color(color, 0.85 * k), _radius(unit))
+			_draw_arrow(_at(unit.global_position), _at(target_pos), Color(color, 0.85 * k), _radius(unit))
 			var target_radius := 0.0
 			if target is Node2D:
 				target_radius = _radius(target)
-				draw_arc(target_pos, target_radius + 10.0 + (1.0 - k) * 30.0, 0.0, TAU, 32, Color(color, k), 2.5)
+				draw_arc(_at(target_pos), target_radius + 10.0 + (1.0 - k) * 30.0, 0.0, TAU, 32, Color(color, k), 2.5)
 			if not ack.get("label_on_unit", false):
-				label_at = target_pos + Vector2(0, -target_radius - 22.0)
+				label_at = _at(target_pos) + Vector2(0, -target_radius - 22.0)
 			_draw_offscreen_marker(target_pos, color)
 		elif ack.pointed:
 			continue  # its target is gone
 		else:
-			_draw_bracket(unit.global_position, _radius(unit) + 6.0 + (1.0 - k) * 8.0, Color(color, k))
+			_draw_bracket(_at(unit.global_position), _radius(unit) + 6.0 + (1.0 - k) * 8.0, Color(color, k))
 		var key := "%s@%s" % [ack.label, (label_at / 160.0).round()]  # one name per group
 		if not labelled.has(key):
 			labelled[key] = true
@@ -120,9 +127,9 @@ func _draw_tutorial_objective() -> void:
 		return
 	var amber := Color(1.0, 0.72, 0.25)
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 250.0)
-	draw_arc(at, 60.0 + pulse * 10.0, 0.0, TAU, 40, Color(amber, 0.5 + 0.4 * pulse), 3.0)
-	draw_arc(at, TutorialChecks.REACH_RADIUS, 0.0, TAU, 40, Color(amber, 0.2), 1.5)
-	_centered(ThemeDB.fallback_font, at + Vector2(0, -80), "OBJECTIVE", 13, amber)
+	draw_arc(_at(at), 60.0 + pulse * 10.0, 0.0, TAU, 40, Color(amber, 0.5 + 0.4 * pulse), 3.0)
+	draw_arc(_at(at), TutorialChecks.REACH_RADIUS, 0.0, TAU, 40, Color(amber, 0.2), 1.5)
+	_centered(ThemeDB.fallback_font, _at(at) + Vector2(0, -80), "OBJECTIVE", 13, amber)
 	var view := WorldView.of(get_tree())
 	var on_screen := view != null and get_viewport().get_visible_rect().grow(-30.0).has_point(view.ground_to_screen(at))
 	if not on_screen:
@@ -229,11 +236,11 @@ func _draw_standing_order(unit: Unit) -> void:
 		_draw_route(unit)
 		_draw_offscreen_marker(ai.move_goal, MoveMode.color(ai.move_mode))
 	elif ai.leader and is_instance_valid(ai.leader):
-		draw_dashed_line(unit.global_position, ai.leader.global_position, Color(Order.FOLLOW_COLOR, 0.4), 1.5, 8.0)
+		draw_dashed_line(_at(unit.global_position), _at(ai.leader.global_position), Color(Order.FOLLOW_COLOR, 0.4), 1.5, 8.0)
 	elif ai.target_locked and ai.has_target():
-		draw_dashed_line(unit.global_position, ai.target_position(), Color(Order.ATTACK_COLOR, 0.5), 1.5, 8.0)
+		draw_dashed_line(_at(unit.global_position), _at(ai.target_position()), Color(Order.ATTACK_COLOR, 0.5), 1.5, 8.0)
 	elif ai.hold_override:
-		_draw_bracket(unit.global_position, unit.stats.radius + 6.0, Color(Order.HOLD_COLOR, 0.6))
+		_draw_bracket(_at(unit.global_position), unit.stats.radius + 6.0, Color(Order.HOLD_COLOR, 0.6))
 
 
 ## Where a selected unit is heading: its fastest route (RUSH) or a line to
@@ -247,8 +254,8 @@ func _draw_route(unit: Unit) -> void:
 	points.append_array(route if not route.is_empty() else PackedVector2Array([ai.move_goal]))
 	var color := Color(MoveMode.color(ai.move_mode), 0.55)
 	for i in points.size() - 1:
-		draw_dashed_line(points[i], points[i + 1], color, 1.5, 10.0)
-	draw_circle(points[points.size() - 1], 4.0, color)
+		draw_dashed_line(_at(points[i]), _at(points[i + 1]), color, 1.5, 10.0)
+	draw_circle(_at(points[points.size() - 1]), 4.0, color)
 
 
 ## The player's Constructors' jobs: a dashed footprint and a progress arc.
@@ -264,9 +271,9 @@ func _draw_construction_sites() -> void:
 		var segments := 16
 		for i in segments:
 			if i % 2 == 0:
-				draw_arc(ai.site, radius, TAU * i / segments, TAU * (i + 1) / segments, 4, Color(color, 0.7), 1.5)
+				draw_arc(_at(ai.site), radius, TAU * i / segments, TAU * (i + 1) / segments, 4, Color(color, 0.7), 1.5)
 		if ai.progress > 0.0:
-			draw_arc(ai.site, radius + 5.0, -PI / 2, -PI / 2 + TAU * ai.job_ratio(), 32, color, 3.0)
+			draw_arc(_at(ai.site), radius + 5.0, -PI / 2, -PI / 2 + TAU * ai.job_ratio(), 32, color, 3.0)
 
 
 ## On foot: a pulsing ring and "Space: get in" on the vehicle the pilot would board.
@@ -279,5 +286,5 @@ func _draw_board_prompt() -> void:
 		return
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 180.0)
 	var color := Color(0.5, 1.0, 0.6, 0.6 + 0.4 * pulse)
-	draw_arc(vehicle.global_position, vehicle.stats.radius + 10.0 + pulse * 4.0, 0.0, TAU, 28, color, 2.0)
-	_centered(ThemeDB.fallback_font, vehicle.global_position + Vector2(0, -vehicle.stats.radius - 22.0), "SPACE  get in", 12, color)
+	draw_arc(_at(vehicle.global_position), vehicle.stats.radius + 10.0 + pulse * 4.0, 0.0, TAU, 28, color, 2.0)
+	_centered(ThemeDB.fallback_font, _at(vehicle.global_position) + Vector2(0, -vehicle.stats.radius - 22.0), "SPACE  get in", 12, color)

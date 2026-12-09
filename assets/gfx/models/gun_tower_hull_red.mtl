@@ -1,22 +1,27 @@
 newmtl concrete
-Kd 0.302 0.322 0.310
+Kd 1 1 1
 Ks 0 0 0
+map_Kd gun_tower_hull_red.png
 
 newmtl team
-Kd 0.698 0.188 0.133
+Kd 1 1 1
 Ks 0 0 0
+map_Kd gun_tower_hull_red.png
 
 newmtl hull
-Kd 0.337 0.376 0.282
+Kd 1 1 1
 Ks 0 0 0
+map_Kd gun_tower_hull_red.png
 
 newmtl rust
-Kd 0.498 0.247 0.153
+Kd 1 1 1
 Ks 0 0 0
+map_Kd gun_tower_hull_red.png
 
 newmtl dark
-Kd 0.188 0.216 0.227
+Kd 1 1 1
 Ks 0 0 0
+map_Kd gun_tower_hull_red.png
 
 newmtl tlight
 Kd 1.000 0.604 0.486
@@ -24,6 +29,7 @@ Ks 0 0 0
 Ke 1.000 0.604 0.486
 
 newmtl tarp
-Kd 0.357 0.337 0.220
+Kd 1 1 1
 Ks 0 0 0
+map_Kd gun_tower_hull_red.png
 

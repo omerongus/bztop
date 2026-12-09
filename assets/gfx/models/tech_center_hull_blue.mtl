@@ -1,10 +1,12 @@
 newmtl concrete
-Kd 0.302 0.322 0.310
+Kd 1 1 1
 Ks 0 0 0
+map_Kd tech_center_hull_blue.png
 
 newmtl steel
-Kd 0.427 0.459 0.478
+Kd 1 1 1
 Ks 0 0 0
+map_Kd tech_center_hull_blue.png
 
 newmtl amber
 Kd 1.000 0.812 0.353
@@ -12,16 +14,19 @@ Ks 0 0 0
 Ke 1.000 0.812 0.353
 
 newmtl hull
-Kd 0.337 0.376 0.282
+Kd 1 1 1
 Ks 0 0 0
+map_Kd tech_center_hull_blue.png
 
 newmtl team
-Kd 0.184 0.424 0.796
+Kd 1 1 1
 Ks 0 0 0
+map_Kd tech_center_hull_blue.png
 
 newmtl rust
-Kd 0.498 0.247 0.153
+Kd 1 1 1
 Ks 0 0 0
+map_Kd tech_center_hull_blue.png
 
 newmtl eye
 Kd 0.361 0.961 0.604
@@ -29,8 +34,9 @@ Ks 0 0 0
 Ke 0.361 0.961 0.604
 
 newmtl dark
-Kd 0.188 0.216 0.227
+Kd 1 1 1
 Ks 0 0 0
+map_Kd tech_center_hull_blue.png
 
 newmtl tlight
 Kd 0.561 0.878 1.000

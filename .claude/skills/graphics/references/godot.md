@@ -49,4 +49,4 @@ Put a full-rect `ColorRect` with the shader on a `CanvasLayer` above the world a
 
 ## First-person models
 
-`sf.py model -o DIR` writes OBJ + MTL per layer and team: Y up, facing +X, 1 unit = 10 game px. To match the approved look, render the 3D view in a 640x360 `SubViewport`, scale it up with nearest filtering, keep materials flat and unshaded highlights off, and put Field Glass on top.
+`sf.py model -o DIR` writes OBJ + MTL + a PNG skin per layer and team: Y up, facing +X, 1 unit = 10 game px. Top edges are bevelled; the skin holds the sprite's own pixels for the tops and flat swatches for the sides, one texel per art pixel. After importing, set `detect_3d/compress_to=0` in each skin's `.import` and re-import, or Godot compresses and blurs it. To match the approved look, render the 3D view in a 640x360 `SubViewport`, scale it up with nearest filtering, keep materials flat and unshaded highlights off, and put Field Glass on top.

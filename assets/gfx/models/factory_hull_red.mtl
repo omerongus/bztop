@@ -1,38 +1,47 @@
 newmtl dark
-Kd 0.188 0.216 0.227
+Kd 1 1 1
 Ks 0 0 0
+map_Kd factory_hull_red.png
 
 newmtl rust
-Kd 0.498 0.247 0.153
+Kd 1 1 1
 Ks 0 0 0
+map_Kd factory_hull_red.png
 
 newmtl hull
-Kd 0.337 0.376 0.282
+Kd 1 1 1
 Ks 0 0 0
+map_Kd factory_hull_red.png
 
 newmtl team
-Kd 0.698 0.188 0.133
+Kd 1 1 1
 Ks 0 0 0
+map_Kd factory_hull_red.png
 
 newmtl pit
-Kd 0.039 0.047 0.063
+Kd 1 1 1
 Ks 0 0 0
+map_Kd factory_hull_red.png
 
 newmtl char
-Kd 0.149 0.137 0.153
+Kd 1 1 1
 Ks 0 0 0
+map_Kd factory_hull_red.png
 
 newmtl deck
-Kd 0.220 0.247 0.247
+Kd 1 1 1
 Ks 0 0 0
+map_Kd factory_hull_red.png
 
 newmtl steel
-Kd 0.427 0.459 0.478
+Kd 1 1 1
 Ks 0 0 0
+map_Kd factory_hull_red.png
 
 newmtl bone
-Kd 0.741 0.706 0.549
+Kd 1 1 1
 Ks 0 0 0
+map_Kd factory_hull_red.png
 
 newmtl tlight
 Kd 1.000 0.604 0.486
@@ -45,8 +54,9 @@ Ks 0 0 0
 Ke 1.000 0.541 0.204
 
 newmtl hazard
-Kd 0.690 0.478 0.141
+Kd 1 1 1
 Ks 0 0 0
+map_Kd factory_hull_red.png
 
 newmtl white
 Kd 1.000 0.965 0.847

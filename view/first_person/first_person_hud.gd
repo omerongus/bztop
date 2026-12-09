@@ -31,7 +31,7 @@ func _draw() -> void:
 	var green := FirstPersonLook.HUD_GREEN
 	var amber := FirstPersonLook.HUD_AMBER
 	var body := view.player()
-	if body and not body.stats.on_foot:
+	if body and not body.stats.on_foot and view.shows_canopy():
 		_draw_canopy(Color(0.03, 0.04, 0.03, 0.85))
 	_draw_reticle(center, green)
 	var hit := view.hit_marker_left()
@@ -55,7 +55,8 @@ func _draw() -> void:
 			if vehicle.team != body.team:
 				prompt += "  (STEAL)"
 			_boxed(font, center + Vector2(0, 118), prompt, 16, green)
-	var mode := "ON FOOT  ·  mouse look  ·  Y top-down view" if body and body.stats.on_foot \
+	var mode := "BEHIND  ·  mouse look  ·  WASD relative to view  ·  Y command view" if not view.shows_canopy() \
+		else "ON FOOT  ·  mouse look  ·  Y top-down view" if body and body.stats.on_foot \
 		else "COCKPIT  ·  mouse look  ·  WASD relative to view  ·  Y top-down view"
 	_centered(font, center + Vector2(0, -104.0), mode, 11, Color(green, 0.55))  # under the compass, clear of the panels
 

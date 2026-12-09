@@ -39,4 +39,7 @@ func _follow() -> void:
 		queue_free()
 		return
 	global_position = owner_visual.global_position
+	var view := WorldView.of(get_tree()) as ThreeDView
+	if view:
+		global_position += view.lift(owner_visual.global_position)
 	visible = owner_visual.is_visible_in_tree()

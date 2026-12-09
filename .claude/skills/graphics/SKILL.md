@@ -34,7 +34,7 @@ python scripts/sf.py check heavy                    # measure against the rules
 python scripts/sf.py export heavy -o assets/sprites # sheets + JSON (no keys: everything)
 python scripts/sf.py effects -o assets/effects      # animated effect sheets
 python scripts/sf.py icons -o assets/icons          # order and unit icons
-python scripts/sf.py model heavy -o assets/models   # OBJ + MTL
+python scripts/sf.py model heavy -o assets/models   # OBJ + MTL + PNG skin
 python scripts/sf.py camera heavy --team red        # smooth render
 ```
 

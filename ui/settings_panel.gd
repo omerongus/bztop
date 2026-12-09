@@ -15,6 +15,7 @@ var _fog_button: Button
 var _sound_button: Button
 var _scale_button: Button
 var _effects_button: Button
+var _view_button: Button
 
 
 func _ready() -> void:
@@ -40,6 +41,10 @@ func _ready() -> void:
 	_effects_button = MenuPanel.add_button(self, "", func():
 		ScreenEffects.set_enabled(not ScreenEffects.enabled())
 		_changed())
+	_view_button = MenuPanel.add_button(self, "", func():
+		var three_d := WorldView.configured_mode() == WorldView.Mode.THREE_D
+		WorldView.set_mode(WorldView.Mode.TOP_DOWN if three_d else WorldView.Mode.THREE_D)
+		_changed())
 	refresh()
 
 
@@ -63,3 +68,5 @@ func refresh() -> void:
 	_sound_button.text = "Sound: %s" % ("ON" if AudioDirector.enabled() else "OFF")
 	_scale_button.text = "UI scale: %d%%" % roundi(Hud.ui_scale() * 100.0)
 	_effects_button.text = "Screen effects: %s" % ("ON" if ScreenEffects.enabled() else "OFF")
+	_view_button.text = "View: %s" % ("3D test (Y: angle)" if WorldView.configured_mode() == WorldView.Mode.THREE_D else "Top-down")
+	_view_button.tooltip_text = "Applies from the next match."

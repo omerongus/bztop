@@ -1,14 +1,17 @@
 newmtl steel
-Kd 0.427 0.459 0.478
+Kd 1 1 1
 Ks 0 0 0
+map_Kd scout_top_blue.png
 
 newmtl hull
-Kd 0.337 0.376 0.282
+Kd 1 1 1
 Ks 0 0 0
+map_Kd scout_top_blue.png
 
 newmtl dark
-Kd 0.188 0.216 0.227
+Kd 1 1 1
 Ks 0 0 0
+map_Kd scout_top_blue.png
 
 newmtl eye
 Kd 0.361 0.961 0.604

@@ -85,10 +85,20 @@ static func of(tree: SceneTree) -> FirstPersonView:
 	return tree.get_first_node_in_group(GROUP) as FirstPersonView if tree else null
 
 
-## Whether the first-person view is on now.
+## Whether the view has the mouse now (first person, or a chase camera).
 static func is_on(tree: SceneTree) -> bool:
 	var view := of(tree)
-	return view != null and view._active
+	return view != null and view.immersive()
+
+
+## Whether this view has taken over the controls.
+func immersive() -> bool:
+	return _active
+
+
+## Whether a vehicle's canopy frames the picture.
+func shows_canopy() -> bool:
+	return true
 
 
 func _ready() -> void:

@@ -6,7 +6,8 @@ class_name FirstPersonTerrain
 const SKIRT := 240.0
 
 
-static func mesh(field: Heightfield, zones: Array) -> ArrayMesh:
+## `paint(zones, point) -> Color` gives the vertex colours (default: zone tints).
+static func mesh(field: Heightfield, zones: Array, paint := Callable()) -> ArrayMesh:
 	var area := field.area.grow(SKIRT)
 	var count := Vector2i(ceili(area.size.x / Heightfield.CELL) + 1, ceili(area.size.y / Heightfield.CELL) + 1)
 	var vertices := PackedVector3Array()
@@ -19,7 +20,7 @@ static func mesh(field: Heightfield, zones: Array) -> ArrayMesh:
 			var rise := field.gradient_at(p)
 			vertices.append(Vector3(p.x, field.height_at(p), p.y) * FirstPersonView.SCALE)
 			normals.append(Vector3(-rise.x, 1.0, -rise.y).normalized())
-			colors.append(_color(zones, p))
+			colors.append(paint.call(zones, p) if paint.is_valid() else _color(zones, p))
 	for y in count.y - 1:
 		for x in count.x - 1:
 			var i := y * count.x + x

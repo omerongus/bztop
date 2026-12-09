@@ -30,8 +30,8 @@ const PENDING_GROUP := "world_view_pending"
 ## Project setting key: presentation mode (Mode).
 const MODE_SETTING := "gameplay/view/mode"
 
-## Presentation modes. Only TOP_DOWN is implemented so far; the others fall
-## back to it with a warning.
+## Presentation modes. TOP_DOWN is the default and THREE_D a test (ThreeDView);
+## ISOMETRIC falls back to the default with a warning.
 enum Mode { TOP_DOWN, ISOMETRIC, THREE_D }
 
 ## Visual kinds entities register with (see attach()).
@@ -64,9 +64,16 @@ static func configured_mode() -> Mode:
 
 ## Creates the view for `mode` (TOP_DOWN when the mode isn't implemented yet).
 static func create(mode: Mode) -> WorldView:
+	if mode == Mode.THREE_D:
+		return ThreeDView.new()
 	if mode != Mode.TOP_DOWN:
 		push_warning("WorldView: mode %s is not implemented yet, using TOP_DOWN" % Mode.keys()[mode])
 	return TopDownView.new()
+
+
+## Switches between the top-down view and the 3D one (from the next match).
+static func set_mode(mode: Mode) -> void:
+	ProjectSettings.set_setting(MODE_SETTING, mode)
 
 
 ## Called by an entity (in _ready) to get its visual. Without a view yet the
