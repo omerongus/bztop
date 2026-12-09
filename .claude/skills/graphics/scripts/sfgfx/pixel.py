@@ -80,13 +80,13 @@ def colour(p, team=None, worn=True, damage=0):
     for i in np.unique(p.mat[p.mat > 0]):
         m, s = C.MATERIALS[i - 1], p.mat == i
         if m == 'team':
-            rgb[s] = np.array(C.TEAM[team or 'blue'])[level[s]]
+            rgb[s] = np.array(C.KEY_RAMP if team == C.TEMPLATE else C.TEAM[team or 'blue'])[level[s]]
         elif m in ('pit', 'bladed'):
             rgb[s] = C.PIT
         elif m in C.LIGHTS:
             rgb[s], glow = C.LIGHTS[m], glow | s
         elif m in C.TEAM_LIT:
-            bright, deep = C.TEAM_LIGHT[team or 'blue']
+            bright, deep = (C.KEY_LIGHT['bright'], C.KEY_LIGHT['deep']) if team == C.TEMPLATE else C.TEAM_LIGHT[team or 'blue']
             rgb[s] = bright if m == 'tlight' else np.where((p.light[s] > .60)[:, None], bright, deep)
             glow = glow | s
         else:
@@ -97,7 +97,13 @@ def colour(p, team=None, worn=True, damage=0):
         paint = np.isin(p.mat, [C.ID[m] for m in C.PAINTED])
         rgb[paint & (p.chips > .80)] = C.CHIP_PRIMER
         rgb[paint & (p.chips > .865)] = C.CHIP_METAL
-        rgb[paint & (p.chips < .20)] *= .55
+        dim = paint & (p.chips < .20)
+        if team == C.TEMPLATE:
+            keyed = p.mat == C.ID['team']
+            rgb[dim & ~keyed] *= .55
+            rgb[dim & keyed] = np.array(C.KEY_WORN)[level[dim & keyed]]
+        else:
+            rgb[dim] *= .55
     if damage:
         # Scorched patches spread, bare metal shows round them, and lights start to fail.
         burn = np.isin(p.mat, [C.ID[m] for m in (*C.PAINTED, 'rust', 'steel', 'tarp', 'concrete', 'deck')])

@@ -20,6 +20,13 @@ TEAM_LIGHT = {'blue': ramp('8fe0ff 3f9cff'), 'red': ramp('ff9a7c ff4a30')}      
 LIGHTS = {k: ramp(v)[0] for k, v in dict(amber='ffcf5a', molten='ff8e2a', core='ffd479', ember='ff7a2c', heat='ff8a34',
                                          white='fff6d8', eye='5cf59a').items()}
 TEAM_LIT = ('tlight', 'tcoil')
+# Template team: the team paint drawn in marker colours the game swaps for any colour (view/top_down/shaders/
+# team_paint.gdshader). Five ramp shades, the same five worn (chipped paint is darker), the bright and deep light.
+TEMPLATE = 'template'
+KEY_RAMP = [(8 * i + 1, 254, 1) for i in range(5)]
+KEY_WORN = [(8 * i + 1, 253, 1) for i in range(5)]
+MARKERS = set(KEY_RAMP) | set(KEY_WORN)
+KEY_LIGHT = {'bright': (1, 252, 1), 'deep': (1, 251, 1)}
 PIT = ramp('0a0c10')[0]
 OUTLINE = (5, 6, 11)
 STRIPE = ramp('1b1a1e')[0]
@@ -46,3 +53,14 @@ SMOOTH = dict(hull=(104, 106, 82), steel=(128, 128, 118), dark=(54, 55, 49), pit
               tarp=(96, 88, 60), scrap=(176, 102, 46), scrap2=(200, 146, 78), char=(52, 47, 43), soil=(64, 50, 36),
               scorch=(18, 16, 14), rock0=(80, 62, 45), rock1=(98, 77, 56), rock2=(116, 93, 69), bolt=(84, 85, 76))
 SMOOTH_TEAM = {'blue': (58, 112, 182), 'red': (190, 56, 38)}
+
+
+def assert_no_marker_clash():
+    """A marker colour in ordinary art would be recoloured by the game."""
+    seen = {tuple(c) for ramps in (RAMPS.values(), GROUND.values(), SCAN.values(), TEAM.values()) for r in ramps for c in r}
+    seen |= {PIT, OUTLINE, STRIPE, CHIP_PRIMER, CHIP_METAL, *LIGHTS.values()}
+    clash = seen & (MARKERS | set(KEY_LIGHT.values()))
+    assert not clash, f'marker colours used by the art: {clash}'
+
+
+assert_no_marker_clash()

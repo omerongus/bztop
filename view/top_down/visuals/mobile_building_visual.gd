@@ -19,6 +19,9 @@ var building: MobileBuilding
 var _sheet := {}
 var _angle := 0.0
 var _packed := true
+var _glow: PaintLayer
+## Team whose paint is on the materials now (-1 = none yet).
+var _paint_team := -1
 var _layers: Array[PaintLayer] = []
 
 
@@ -29,7 +32,8 @@ func _ready() -> void:
 	var light := PaintLayer.add(self, "Light", _paint_light, true)
 	shadow.show_behind_parent = true
 	light.show_behind_parent = true
-	_layers = [shadow, light, PaintLayer.add(self, "Glow", _paint_glow, true), MarkLayer.attach(self, _paint_marks)]
+	_glow = PaintLayer.add(self, "Glow", _paint_glow, true)
+	_layers = [shadow, light, _glow, MarkLayer.attach(self, _paint_marks)]
 
 
 func _process(_delta: float) -> void:
@@ -44,6 +48,10 @@ func _process(_delta: float) -> void:
 	_angle = building.hull.rotation if _packed else 0.0
 	var art := SpriteCatalog.art_name(SpriteCatalog.key_of(building)) + ("_packed" if _packed else "")
 	_sheet = SpriteCatalog.sheet(art, "hull", building.team, SpriteCatalog.damage_level(building.health.ratio()))
+	if _paint_team != building.team:
+		_paint_team = building.team
+		material = SpriteCatalog.team_material(_paint_team)
+		_glow.material = SpriteCatalog.team_material(_paint_team, true)
 	queue_redraw()  # health, production and rally change often enough
 	for layer in _layers:
 		layer.queue_redraw()

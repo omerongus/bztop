@@ -8,7 +8,7 @@ The shaders' code was run in a browser and matches the approved previews. Nothin
 
 `sf.py export -o DIR` writes, for each unit or building:
 
-- `heavy_hull_blue.png`, `heavy_hull_red.png`: one frame per heading, 8 per row, frame 0 facing +X, turning clockwise.
+- `heavy_hull_template.png` (and `_hurt`, `_critical`, `_glow`): the team paint is drawn in marker colours that the game swaps for any team colour (`team_paint.gdshader`, `TeamPalette`); `export --teams blue red` still writes fixed colours. One frame per heading, 8 per row, frame 0 facing +X, turning clockwise.
 - `..._glow.png`: only the glowing pixels, same layout. Draw it on top with additive blending, or use it for flicker.
 - `heavy_top_*.png`: the turret, 32 headings, also for buildings.
 - `heavy.json`: frame size, headings, columns, plus fan and headlight positions, ground light and the muzzle distance in game px.

@@ -31,6 +31,8 @@ var _top := {}
 var _shadow: PaintLayer
 var _light: PaintLayer
 var _glow: PaintLayer
+## Team whose paint is on the materials now (-1 = none yet).
+var _paint_team := -1
 var _marks: PaintLayer
 var _last_position := Vector2.ZERO
 ## What each layer group showed when last drawn (see _redraw_changes).
@@ -73,6 +75,10 @@ func _process(delta: float) -> void:
 	var damage := SpriteCatalog.damage_level(unit.health.ratio())
 	_hull = SpriteCatalog.sheet(_art, "hull", unit.look_team(), damage)
 	_top = SpriteCatalog.sheet(_art, "top", unit.look_team(), damage)
+	if _paint_team != unit.look_team():  # the team paint (a disguise changes it)
+		_paint_team = unit.look_team()
+		material = SpriteCatalog.team_material(_paint_team)
+		_glow.material = SpriteCatalog.team_material(_paint_team, true)
 	_glow.visible = not _is_empty()  # nobody aboard: the engines are off
 	_light.visible = not _is_empty()
 	_redraw_changes()

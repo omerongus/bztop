@@ -71,14 +71,37 @@ static func _make_sheet(art: String, layer: String, team: Team.Id, damage: int) 
 	if info.is_empty():
 		return {}
 	var stem := "sprites/%s_%s" % [art, layer]
+	var painted := false
 	if not ResourceLoader.exists(ROOT + stem + ".png"):
-		stem += "_red" if team == Team.Id.RED else "_blue"
+		painted = ResourceLoader.exists(ROOT + stem + "_template.png")
+		stem += "_template" if painted else "_red" if team == Team.Id.RED else "_blue"
 		if damage > 0:
 			stem += "_hurt" if damage == 1 else "_critical"
 	var result := info.duplicate()
+	result.painted = painted  # team paint is in marker colours: draw with team_material()
 	result.texture = texture(stem + ".png")
 	result.glow = texture(stem + "_glow.png")
 	return result if result.texture else {}
+
+
+## Materials that swap the marker colours of a template sheet for `team`'s paint, per team and kind.
+static var _materials := {}
+
+
+## The ShaderMaterial for `team` (additive for glow layers); see team_paint.gdshaderinc.
+static func team_material(team: Team.Id, additive := false) -> ShaderMaterial:
+	var paint := Team.paint_of(team)
+	var id := "%d/%s/%s" % [team, additive, paint.ramp[2].to_html()]
+	if not _materials.has(id):
+		var material := ShaderMaterial.new()
+		material.shader = load("res://view/top_down/shaders/team_paint%s.gdshader" % ("_glow" if additive else ""))
+		for i in 5:
+			material.set_shader_parameter("ramp%d" % i, paint.ramp[i])
+			material.set_shader_parameter("worn%d" % i, paint.worn[i])
+		material.set_shader_parameter("bright", paint.bright)
+		material.set_shader_parameter("deep", paint.deep)
+		_materials[id] = material
+	return _materials[id]
 
 
 ## The frame for `angle` (radians, as Node2D.rotation) of a sheet with `headings`.
