@@ -19,6 +19,16 @@ func _ready() -> void:
 	if zone:
 		zone.changed.connect(_rebuild)
 	_rebuild()
+	_shade.call_deferred()  # once the height field can be built
+
+
+func _shade() -> void:
+	if not Engine.is_editor_hint() and is_inside_tree():
+		var zone := get_parent() as TerrainZone
+		var relief := Relief.material(get_tree())
+		if relief and zone and zone.type and zone.polygon.size() >= 3:
+			material = Relief.zone_material(relief, zone)
+			queue_redraw()
 
 
 func _rebuild() -> void:
@@ -46,6 +56,10 @@ func _draw() -> void:
 		return
 	var type := zone.type
 	var polygon := zone.polygon
+	if material and SpriteCatalog.terrain_texture(type):
+		# Hilly ground: the tile over the whole box, the shader cuts the soft outline.
+		SpriteCatalog.draw_tiled(self, SpriteCatalog.terrain_texture(type), zone.local_bounds().grow(Relief.MASK_CELL * 2.0))
+		return
 	draw_colored_polygon(polygon, type.color)
 	var tile := SpriteCatalog.terrain_texture(type)
 	if tile:

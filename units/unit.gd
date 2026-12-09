@@ -205,7 +205,8 @@ func _run_over_pilots() -> void:
 ## Applies the ground under the unit to its speed and weapons.
 func _apply_terrain() -> void:
 	terrain = Terrain.at(get_tree(), global_position)
-	motor.speed_multiplier = Terrain.speed_multiplier(terrain)
+	motor.speed_multiplier = Terrain.speed_multiplier(terrain) \
+		* Terrain.slope_speed(Terrain.heights(get_tree()), global_position, velocity)
 	for weapon in [primary, secondary]:
 		if weapon:
 			weapon.extra_spread_deg = Terrain.spread_penalty_deg(terrain)

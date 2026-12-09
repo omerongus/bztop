@@ -15,6 +15,23 @@ func _ready() -> void:
 	var ground := get_parent() as Ground
 	if ground:
 		ground.changed.connect(queue_redraw)
+	_add_relief.call_deferred()  # once every HeightFeature is in the tree
+
+
+## On a map with relief the tile is drawn shaded, on a child over the surround.
+func _add_relief() -> void:
+	if Engine.is_editor_hint() or not is_inside_tree() or Relief.material(get_tree()) == null:
+		return
+	var layer := PaintLayer.add(self, "Relief", _paint_relief)
+	layer.material = Relief.material(get_tree())
+	layer.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+
+
+func _paint_relief(layer: PaintLayer) -> void:
+	var ground := get_parent() as Ground
+	var tile := SpriteCatalog.texture("tiles/ground.png")
+	if ground and tile:
+		SpriteCatalog.draw_tiled(layer, tile, ground.area)
 
 
 func _draw() -> void:

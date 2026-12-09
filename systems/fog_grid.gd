@@ -4,7 +4,7 @@ extends RefCounted
 ## What one team can see, on a grid over the ground plane (pure data, no
 ## nodes, unit-tested). Each cell is VISIBLE now, EXPLORED (seen before) or
 ## unseen. Sight is cast as rays from each source and stops at blocker cells
-## (rocks, mountains), so you can't see past them.
+## (rocks, mountains); with `ground` heights, rises also hide what is behind.
 
 ## Cell states, as stored in `cells`.
 enum State { UNSEEN, EXPLORED, VISIBLE }
@@ -20,6 +20,8 @@ var height := 0
 var cells := PackedByteArray()
 ## 1 where a cell blocks sight, row-major.
 var blockers := PackedByteArray()
+## Altitude (px) per cell, row-major; empty on flat maps.
+var ground := PackedFloat32Array()
 
 
 func _init(area: Rect2, p_cell_size: float) -> void:
@@ -86,12 +88,20 @@ func reveal(from: Vector2, radius: float) -> void:
 	for r in rays:
 		var dir := Vector2.from_angle(TAU * r / rays)
 		var step := 1.0
+		var eye := ground[start.y * width + start.x] + Heightfield.EYE if not ground.is_empty() else 0.0
+		var horizon := -INF  # steepest rise seen so far along this ray
 		while step <= reach:
 			var cell := start + Vector2i((dir * step).round())
 			if cell.x < 0 or cell.y < 0 or cell.x >= width or cell.y >= height:
 				break
 			var i := cell.y * width + cell.x
-			cells[i] = State.VISIBLE
+			if ground.is_empty():
+				cells[i] = State.VISIBLE
+			else:  # seen if something standing there would show over the horizon
+				var distance := Vector2(cell - start).length() * cell_size
+				if (ground[i] + Heightfield.EYE - eye) / distance >= horizon:
+					cells[i] = State.VISIBLE
+				horizon = maxf(horizon, (ground[i] - eye) / distance)
 			if blockers[i] == 1:
 				break
 			step += 1.0

@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://world/ground.gd" id="1_grid"]
 [ext_resource type="Script" path="res://world/block.gd" id="2_block"]
@@ -15,15 +15,322 @@
 [ext_resource type="Script" path="res://world/terrain/terrain_zone.gd" id="20_zone"]
 [ext_resource type="Resource" path="res://data/terrain/rubble.tres" id="21_rubble"]
 [ext_resource type="Resource" path="res://data/terrain/swamp.tres" id="22_swamp"]
-[ext_resource type="Resource" path="res://data/terrain/high_ground.tres" id="23_high"]
 [ext_resource type="Resource" path="res://data/terrain/lake.tres" id="24_lake"]
-[ext_resource type="Resource" path="res://data/terrain/mountains.tres" id="25_mount"]
+[ext_resource type="Script" path="res://world/terrain/height_feature.gd" id="30_height"]
 
 [node name="Map02" type="Node2D"]
 
 [node name="Ground" type="Node2D" parent="."]
 script = ExtResource("1_grid")
 area = Rect2(-3600, -2200, 7200, 4400)
+
+[node name="Heights" type="Node2D" parent="."]
+
+[node name="RidgeBaseN" type="Node2D" parent="Heights"]
+position = Vector2(-2650, -1010)
+script = ExtResource("30_height")
+form = 1
+radius = 140
+height = 125
+to = Vector2(0, 500)
+
+[node name="RidgeBaseS" type="Node2D" parent="Heights"]
+position = Vector2(-2650, 510)
+script = ExtResource("30_height")
+form = 1
+radius = 140
+height = 125
+to = Vector2(0, 500)
+
+[node name="RocksForwardN" type="Node2D" parent="Heights"]
+position = Vector2(-2220, -1550)
+script = ExtResource("30_height")
+form = 1
+radius = 130
+height = 115
+to = Vector2(140, 0)
+
+[node name="PeakMidN" type="Node2D" parent="Heights"]
+position = Vector2(-1050, -520)
+script = ExtResource("30_height")
+form = 0
+radius = 170
+height = 150
+
+[node name="RidgeMidS" type="Node2D" parent="Heights"]
+position = Vector2(-1160, 760)
+script = ExtResource("30_height")
+form = 1
+radius = 120
+height = 105
+to = Vector2(120, 0)
+
+[node name="SpurW" type="Node2D" parent="Heights"]
+position = Vector2(-1650, -330)
+script = ExtResource("30_height")
+form = 1
+radius = 130
+height = 115
+to = Vector2(0, 160)
+
+[node name="PassBarN" type="Node2D" parent="Heights"]
+position = Vector2(-380, -1640)
+script = ExtResource("30_height")
+form = 1
+radius = 110
+height = 100
+to = Vector2(0, 240)
+
+[node name="PeakFlank" type="Node2D" parent="Heights"]
+position = Vector2(-1550, 1150)
+script = ExtResource("30_height")
+form = 0
+radius = 250
+height = 215
+
+[node name="RidgeCentre" type="Node2D" parent="Heights"]
+position = Vector2(-130, -560)
+script = ExtResource("30_height")
+form = 1
+radius = 200
+height = 175
+to = Vector2(260, 0)
+
+[node name="PlateauPass" type="Node2D" parent="Heights"]
+position = Vector2(-750, -1350)
+script = ExtResource("30_height")
+form = 2
+radius = 230
+height = 60
+flank = 0.3
+
+[node name="PlateauPassRampW" type="Node2D" parent="Heights"]
+position = Vector2(-880, -1350)
+script = ExtResource("30_height")
+form = 4
+radius = 110
+height = 60
+to = Vector2(-230, 0)
+
+[node name="PlateauPassRampE" type="Node2D" parent="Heights"]
+position = Vector2(-620, -1350)
+script = ExtResource("30_height")
+form = 4
+radius = 110
+height = 60
+to = Vector2(230, 0)
+
+[node name="PlateauFlank" type="Node2D" parent="Heights"]
+position = Vector2(-1900, 600)
+script = ExtResource("30_height")
+form = 2
+radius = 200
+height = 55
+flank = 0.3
+
+[node name="PlateauFlankRampW" type="Node2D" parent="Heights"]
+position = Vector2(-2010, 600)
+script = ExtResource("30_height")
+form = 4
+radius = 100
+height = 55
+to = Vector2(-210, 0)
+
+[node name="PlateauFlankRampE" type="Node2D" parent="Heights"]
+position = Vector2(-1790, 600)
+script = ExtResource("30_height")
+form = 4
+radius = 100
+height = 55
+to = Vector2(210, 0)
+
+[node name="RiseHome" type="Node2D" parent="Heights"]
+position = Vector2(-2950, 330)
+script = ExtResource("30_height")
+form = 0
+radius = 420
+height = 60
+
+[node name="RiseForward" type="Node2D" parent="Heights"]
+position = Vector2(-1500, -1050)
+script = ExtResource("30_height")
+form = 0
+radius = 380
+height = 55
+
+[node name="RiseMid" type="Node2D" parent="Heights"]
+position = Vector2(-620, 330)
+script = ExtResource("30_height")
+form = 0
+radius = 350
+height = 50
+
+[node name="RiseNorth" type="Node2D" parent="Heights"]
+position = Vector2(-1000, -1950)
+script = ExtResource("30_height")
+form = 0
+radius = 300
+height = 50
+
+[node name="LakeBed" type="Node2D" parent="Heights"]
+position = Vector2(-1450, -1750)
+script = ExtResource("30_height")
+form = 3
+radius = 300
+height = 35
+
+[node name="RidgeBaseNRed" type="Node2D" parent="Heights"]
+position = Vector2(2650, 1010)
+script = ExtResource("30_height")
+form = 1
+radius = 140
+height = 125
+to = Vector2(0, -500)
+
+[node name="RidgeBaseSRed" type="Node2D" parent="Heights"]
+position = Vector2(2650, -510)
+script = ExtResource("30_height")
+form = 1
+radius = 140
+height = 125
+to = Vector2(0, -500)
+
+[node name="RocksForwardNRed" type="Node2D" parent="Heights"]
+position = Vector2(2220, 1550)
+script = ExtResource("30_height")
+form = 1
+radius = 130
+height = 115
+to = Vector2(-140, 0)
+
+[node name="PeakMidNRed" type="Node2D" parent="Heights"]
+position = Vector2(1050, 520)
+script = ExtResource("30_height")
+form = 0
+radius = 170
+height = 150
+
+[node name="RidgeMidSRed" type="Node2D" parent="Heights"]
+position = Vector2(1160, -760)
+script = ExtResource("30_height")
+form = 1
+radius = 120
+height = 105
+to = Vector2(-120, 0)
+
+[node name="SpurWRed" type="Node2D" parent="Heights"]
+position = Vector2(1650, 330)
+script = ExtResource("30_height")
+form = 1
+radius = 130
+height = 115
+to = Vector2(0, -160)
+
+[node name="PassBarNRed" type="Node2D" parent="Heights"]
+position = Vector2(380, 1640)
+script = ExtResource("30_height")
+form = 1
+radius = 110
+height = 100
+to = Vector2(0, -240)
+
+[node name="PeakFlankRed" type="Node2D" parent="Heights"]
+position = Vector2(1550, -1150)
+script = ExtResource("30_height")
+form = 0
+radius = 250
+height = 215
+
+[node name="RidgeCentreRed" type="Node2D" parent="Heights"]
+position = Vector2(130, 560)
+script = ExtResource("30_height")
+form = 1
+radius = 200
+height = 175
+to = Vector2(-260, 0)
+
+[node name="PlateauPassRed" type="Node2D" parent="Heights"]
+position = Vector2(750, 1350)
+script = ExtResource("30_height")
+form = 2
+radius = 230
+height = 60
+flank = 0.3
+
+[node name="PlateauPassRampWRed" type="Node2D" parent="Heights"]
+position = Vector2(880, 1350)
+script = ExtResource("30_height")
+form = 4
+radius = 110
+height = 60
+to = Vector2(230, 0)
+
+[node name="PlateauPassRampERed" type="Node2D" parent="Heights"]
+position = Vector2(620, 1350)
+script = ExtResource("30_height")
+form = 4
+radius = 110
+height = 60
+to = Vector2(-230, 0)
+
+[node name="PlateauFlankRed" type="Node2D" parent="Heights"]
+position = Vector2(1900, -600)
+script = ExtResource("30_height")
+form = 2
+radius = 200
+height = 55
+flank = 0.3
+
+[node name="PlateauFlankRampWRed" type="Node2D" parent="Heights"]
+position = Vector2(2010, -600)
+script = ExtResource("30_height")
+form = 4
+radius = 100
+height = 55
+to = Vector2(210, 0)
+
+[node name="PlateauFlankRampERed" type="Node2D" parent="Heights"]
+position = Vector2(1790, -600)
+script = ExtResource("30_height")
+form = 4
+radius = 100
+height = 55
+to = Vector2(-210, 0)
+
+[node name="RiseHomeRed" type="Node2D" parent="Heights"]
+position = Vector2(2950, -330)
+script = ExtResource("30_height")
+form = 0
+radius = 420
+height = 60
+
+[node name="RiseForwardRed" type="Node2D" parent="Heights"]
+position = Vector2(1500, 1050)
+script = ExtResource("30_height")
+form = 0
+radius = 380
+height = 55
+
+[node name="RiseMidRed" type="Node2D" parent="Heights"]
+position = Vector2(620, -330)
+script = ExtResource("30_height")
+form = 0
+radius = 350
+height = 50
+
+[node name="RiseNorthRed" type="Node2D" parent="Heights"]
+position = Vector2(1000, 1950)
+script = ExtResource("30_height")
+form = 0
+radius = 300
+height = 50
+
+[node name="LakeBedRed" type="Node2D" parent="Heights"]
+position = Vector2(1450, 1750)
+script = ExtResource("30_height")
+form = 3
+radius = 300
+height = 35
 
 [node name="Terrain" type="Node2D" parent="."]
 
@@ -51,24 +358,6 @@ script = ExtResource("20_zone")
 type = ExtResource("22_swamp")
 polygon = PackedVector2Array(198, 0, 158, 71, 87, 134, -27, 133, -121, 98, -202, 42, -241, -50, -158, -128, -34, -166, 82, -125, 186, -84)
 
-[node name="LakeNorth" type="Node2D" parent="Terrain"]
-position = Vector2(-1450, -1750)
-script = ExtResource("20_zone")
-type = ExtResource("24_lake")
-polygon = PackedVector2Array(208, 0, 182, 117, 92, 201, -33, 229, -142, 164, -220, 65, -159, -47, -129, -149, -33, -229, 87, -191, 192, -123)
-
-[node name="HighGroundPassN" type="Node2D" parent="Terrain"]
-position = Vector2(-750, -1350)
-script = ExtResource("20_zone")
-type = ExtResource("23_high")
-polygon = PackedVector2Array(199, 0, 169, 109, 75, 163, -23, 163, -97, 112, -183, 54, -171, -50, -129, -149, -25, -171, 82, -180, 139, -90)
-
-[node name="HighGroundFlankS" type="Node2D" parent="Terrain"]
-position = Vector2(-1900, 600)
-script = ExtResource("20_zone")
-type = ExtResource("23_high")
-polygon = PackedVector2Array(134, 0, 105, 67, 62, 137, -17, 119, -95, 109, -130, 38, -115, -34, -94, -108, -17, -118, 58, -127, 101, -65)
-
 [node name="RubbleBaseRed" type="Node2D" parent="Terrain"]
 position = Vector2(2950, 1050)
 script = ExtResource("20_zone")
@@ -92,24 +381,6 @@ position = Vector2(1300, -120)
 script = ExtResource("20_zone")
 type = ExtResource("22_swamp")
 polygon = PackedVector2Array(-198, 0, -158, -71, -87, -134, 27, -133, 121, -98, 202, -42, 241, 50, 158, 128, 34, 166, -82, 125, -186, 84)
-
-[node name="LakeNorthRed" type="Node2D" parent="Terrain"]
-position = Vector2(1450, 1750)
-script = ExtResource("20_zone")
-type = ExtResource("24_lake")
-polygon = PackedVector2Array(-208, 0, -182, -117, -92, -201, 33, -229, 142, -164, 220, -65, 159, 47, 129, 149, 33, 229, -87, 191, -192, 123)
-
-[node name="HighGroundPassNRed" type="Node2D" parent="Terrain"]
-position = Vector2(750, 1350)
-script = ExtResource("20_zone")
-type = ExtResource("23_high")
-polygon = PackedVector2Array(-199, 0, -169, -109, -75, -163, 23, -163, 97, -112, 183, -54, 171, 50, 129, 149, 25, 171, -82, 180, -139, 90)
-
-[node name="HighGroundFlankSRed" type="Node2D" parent="Terrain"]
-position = Vector2(1900, -600)
-script = ExtResource("20_zone")
-type = ExtResource("23_high")
-polygon = PackedVector2Array(-134, 0, -105, -67, -62, -137, 17, -119, 95, -109, 130, -38, 115, 34, 94, 108, 17, 118, -58, 127, -101, 65)
 
 [node name="Nav" type="NavigationRegion2D" parent="."]
 script = ExtResource("3_nav")
@@ -141,103 +412,19 @@ script = ExtResource("2_block")
 size = Vector2(64, 4400)
 style = 1
 
-[node name="Obstacles" type="Node2D" parent="Nav"]
-
-[node name="RidgeBaseN" type="StaticBody2D" parent="Nav/Obstacles"]
-position = Vector2(-2650, -760)
-script = ExtResource("2_block")
-size = Vector2(110, 640)
-
-[node name="RidgeBaseS" type="StaticBody2D" parent="Nav/Obstacles"]
-position = Vector2(-2650, 760)
-script = ExtResource("2_block")
-size = Vector2(110, 640)
-
-[node name="RocksForwardN" type="StaticBody2D" parent="Nav/Obstacles"]
-position = Vector2(-2150, -1550)
-script = ExtResource("2_block")
-size = Vector2(240, 160)
-
-[node name="BoulderMidN" type="StaticBody2D" parent="Nav/Obstacles"]
-position = Vector2(-1050, -520)
-script = ExtResource("2_block")
-size = Vector2(180, 180)
-
-[node name="BoulderMidS" type="StaticBody2D" parent="Nav/Obstacles"]
-position = Vector2(-1100, 760)
-script = ExtResource("2_block")
-size = Vector2(240, 130)
-
-[node name="SpurW" type="StaticBody2D" parent="Nav/Obstacles"]
-position = Vector2(-1650, -250)
-script = ExtResource("2_block")
-size = Vector2(130, 280)
-
-[node name="PassBarN" type="StaticBody2D" parent="Nav/Obstacles"]
-position = Vector2(-380, -1520)
-script = ExtResource("2_block")
-size = Vector2(90, 360)
-
-[node name="RidgeBaseNRed" type="StaticBody2D" parent="Nav/Obstacles"]
-position = Vector2(2650, 760)
-script = ExtResource("2_block")
-size = Vector2(110, 640)
-
-[node name="RidgeBaseSRed" type="StaticBody2D" parent="Nav/Obstacles"]
-position = Vector2(2650, -760)
-script = ExtResource("2_block")
-size = Vector2(110, 640)
-
-[node name="RocksForwardNRed" type="StaticBody2D" parent="Nav/Obstacles"]
-position = Vector2(2150, 1550)
-script = ExtResource("2_block")
-size = Vector2(240, 160)
-
-[node name="BoulderMidNRed" type="StaticBody2D" parent="Nav/Obstacles"]
-position = Vector2(1050, 520)
-script = ExtResource("2_block")
-size = Vector2(180, 180)
-
-[node name="BoulderMidSRed" type="StaticBody2D" parent="Nav/Obstacles"]
-position = Vector2(1100, -760)
-script = ExtResource("2_block")
-size = Vector2(240, 130)
-
-[node name="SpurWRed" type="StaticBody2D" parent="Nav/Obstacles"]
-position = Vector2(1650, 250)
-script = ExtResource("2_block")
-size = Vector2(130, 280)
-
-[node name="PassBarNRed" type="StaticBody2D" parent="Nav/Obstacles"]
-position = Vector2(380, 1520)
-script = ExtResource("2_block")
-size = Vector2(90, 360)
-
 [node name="Terrain" type="Node2D" parent="Nav"]
 
-[node name="MountainsFlank" type="Node2D" parent="Nav/Terrain"]
-position = Vector2(-1550, 1150)
+[node name="LakeNorth" type="Node2D" parent="Nav/Terrain"]
+position = Vector2(-1450, -1750)
 script = ExtResource("20_zone")
-type = ExtResource("25_mount")
-polygon = PackedVector2Array(171, 0, 186, 120, 68, 150, -29, 202, -106, 122, -166, 49, -215, -63, -111, -129, -28, -198, 78, -170, 157, -101)
+type = ExtResource("24_lake")
+polygon = PackedVector2Array(208, 0, 182, 117, 92, 201, -33, 229, -142, 164, -220, 65, -159, -47, -129, -149, -33, -229, 87, -191, 192, -123)
 
-[node name="MountainsCentre" type="Node2D" parent="Nav/Terrain"]
-position = Vector2(0, -560)
+[node name="LakeNorthRed" type="Node2D" parent="Nav/Terrain"]
+position = Vector2(1450, 1750)
 script = ExtResource("20_zone")
-type = ExtResource("25_mount")
-polygon = PackedVector2Array(281, 0, 229, 81, 103, 124, -46, 176, -154, 98, -274, 44, -312, -50, -159, -101, -41, -158, 123, -149, 200, -71)
-
-[node name="MountainsFlankRed" type="Node2D" parent="Nav/Terrain"]
-position = Vector2(1550, -1150)
-script = ExtResource("20_zone")
-type = ExtResource("25_mount")
-polygon = PackedVector2Array(-171, 0, -186, -120, -68, -150, 29, -202, 106, -122, 166, -49, 215, 63, 111, 129, 28, 198, -78, 170, -157, 101)
-
-[node name="MountainsCentreRed" type="Node2D" parent="Nav/Terrain"]
-position = Vector2(0, 560)
-script = ExtResource("20_zone")
-type = ExtResource("25_mount")
-polygon = PackedVector2Array(-281, 0, -229, -81, -103, -124, 46, -176, 154, -98, 274, -44, 312, 50, 159, 101, 41, 158, -123, 149, -200, 71)
+type = ExtResource("24_lake")
+polygon = PackedVector2Array(-208, 0, -182, -117, -92, -201, 33, -229, 142, -164, 220, -65, 159, 47, 129, 149, 33, 229, -87, 191, -192, 123)
 
 [node name="Bases" type="Node2D" parent="Nav"]
 

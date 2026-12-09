@@ -310,17 +310,19 @@ func can_see(other: Node2D) -> bool:
 	var exclude: Array[RID] = []
 	if other is CollisionObject2D:
 		exclude.append((other as CollisionObject2D).get_rid())  # a building must not block sight of itself
-	var sight := profile.sight_range * Terrain.sight_multiplier(unit.terrain)  # high ground sees farther
+	var above := Terrain.height_at(unit.get_tree(), unit.global_position) - Terrain.height_at(unit.get_tree(), other.global_position)
+	var sight := profile.sight_range * Terrain.sight_multiplier(unit.terrain) * Terrain.sight_bonus(above)
 	return Vision.in_view(unit.global_position, unit.turret.global_rotation, other.global_position,
 			sight, profile.view_angle_deg, profile.awareness_radius) \
 		and has_line_of_sight(other.global_position, exclude)
 
 
-## True when no wall blocks the straight line from the unit to `point`
+## True when no wall or rise of the ground blocks the straight line from the unit to `point`
 ## (colliders in `exclude` are ignored).
 func has_line_of_sight(point: Vector2, exclude: Array[RID] = []) -> bool:
 	var query := PhysicsRayQueryParameters2D.create(unit.global_position, point, Layers.WORLD, exclude)
-	return unit.get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+	return unit.get_world_2d().direct_space_state.intersect_ray(query).is_empty() \
+		and Terrain.line_of_sight(unit.get_tree(), unit.global_position, point)
 
 
 func should_retreat() -> bool:
@@ -505,6 +507,8 @@ func fire_if_aimed() -> void:
 ## True when the first thing along the shot line is the target or another
 ## enemy (unit or building), i.e. not an ally or a wall.
 func _line_of_fire_clear() -> bool:
+	if not Terrain.line_of_sight(unit.get_tree(), unit.turret.global_position, target.global_position):
+		return false  # don't empty the magazine into a hillside
 	var query := PhysicsRayQueryParameters2D.create(unit.turret.global_position, target.global_position,
 		Layers.WORLD | Layers.UNITS, [unit.get_rid()])
 	var hit := unit.get_world_2d().direct_space_state.intersect_ray(query)

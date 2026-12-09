@@ -135,7 +135,11 @@ shader_type spatial;
 uniform vec3 base_color = vec3(0.115, 0.13, 0.17);
 uniform vec3 dark_color = vec3(0.055, 0.063, 0.095);
 uniform vec3 line_color = vec3(0.2, 0.225, 0.265);
+// 1 on the hills mesh, whose vertex colours carry the terrain zones; the flat
+// plane has no vertex colours (they would read as white).
+uniform float paint = 0.0;
 varying vec3 world_pos;
+varying float slope;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -145,12 +149,19 @@ float noise(vec2 p) {
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
 }
 
-void vertex() { world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	slope = 1.0 - NORMAL.y;
+}
 
 void fragment() {
 	vec2 q = world_pos.xz;
 	float n = noise(q * 0.08) * 0.6 + noise(q * 0.5) * 0.3 + noise(q * 3.0) * 0.1;
 	vec3 ground = mix(dark_color, base_color, n);
+	// Hilly maps: terrain colour from the vertices, bare rock when steep, paler tops.
+	ground = mix(ground, COLOR.rgb * (0.6 + n * 0.5), COLOR.a * paint);
+	ground = mix(ground, vec3(0.16, 0.15, 0.15) * (0.5 + noise(q * 0.9)), smoothstep(0.1, 0.3, slope));
+	ground *= 1.0 + clamp(world_pos.y / 22.0, -0.3, 0.7);
 	vec2 p = q / 10.0;
 	vec2 g = abs(fract(p - 0.5) - 0.5) / fwidth(p);
 	float line = (1.0 - min(min(g.x, g.y), 1.0)) * 0.55;

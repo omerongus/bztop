@@ -22,6 +22,12 @@ var direction := Vector2.RIGHT
 var traveled := 0.0
 ## Distance (px) the shot flies (the weapon's range, adjusted by terrain).
 var max_range := 0.0
+## Rise per px of a direct shot's line (set by the weapon from where it aims).
+var climb := 0.0
+## Height (px) a direct shot started at.
+var _start_height := 0.0
+## Ground px between the checks that a direct shot is still above the ground.
+const GROUND_STEP := 12.0
 
 
 func setup(p_data: WeaponData, p_team: Team.Id, p_shooter: Node2D, origin: Vector2, p_direction: Vector2) -> void:
@@ -35,12 +41,13 @@ func setup(p_data: WeaponData, p_team: Team.Id, p_shooter: Node2D, origin: Vecto
 
 
 func _ready() -> void:
+	_start_height = Terrain.height_at(get_tree(), global_position) + Heightfield.EYE
 	add_to_group(FirstPersonView.PROJECTILE_GROUP)
 	WorldView.attach(self, WorldView.KIND_PROJECTILE)
 
 
 ## Height above the ground (px) of a lobbed shell: a parabola over its flight.
-## 0 for direct-fire shots. For views; the simulation stays on the plane.
+## 0 for direct-fire shots. For views; positions stay on the plane.
 func altitude() -> float:
 	if not data.lobbed or max_range <= 0.0:
 		return 0.0
@@ -60,6 +67,10 @@ func _physics_process(delta: float) -> void:
 	var from := global_position
 	var to := from + direction * step
 	var hit := _cast(from, to)
+	var ground := _ground_hit(from, to)
+	if ground != Vector2.INF and (hit.is_empty() or from.distance_squared_to(ground) < from.distance_squared_to(hit.position)):
+		_hit_ground(ground)
+		return
 	if not hit.is_empty():
 		_on_hit(hit)
 		return
@@ -67,6 +78,28 @@ func _physics_process(delta: float) -> void:
 	traveled += step
 	if traveled >= max_range:
 		queue_free()
+
+
+## Where between `from` and `to` the shot's line goes into the ground, or INF.
+func _ground_hit(from: Vector2, to: Vector2) -> Vector2:
+	var field := Terrain.heights(get_tree())
+	if field == null or field.is_flat():
+		return Vector2.INF
+	var length := from.distance_to(to)
+	for k in range(1, ceili(length / GROUND_STEP) + 1):
+		var along := minf(k * GROUND_STEP, length)
+		var point := from + direction * along
+		if field.height_at(point) > _start_height + climb * (traveled + along):
+			return point
+	return Vector2.INF
+
+
+## A shot that buries itself in a hillside: a small burst, no damage.
+func _hit_ground(point: Vector2) -> void:
+	if not NetSession.is_guest(get_tree()):
+		WorldView.effect(get_tree(), WorldView.EFFECT_EXPLOSION, point,
+			{radius = data.impact_radius, color = data.projectile_color, duration = 0.2})
+	queue_free()
 
 
 func _cast(from: Vector2, to: Vector2) -> Dictionary:

@@ -16,24 +16,36 @@ FOUNDRY_X = 3200
 
 # Blue's half: (name, kind, position, params). Mirrored for Red.
 BLUE = [
-    # Ridges guarding the base, a gap in the middle and around the ends.
-    ("RidgeBaseN", "block", (-2650, -760), dict(size=(110, 640))),
-    ("RidgeBaseS", "block", (-2650, 760), dict(size=(110, 640))),
-    ("RocksForwardN", "block", (-2150, -1550), dict(size=(240, 160))),
-    ("BoulderMidN", "block", (-1050, -520), dict(size=(180, 180))),
-    ("BoulderMidS", "block", (-1100, 760), dict(size=(240, 130))),
-    ("SpurW", "block", (-1650, -250), dict(size=(130, 280))),
-    ("PassBarN", "block", (-380, -1520), dict(size=(90, 360))),
-    # Terrain.
+    # Walls: steep ridges and peaks (too steep to drive), a gap in the middle
+    # of the base line and round the ends.
+    ("RidgeBaseN", "ridge", (-2650, -1010), dict(to=(0, 500), r=140, h=125)),
+    ("RidgeBaseS", "ridge", (-2650, 510), dict(to=(0, 500), r=140, h=125)),
+    ("RocksForwardN", "ridge", (-2220, -1550), dict(to=(140, 0), r=130, h=115)),
+    ("PeakMidN", "hill", (-1050, -520), dict(r=170, h=150)),
+    ("RidgeMidS", "ridge", (-1160, 760), dict(to=(120, 0), r=120, h=105)),
+    ("SpurW", "ridge", (-1650, -330), dict(to=(0, 160), r=130, h=115)),
+    ("PassBarN", "ridge", (-380, -1640), dict(to=(0, 240), r=110, h=100)),
+    ("PeakFlank", "hill", (-1550, 1150), dict(r=250, h=215)),
+    ("RidgeCentre", "ridge", (-130, -560), dict(to=(260, 0), r=200, h=175)),
+    # Plateaus to hold, each with a ramp at either end.
+    ("PlateauPass", "mesa", (-750, -1350), dict(r=230, h=60, flank=0.3)),
+    ("PlateauPassRampW", "ramp", (-880, -1350), dict(to=(-230, 0), r=110, h=60)),
+    ("PlateauPassRampE", "ramp", (-620, -1350), dict(to=(230, 0), r=110, h=60)),
+    ("PlateauFlank", "mesa", (-1900, 600), dict(r=200, h=55, flank=0.3)),
+    ("PlateauFlankRampW", "ramp", (-2010, 600), dict(to=(-210, 0), r=100, h=55)),
+    ("PlateauFlankRampE", "ramp", (-1790, 600), dict(to=(210, 0), r=100, h=55)),
+    # Rolling ground, all drivable.
+    ("RiseHome", "hill", (-2950, 330), dict(r=420, h=60)),
+    ("RiseForward", "hill", (-1500, -1050), dict(r=380, h=55)),
+    ("RiseMid", "hill", (-620, 330), dict(r=350, h=50)),
+    ("RiseNorth", "hill", (-1000, -1950), dict(r=300, h=50)),
+    # Surface terrain; the lake lies in a hollow.
+    ("LakeBed", "crater", (-1450, -1750), dict(r=300, h=35)),
     ("RubbleBase", "zone", (-2950, -1050), dict(type="rubble", r=140, seed=1)),
     ("RubbleMidS", "zone", (-650, 1000), dict(type="rubble", r=170, seed=2)),
     ("RubbleFlank", "zone", (-2250, 1350), dict(type="rubble", r=150, seed=3)),
     ("SwampDirect", "zone", (-1300, 120), dict(type="swamp", r=230, seed=4, squash=0.7)),
     ("LakeNorth", "zone", (-1450, -1750), dict(type="lake", r=210, seed=5)),
-    ("HighGroundPassN", "zone", (-750, -1350), dict(type="high", r=190, seed=6)),
-    ("HighGroundFlankS", "zone", (-1900, 600), dict(type="high", r=150, seed=7)),
-    ("MountainsFlank", "nav_zone", (-1550, 1150), dict(type="mountains", r=200, seed=8)),
-    ("MountainsCentre", "nav_zone", (0, -560), dict(type="mountains", r=300, seed=9, squash=0.55)),
     # Scrap: home, forward, and the north pass (its mirror is the south pass).
     ("FieldHomeA", "field", (-3000, -1500), dict(pieces=12, radius=110)),
     ("FieldHomeB", "field", (-3000, 1500), dict(pieces=8, radius=100)),
@@ -46,7 +58,8 @@ CENTRE = [
     ("FieldCorridor", "field", (0, 0), dict(pieces=16, radius=140)),
 ]
 
-TERRAIN = {"rubble": "21_rubble", "swamp": "22_swamp", "high": "23_high", "lake": "24_lake", "mountains": "25_mount"}
+TERRAIN = {"rubble": "21_rubble", "swamp": "22_swamp", "lake": "24_lake"}
+FORMS = {"hill": 0, "ridge": 1, "mesa": 2, "crater": 3, "ramp": 4}
 
 
 def blob(r, seed, squash=1.0, n=11):
@@ -66,6 +79,8 @@ def mirrored(items):
         p = dict(params)
         if "seed" in p:
             p["mirror"] = True
+        if "to" in p:
+            p["to"] = (-p["to"][0], -p["to"][1])
         out.append((name + "Red", kind, (-x, -y), p))
     return out
 
@@ -97,9 +112,8 @@ def build():
         ('Script', 'res://world/terrain/terrain_zone.gd', '20_zone'),
         ('Resource', 'res://data/terrain/rubble.tres', '21_rubble'),
         ('Resource', 'res://data/terrain/swamp.tres', '22_swamp'),
-        ('Resource', 'res://data/terrain/high_ground.tres', '23_high'),
         ('Resource', 'res://data/terrain/lake.tres', '24_lake'),
-        ('Resource', 'res://data/terrain/mountains.tres', '25_mount'),
+        ('Script', 'res://world/terrain/height_feature.gd', '30_height'),
     ]
     out.append('[gd_scene load_steps=%d format=3]\n' % (len(ext) + 1))
     for t, path, i in ext:
@@ -108,8 +122,18 @@ def build():
     area = "Rect2(%d, %d, %d, %d)" % (-HALF_W, -HALF_H, 2 * HALF_W, 2 * HALF_H)
     out.append('[node name="Map02" type="Node2D"]\n')
     out.append(node("Ground", "Node2D", ".", ['script = ExtResource("1_grid")', "area = " + area]))
-    out.append('[node name="Terrain" type="Node2D" parent="."]\n')
     items = BLUE + mirrored(BLUE) + CENTRE
+    out.append('[node name="Heights" type="Node2D" parent="."]\n')
+    for name, kind, (x, y), p in items:
+        if kind in FORMS:
+            lines = ["position = " + vec(x, y), 'script = ExtResource("30_height")', "form = %d" % FORMS[kind],
+                     "radius = %g" % p["r"], "height = %g" % p["h"]]
+            if "to" in p:
+                lines.append("to = " + vec(*p["to"]))
+            if "flank" in p:
+                lines.append("flank = %g" % p["flank"])
+            out.append(node(name, "Node2D", "Heights", lines))
+    out.append('[node name="Terrain" type="Node2D" parent="."]\n')
 
     def zone_lines(kind_params, mirror):
         pts = blob(kind_params["r"], kind_params["seed"], kind_params.get("squash", 1.0))
@@ -120,7 +144,7 @@ def build():
                 "polygon = PackedVector2Array(%s)" % flat]
 
     for name, kind, (x, y), p in items:
-        if kind == "zone":
+        if kind == "zone" and p["type"] != "lake":
             out.append(node(name, "Node2D", "Terrain", ["position = " + vec(x, y)] + zone_lines(p, p.get("mirror"))))
     out.append(node("Nav", "NavigationRegion2D", ".", ['script = ExtResource("3_nav")', "bounds = " + area]))
     out.append('[node name="Walls" type="Node2D" parent="Nav"]\n')
@@ -129,15 +153,9 @@ def build():
     for name, (x, y), (w, h) in walls:
         out.append(node(name, "StaticBody2D", "Nav/Walls", ["position = " + vec(x, y), 'script = ExtResource("2_block")',
                                                              "size = " + vec(w, h), "style = 1"]))
-    out.append('[node name="Obstacles" type="Node2D" parent="Nav"]\n')
-    for name, kind, (x, y), p in items:
-        if kind == "block":
-            w, h = p["size"]
-            out.append(node(name, "StaticBody2D", "Nav/Obstacles", ["position = " + vec(x, y), 'script = ExtResource("2_block")',
-                                                                     "size = " + vec(w, h)]))
     out.append('[node name="Terrain" type="Node2D" parent="Nav"]\n')
     for name, kind, (x, y), p in items:
-        if kind == "nav_zone":
+        if kind == "zone" and p["type"] == "lake":  # blocking zones live under Nav
             out.append(node(name, "Node2D", "Nav/Terrain", ["position = " + vec(x, y)] + zone_lines(p, p.get("mirror"))))
     out.append('[node name="Bases" type="Node2D" parent="Nav"]\n')
     out.append('[node name="BlueFoundry" parent="Nav/Bases" instance=ExtResource("4_foundry")]\nposition = %s\n' % vec(-FOUNDRY_X, 0))
@@ -151,6 +169,10 @@ def build():
     out.append('[node name="Spawns" type="Node2D" parent="."]\n')
     out.append(node("PlayerSpawn", "Marker2D", "Spawns", ["position = " + vec(-FOUNDRY_X + 190, -40), 'script = ExtResource("6_respawner")',
                                                           'unit_scene = ExtResource("7_tank")', "controller_kind = 1"]))
+    # Online 1v1: where the guest's tank appears (off in single player).
+    out.append(node("RedPlayerSpawn", "Marker2D", "Spawns", ["position = " + vec(FOUNDRY_X - 190, 40), 'script = ExtResource("6_respawner")',
+                                                             'unit_scene = ExtResource("7_tank")', "team = 2", "controller_kind = 3",
+                                                             "enabled = false"]))
     out.append(node("BlueHarvester", "Marker2D", "Spawns", ["position = " + vec(-FOUNDRY_X + 150, 220), 'script = ExtResource("6_respawner")',
                                                             'unit_scene = ExtResource("8_harvester")', "controller_kind = 2",
                                                             'ai_profile = ExtResource("9_ai")', "respawn = false"]))

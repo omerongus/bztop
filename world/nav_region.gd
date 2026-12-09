@@ -73,6 +73,10 @@ func _bake() -> void:
 	NavigationServer2D.parse_source_geometry_data(poly, source, self)
 	for node in get_tree().get_nodes_in_group(OBSTACLE_GROUP):
 		source.add_obstruction_outline(node.nav_outline())
+	var field := Terrain.heights(get_tree())
+	if field:
+		for polygon in field.cliff_polygons():
+			source.add_obstruction_outline(polygon)
 	NavigationServer2D.bake_from_source_geometry_data_async(poly, source, _on_baked.bind(poly))
 
 
@@ -112,5 +116,7 @@ func _build_router(poly: NavigationPolygon) -> TerrainRouter:
 			router.set_walkable(cell, walkable.has(cell))
 			if walkable.has(cell):
 				var speed := Terrain.speed_multiplier(Terrain.at(get_tree(), router.center_of(cell)))
-				router.set_cost(cell, 1.0 / maxf(speed, 0.1))
+				var field := Terrain.heights(get_tree())
+				var slope := field.gradient_at(router.center_of(cell)).length() if field and not field.is_flat() else 0.0
+				router.set_cost(cell, (1.0 + slope * Terrain.SLOPE_DRAG * 0.5) / maxf(speed, 0.1))
 	return router

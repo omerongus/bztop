@@ -146,6 +146,34 @@ func _to_map(point: Vector2) -> Vector2:
 	return (point - map_bounds.position) / map_bounds.size * _canvas.size
 
 
+## Hill shading of the whole map (null while flat or not built).
+var _relief: Texture2D
+var _relief_checked := false
+
+
+func _relief_texture() -> Texture2D:
+	if _relief_checked:
+		return _relief
+	var field := Terrain.heights(get_tree())
+	if field == null:
+		return null
+	_relief_checked = true
+	if field.is_flat():
+		return null
+	var picture := Image.create(field.size.x, field.size.y, false, Image.FORMAT_RGBA8)
+	for y in field.size.y:
+		for x in field.size.x:
+			var p := field.origin + Vector2(x, y) * Heightfield.CELL
+			var rise := field.gradient_at(p)
+			var shade := clampf((rise.x + rise.y) * 0.7 + field.height_at(p) / 300.0, -0.6, 0.6)
+			var color := Color(1, 1, 0.85, shade * 0.6) if shade > 0.0 else Color(0, 0, 0, -shade)
+			if field.blocked[y * field.size.x + x] == 1:
+				color = Color(0.3, 0.46, 0.3, 0.85).lightened(maxf(shade, 0.0)).darkened(maxf(-shade, 0.0))
+			picture.set_pixel(x, y, color)
+	_relief = ImageTexture.create_from_image(picture)
+	return _relief
+
+
 func _draw_map() -> void:
 	var tree := get_tree()
 	var area := Rect2(Vector2.ZERO, _canvas.size)
@@ -161,6 +189,10 @@ func _draw_map() -> void:
 		var color := zone.type.color
 		color.a = maxf(color.a, 0.6)
 		_canvas.draw_colored_polygon(points, color)
+	if _relief_texture():
+		var field := Terrain.heights(tree)
+		var corner := _to_map(field.origin - Vector2.ONE * Heightfield.CELL * 0.5)
+		_canvas.draw_texture_rect(_relief, Rect2(corner, Vector2(field.size) * Heightfield.CELL * to_map_scale), false)
 	for node in tree.get_nodes_in_group(Block.GROUP):
 		var block := node as Block
 		var rect := Rect2(_to_map(block.global_position - block.size * 0.5), block.size * to_map_scale)

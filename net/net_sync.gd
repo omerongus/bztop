@@ -143,7 +143,8 @@ func forward_shot(weapon: WeaponComponent, projectile: Projectile) -> void:
 		return
 	var shooter_id := int(projectile.shooter.get_meta(&"net_id", -1)) if is_instance_valid(projectile.shooter) else -1
 	_session.net_shot.rpc([weapon.data.resource_path, projectile.team, projectile.global_position,
-		projectile.direction, projectile.max_range, shooter_id, 0 if weapon.name == "PrimaryWeapon" else 1])
+		projectile.direction, projectile.max_range, shooter_id, 0 if weapon.name == "PrimaryWeapon" else 1,
+		projectile.climb])
 
 
 ## Shows `text` to the guest (alerts for the Red player, see PlayerController.tell).
@@ -535,6 +536,7 @@ func receive_shot(data: Array) -> void:
 	var projectile := WeaponComponent.PROJECTILE_SCENE.instantiate() as Projectile
 	projectile.setup(weapon_data, data[1], shooter, data[2], data[3])
 	projectile.max_range = data[4]
+	projectile.climb = data[7]
 	SpawnLayers.projectiles(get_tree()).add_child(projectile)
 
 

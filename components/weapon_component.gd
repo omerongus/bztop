@@ -71,7 +71,14 @@ func _spawn_projectile(direction: Vector2, team: Team.Id, shooter: Node2D, targe
 		return
 	var projectile := PROJECTILE_SCENE.instantiate() as Projectile
 	projectile.setup(data, team, shooter, global_position, direction)
-	projectile.max_range = lob_distance(target_point) if data.lobbed else data.projectile_range * range_multiplier
+	var field := Terrain.heights(get_tree())
+	var high := 1.0
+	if field and not field.is_flat():
+		var aim := target_point if target_point != Vector2.INF else global_position + direction * data.projectile_range
+		var rise := field.height_at(aim) - field.height_at(global_position)
+		high = Terrain.range_bonus(-rise)  # shooting down reaches farther
+		projectile.climb = clampf(rise / maxf(global_position.distance_to(aim), 60.0), -1.2, 1.2)
+	projectile.max_range = lob_distance(target_point) if data.lobbed else data.projectile_range * range_multiplier * high
 	layer.add_child(projectile)
 	var sync := NetSync.of(get_tree())
 	if sync:

@@ -106,7 +106,8 @@ func refresh(team: Team.Id) -> void:
 	for node in get_tree().get_nodes_in_group(Unit.ALL_GROUP):
 		var unit := node as Unit
 		if unit and unit.team == team and unit.stats:
-			g.reveal(unit.global_position, unit.stats.vision_radius * Terrain.sight_multiplier(unit.terrain))
+			g.reveal(unit.global_position, unit.stats.vision_radius * Terrain.sight_multiplier(unit.terrain)
+				* Terrain.sight_bonus(Terrain.height_at(get_tree(), unit.global_position)))
 	updated.emit(team)
 
 
@@ -117,6 +118,12 @@ func _build_blockers() -> void:
 
 ## Marks rocks (Blocks inside the map) and sight-blocking terrain.
 func _fill_blockers(g: FogGrid) -> void:
+	var field := Terrain.heights(get_tree())
+	if field and not field.is_flat():
+		g.ground.resize(g.width * g.height)
+		for y in g.height:
+			for x in g.width:
+				g.ground[y * g.width + x] = field.height_at(g.center_of(Vector2i(x, y)))
 	for y in g.height:
 		for x in g.width:
 			var center := g.center_of(Vector2i(x, y))
