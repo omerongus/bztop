@@ -1,9 +1,9 @@
 class_name MainMenu
 extends Control
 ## The start screen, a field terminal: the stencilled title; on the left the
-## orders (Play, briefing, tutorial, online 1v1, settings, map, Quit); on the right the
+## orders (Play, briefing, campaign, tutorial, online 1v1, settings, map, Quit); on the right the
 ## screen they open: the briefing (turning wireframe and match summary), the
-## training missions or the settings (SettingsPanel). Built in code with the
+## campaign, the training missions or the settings (SettingsPanel). Built in code with the
 ## HUD theme.
 
 ## This menu's scene (the project's main scene; menus return here).
@@ -17,7 +17,7 @@ const SCREEN_SIZE := Vector2(470, 450)
 const TYPING_TIME := 0.9
 
 ## Pages of the right-hand screen.
-enum Page { BRIEFING, TRAINING, SETTINGS }
+enum Page { BRIEFING, TRAINING, SETTINGS, CAMPAIGN }
 
 var _map_button: Button
 var _header: HudHeader
@@ -62,6 +62,7 @@ func _ready() -> void:
 	orders.add_child(HudHeader.new("ORDERS"))
 	var play := _order(orders, "PLAY", _play, 22)
 	_order(orders, "BRIEFING", _show_page.bind(Page.BRIEFING), 18)
+	_order(orders, "CAMPAIGN", _show_page.bind(Page.CAMPAIGN), 18)
 	_order(orders, "TUTORIAL", _show_page.bind(Page.TRAINING), 18)
 	_order(orders, "ONLINE 1v1", online_panel.open, 18)
 	_order(orders, "SETTINGS", _show_page.bind(Page.SETTINGS), 18)
@@ -76,7 +77,7 @@ func _ready() -> void:
 
 	_header = HudHeader.new()
 	screen.add_child(_header)
-	_pages = [_briefing_page(), _training_page(), SettingsPanel.new()]
+	_pages = [_briefing_page(), _training_page(), SettingsPanel.new(), _campaign_page()]
 	for page in _pages:
 		page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		screen.add_child(page)
@@ -140,6 +141,33 @@ func _training_page() -> Control:
 	return page
 
 
+## The campaign's missions: done ones dimmed, locked ones (after the next to
+## play) disabled.
+func _campaign_page() -> Control:
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 8)
+	var intro := HudTheme.label("Core Guard salvage wing, Shattered Basin. Survey teams have stopped reporting.",
+		false, HudTheme.TEXT_COLOR)
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(intro)
+	for i in CampaignCatalog.MISSIONS.size():
+		var index := i
+		var done := i < CampaignCatalog.completed()
+		var locked := not CampaignCatalog.unlocked(i)
+		var mission := CampaignCatalog.mission(i)
+		var label := "%d. %s%s" % [i + 1, mission.title, "   [done]" if done else "   [locked]" if locked else ""]
+		var button := MenuPanel.add_button(page, label, func(): CampaignCatalog.start(get_tree(), index))
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.disabled = locked
+		button.tooltip_text = mission.briefing
+		if done:
+			button.add_theme_color_override("font_color", HudTheme.DIM_COLOR)
+	var tank := WireframeTank.new()
+	tank.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_child(tank)
+	return page
+
+
 ## Opens `page` on the right-hand screen.
 func _show_page(page: Page) -> void:
 	_page = page
@@ -150,7 +178,7 @@ func _apply_page() -> void:
 	_refresh()
 	for i in _pages.size():
 		_pages[i].visible = i == _page
-	_header.title = ["BRIEFING", "TRAINING MISSIONS", "SETTINGS"][_page]
+	_header.title = ["BRIEFING", "TRAINING MISSIONS", "SETTINGS", "CAMPAIGN: " + CampaignCatalog.TITLE.to_upper()][_page]
 	if _page == Page.BRIEFING:
 		_type_report()
 

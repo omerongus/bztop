@@ -1,8 +1,7 @@
 class_name TutorialPanel
 extends PanelContainer
 ## The tutorial's instructions (replaces the old tips): under the top bar, the
-## mission and step, what to do and which keys. Only shown while a
-## TutorialDirector plays a mission (the tutorial map); hidden in matches.
+## mission and step, what to do and which keys, and a countdown or a count for timed and hunting steps. Only shown while a TutorialDirector plays a mission (tutorial or campaign maps); hidden in matches.
 
 ## Group of the panel (the alert feed stays below it).
 const GROUP := &"tutorial_panel"
@@ -47,8 +46,14 @@ func _process(_delta: float) -> void:
 	visible = step != null
 	if step == null:
 		return
-	_header.text = "TRAINING %d/%d  ·  %s  ·  STEP %d/%d" % [director.index + 1, TutorialCatalog.MISSIONS.size(),
-		director.mission.title.to_upper(), director.step_index + 1, director.mission.steps.size()]
+	_header.text = "%s  ·  %s  ·  STEP %d/%d" % [director.mission_label(), director.mission.title.to_upper(),
+		director.step_index + 1, director.mission.steps.size()]
 	_label.text = step.text
-	_keys.text = "[ %s ]" % step.keys if step.keys != "" else ""
-	_keys.visible = step.keys != ""
+	var keys := step.keys
+	if step.goal == &"survive":
+		var left := maxi(ceili(step.goal_count - director.step_time), 0)
+		keys = "HOLD  %d:%02d" % [left / 60, left % 60]
+	elif step.goal == &"destroyed_named":
+		keys = "%s LEFT: %d" % [step.goal_arg.to_upper(), Brood.living_named(get_tree(), Brood.TEAM, step.goal_arg).size()]
+	_keys.text = "[ %s ]" % keys if keys != "" else ""
+	_keys.visible = keys != ""

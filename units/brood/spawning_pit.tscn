@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://units/unit.gd" id="1_unit"]
+[ext_resource type="Resource" path="res://data/units/spawning_pit.tres" id="2_stats"]
+[ext_resource type="Script" path="res://components/hover_motor.gd" id="3_motor"]
+[ext_resource type="Script" path="res://components/health_component.gd" id="4_health"]
+[ext_resource type="Script" path="res://controllers/structure_controller.gd" id="5_ctrl"]
+[ext_resource type="Script" path="res://units/brood/brood_spawner.gd" id="6_spawner"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_pit"]
+radius = 40.0
+
+[node name="SpawningPit" type="CharacterBody2D"]
+collision_layer = 2
+collision_mask = 3
+motion_mode = 1
+script = ExtResource("1_unit")
+stats = ExtResource("2_stats")
+ai_controller_script = ExtResource("5_ctrl")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_pit")
+
+[node name="HoverMotor" type="Node" parent="."]
+script = ExtResource("3_motor")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("4_health")
+
+[node name="Hull" type="Node2D" parent="."]
+
+[node name="Turret" type="Node2D" parent="."]
+
+[node name="BroodSpawner" type="Node" parent="."]
+script = ExtResource("6_spawner")
+units = PackedStringArray("skitter", "stalker", "skitter")
+wave_size = 3
+interval = 45.0
+first_delay = 20.0
+cap = 8
+active = false

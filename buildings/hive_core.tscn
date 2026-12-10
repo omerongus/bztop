@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://buildings/foundry.tscn" id="1_base"]
+[ext_resource type="Resource" path="res://data/units/hive_core.tres" id="2_stats"]
+[ext_resource type="Script" path="res://data/buildable_data.gd" id="3_bd"]
+[ext_resource type="Script" path="res://units/brood/brood_spawner.gd" id="4_spawner"]
+
+[node name="HiveCore" instance=ExtResource("1_base")]
+stats = ExtResource("2_stats")
+size = Vector2(150, 120)
+deploy_time = 0.5
+start_deployed = true
+buildables = Array[ExtResource("3_bd")]([])
+
+[node name="BroodSpawner" type="Node" parent="."]
+script = ExtResource("4_spawner")
+units = PackedStringArray("brute")
+wave_size = 1
+interval = 60.0
+first_delay = 30.0
+cap = 3
+active = false

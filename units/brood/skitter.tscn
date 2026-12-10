@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://units/tank.tscn" id="1_base"]
+[ext_resource type="Resource" path="res://data/units/skitter.tres" id="2_stats"]
+[ext_resource type="Resource" path="res://weapons/data/bite.tres" id="3_weapon"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_skitter"]
+radius = 14.0
+
+[node name="Skitter" instance=ExtResource("1_base")]
+stats = ExtResource("2_stats")
+
+[node name="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_skitter")
+
+[node name="Cargo" parent="."]
+capacity = 0
+
+[node name="PrimaryWeapon" parent="Turret"]
+position = Vector2(12, 0)
+data = ExtResource("3_weapon")
+
+[node name="SecondaryWeapon" parent="Turret"]
+data = null
+alternatives = Array[Resource]([])
+
+[node name="NavAgent" parent="."]
+radius = 16.0.0
+
+[node name="Cockpit" parent="."]
+enabled = false

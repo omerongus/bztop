@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="TutorialMission" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://tutorial/tutorial_mission.gd" id="1_mission"]
+[ext_resource type="Script" path="res://tutorial/tutorial_step.gd" id="2_step"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("2_step")
+text = "VARGA: Cinder, this is Colonel Varga. Survey Team Four stopped reporting from the north wash an hour ago. Sergeant Mirek is taking the Harvester up there. Ride with him."
+goal = &"read"
+goal_count = 9
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("2_step")
+text = "Drive to the north wash. Mirek's Harvester is already rolling there to load scrap."
+goal = &"reach"
+keys = "W A S D  ·  Shift boost"
+marker = "NorthField"
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("2_step")
+text = "MIREK: Contact! Something just came up out of the scrap and it's on my Harvester! Cinder, get them off me! Destroy them."
+goal = &"targets_destroyed"
+keys = "LMB cannon  ·  RMB machine gun"
+marker = "Ambush"
+action = &"spawn_wave"
+action_arg = "skitter,skitter,skitter"
+action_marker = "Ambush"
+action_target = "NorthField"
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("2_step")
+text = "MIREK: There's another one... it's eating the field. Kill it before it swallows everything. Whatever it ate, it drops when it dies."
+goal = &"destroyed_named"
+goal_arg = "Gorger"
+action = &"spawn_wave"
+action_arg = "gorger"
+action_marker = "GorgerFrom"
+action_target = "NorthField"
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("2_step")
+text = "VARGA: Bring that scrap home. Bank 150 at the Foundry: the Harvester unloads on its own, and your tank can carry a load too."
+goal = &"scrap_banked"
+goal_count = 150
+marker = "Home"
+
+[sub_resource type="Resource" id="s6"]
+script = ExtResource("2_step")
+text = "MIREK: Movement on the east ridge. Lots of it, heading for the Foundry. VARGA: Defend it. The Foundry builds Sentries if you need guns."
+goal = &"read"
+goal_count = 7
+
+[sub_resource type="Resource" id="s7"]
+script = ExtResource("2_step")
+text = "Raid on the Foundry: destroy every attacker."
+goal = &"targets_destroyed"
+marker = "Home"
+action = &"spawn_wave"
+action_arg = "skitter,skitter,skitter,skitter,stalker"
+action_marker = "RaidFrom"
+
+[resource]
+script = ExtResource("1_mission")
+title = "Silent Survey"
+briefing = "Survey Team Four went quiet at the north wash. Escort the Harvester up there and bring back what they found."
+starting_scrap = 40
+map = "res://world/campaign/mission_01.tscn"
+outro = "MIREK: \"Rival outfit, Colonel? Their wrecks are still warm. And soft.\" Command logs the contacts as \"unknown salvage crews\"."
+steps = Array[ExtResource("2_step")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7")])

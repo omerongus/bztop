@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UnitStats" format=3]
+
+[ext_resource type="Script" path="res://data/unit_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Spawning Pit"
+short_name = "SP"
+max_speed = 0.0
+boost_multiplier = 1.0
+acceleration = 5000.0
+glide_drag = 30.0
+hull_turn_speed = 0.0
+turret_turn_speed = 0.0
+radius = 40.0
+armored = true
+max_health = 900.0
+max_ammo = 0.0
+ammo_regen = 0.0
+vision_radius = 500.0
+scrap_value = 60
+hull_shape = 2
+top_part = 2

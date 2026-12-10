@@ -359,9 +359,9 @@ def export_icons(folder):
         a = np.zeros((16, 16, 4), 'uint8')
         a[icons.mask(key)] = 255
         Image.fromarray(a).save(folder / f'order_{key}.png')
-    for key, (_, hull, top, _) in {**UNITS, **BUILDINGS}.items():
+    for key, (_, hull, top, _) in {**UNITS, **BUILDINGS, **BROOD}.items():
         Image.fromarray(icons.unit(hull, top, checks.outline(hull, top))).save(folder / f'unit_{key}.png')
-    print(f'{len(icons.GLYPHS)} orders, {len(UNITS) + len(BUILDINGS)} units and buildings')
+    print(f'{len(icons.GLYPHS)} orders, {len(UNITS) + len(BUILDINGS) + len(BROOD)} units and buildings')
 
 
 def model(items, folder):

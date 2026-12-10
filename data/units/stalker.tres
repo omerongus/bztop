@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="UnitStats" format=3]
+
+[ext_resource type="Script" path="res://data/unit_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Stalker"
+short_name = "ST"
+max_speed = 270.0
+boost_multiplier = 1.0
+acceleration = 1000.0
+glide_drag = 3.0
+hull_turn_speed = 9.0
+turret_turn_speed = 7.0
+radius = 18.0
+max_health = 90.0
+max_ammo = 0.0
+ammo_regen = 0.0
+vision_radius = 600.0
+scrap_value = 40
+hull_shape = 0
+top_part = 0
