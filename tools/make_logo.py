@@ -2,7 +2,7 @@
 
 BZTOP = a nod to Battlezone, to ZZ Top, and to the game being seen from the
 top. The "O" is a radar scope looking straight down at a hovertank, drawn by
-the graphics skill in blue. Phosphor-green stencil letters with scanlines, an
+the graphics skill in blue. Phosphor-green letters with scanlines, an
 amber hazard strip and a field-console tagline, like the game's menus.
 
     python tools/make_logo.py [-o docs/media/logo.png]
@@ -51,17 +51,15 @@ def tank(heading_deg, scale):
     return out.resize((out.width * scale, out.height * scale), Image.NEAREST)
 
 
-def stencil_text(text, font, fill):
-    """Text with a stencil bridge cut across it and a scanline every fourth row."""
+def scanline_text(text, font, fill):
+    """Text with a darker scanline every fourth row, like a phosphor screen."""
     box = font.getbbox(text)
     img = Image.new('RGBA', (box[2] - box[0] + 8, box[3] + 8))
     d = ImageDraw.Draw(img)
     d.text((4 - box[0], 4), text, font=font, fill=fill)
     a = np.array(img)
-    top, bottom = box[1] + 4, box[3] + 4
-    cut = int(top + (bottom - top) * 0.56)
-    a[cut:cut + max(4, (bottom - top) // 26), :, 3] = 0             # the stencil bridge
-    a[top::4, :, :3] = (a[top::4, :, :3] * 0.72).astype(np.uint8)   # scanlines
+    top = box[1] + 4
+    a[top::4, :, :3] = (a[top::4, :, :3] * 0.8).astype(np.uint8)
     return Image.fromarray(a, 'RGBA')
 
 
@@ -81,6 +79,7 @@ def scope(d, scale_tank):
     draw = ImageDraw.Draw(img)
     c = d / 2
     r = d / 2 - 6
+    draw.ellipse((c - r, c - r, c + r, c + r), fill=(4, 14, 9))  # the scope face
     sweep = Image.new('L', (d, d))
     sd = ImageDraw.Draw(sweep)
     for k in range(60):  # the sweep fades out behind its leading edge
@@ -128,11 +127,11 @@ def logo():
         draw.ellipse((x - 5, y - 5, x + 5, y + 5), fill=BEZEL)
 
     font = ImageFont.truetype(str(TITLE_FONT), 300)
-    left, right = stencil_text('BZT', font, GREEN), stencil_text('P', font, GREEN)
+    left, right = scanline_text('BZT', font, GREEN), scanline_text('P', font, GREEN)
     cap = font.getbbox('B')
     cap_h = cap[3] - cap[1]
     d = int(cap_h * 1.08)
-    o = scope(d, 4)
+    o = scope(d, 5)
     gap = 10
     total = left.width + gap + d + gap + right.width
     x = (W - total) // 2
@@ -148,7 +147,7 @@ def logo():
     img.alpha_composite(strip, (x, strip_y))
 
     mono = ImageFont.truetype(str(MONO_FONT), 34)
-    tag = 'HOVERTANK COMMAND  ·  SEEN FROM THE TOP  ·  SCRAP IS WAR'
+    tag = 'A HOVERTANK ACTION-RTS  ·  SEEN FROM THE TOP'
     tw = draw.textlength(tag, font=mono)
     draw.text(((W - tw) / 2, strip_y + 44), tag, font=mono, fill=AMBER)
     return img.convert('RGB')
