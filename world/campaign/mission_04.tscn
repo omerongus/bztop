@@ -259,6 +259,9 @@ respawn = false
 [node name="HiveCore" type="Marker2D" parent="Markers"]
 position = Vector2(2450, 0)
 
+[node name="HiveMaw" type="Marker2D" parent="Markers"]
+position = Vector2(2320, 0)
+
 [node name="PassN" type="Marker2D" parent="Markers"]
 position = Vector2(1400, -700)
 

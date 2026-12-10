@@ -59,7 +59,7 @@ goal_count = 6
 marker = "HiveCore"
 action = &"spawn_wave"
 action_arg = "skitter,skitter,skitter,skitter,skitter"
-action_marker = "HiveCore"
+action_marker = "HiveMaw"
 
 [sub_resource type="Resource" id="s9"]
 script = ExtResource("2_step")
@@ -68,7 +68,7 @@ goal = &"enemy_foundry_destroyed"
 marker = "HiveCore"
 action = &"spawn_wave"
 action_arg = "brute,brute"
-action_marker = "HiveCore"
+action_marker = "HiveMaw"
 
 [resource]
 script = ExtResource("1_mission")

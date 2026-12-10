@@ -135,7 +135,7 @@ MAPS = {
               ('PitPassS', (1000, 700), dict(units='brute', wave=1, interval=60, cap=2, first=150, target=''))],
         hive=((2600, 0), dict(units='skitter,stalker,skitter', wave=3, interval=50, cap=8, first=90, target='')),
         gorgers=[(2300, 450)],
-        markers={'HiveCore': (2450, 0), 'PassN': (1400, -700), 'PassS': (1400, 700), 'Home': (-2900, 0)},
+        markers={'HiveCore': (2450, 0), 'HiveMaw': (2320, 0), 'PassN': (1400, -700), 'PassS': (1400, 700), 'Home': (-2900, 0)},
     ),
 }
 
