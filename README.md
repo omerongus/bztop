@@ -56,8 +56,6 @@ Skirmish, the tutorial, the campaign and online 1v1 all work end to end. The Bro
 2. Clone this repository and open its folder in Godot.
 3. Press **F5**. Start with **TUTORIAL**, or go straight to **CAMPAIGN**.
 
-Godot still lists the project under its working title, SCRAPFRONT.
-
 | Action | Input |
 |---|---|
 | Drive / boost | W A S D / Shift |

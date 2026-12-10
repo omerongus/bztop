@@ -8,6 +8,9 @@ class_name SettingsStore
 const PATH := "user://settings.cfg"
 ## Section of the file.
 const SECTION := "settings"
+## The game's working title: user:// lived in a folder of this name until the
+## rename to BZTOP. Its settings are copied over once (see migrate()).
+const LEGACY_DIR := "SCRAPFRONT"
 
 
 ## The project setting keys that are saved.
@@ -28,8 +31,11 @@ static func save(path := PATH) -> Error:
 
 
 ## Loads saved values from `path` into the project settings (missing file:
-## nothing changes). Returns the error code.
+## nothing changes). Loading the default PATH first copies the old SCRAPFRONT
+## settings over (migrate()). Returns the error code.
 static func load_saved(path := PATH) -> Error:
+	if path == PATH:
+		migrate(legacy_path())  # settings saved under the old name, once
 	var file := ConfigFile.new()
 	var error := file.load(path)
 	if error != OK:
@@ -39,3 +45,17 @@ static func load_saved(path := PATH) -> Error:
 			ProjectSettings.set_setting(key, file.get_value(SECTION, key))
 	AudioDirector.set_enabled(AudioDirector.enabled())  # applies the mute
 	return OK
+
+
+## Where the settings were saved before the rename: the same file in the
+## sibling folder named LEGACY_DIR.
+static func legacy_path() -> String:
+	return OS.get_user_data_dir().get_base_dir().path_join(LEGACY_DIR).path_join(PATH.get_file())
+
+
+## Copies the settings file at `from` to `to` when `to` doesn't exist yet and
+## `from` does. Returns true when it copied. Never overwrites.
+static func migrate(from: String, to := PATH) -> bool:
+	if FileAccess.file_exists(to) or not FileAccess.file_exists(from):
+		return false
+	return DirAccess.copy_absolute(ProjectSettings.globalize_path(from), ProjectSettings.globalize_path(to)) == OK

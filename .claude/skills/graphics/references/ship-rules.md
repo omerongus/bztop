@@ -1,4 +1,4 @@
-# SCRAPFRONT ship rules
+# BZTOP ship rules
 
 Use these for every vehicle, existing or new. Look: pixel art, "field repaired": an even chassis with uneven repairs.
 
