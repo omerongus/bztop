@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://components/health_component.gd" id="4_health"]
 [ext_resource type="Script" path="res://controllers/structure_controller.gd" id="5_ctrl"]
 [ext_resource type="Script" path="res://units/brood/brood_spawner.gd" id="6_spawner"]
+[ext_resource type="Script" path="res://components/drop_off.gd" id="7_drop"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_pit"]
 radius = 40.0
@@ -30,6 +31,10 @@ script = ExtResource("4_health")
 [node name="Hull" type="Node2D" parent="."]
 
 [node name="Turret" type="Node2D" parent="."]
+
+[node name="DropOff" type="Node2D" parent="."]
+script = ExtResource("7_drop")
+radius = 100.0
 
 [node name="BroodSpawner" type="Node" parent="."]
 script = ExtResource("6_spawner")

@@ -38,3 +38,25 @@ func test_buildings_have_a_spawner() -> void:
 		var unit := Brood.scene(key).instantiate()
 		assert_true(unit.get_node_or_null("BroodSpawner") is BroodSpawner, key)
 		unit.free()
+
+
+func test_pit_is_a_drop_off() -> void:
+	var pit: Node = load("res://units/brood/spawning_pit.tscn").instantiate()
+	assert_true(pit.get_node_or_null("DropOff") is DropOff, "the pit takes in the scrap Gorgers unload")
+	pit.free()
+
+
+func test_drop_off_signals_accepted() -> void:
+	var drop := DropOff.new()
+	assert_true(drop.has_signal("accepted"), "a DropOff reports the scrap it takes in")
+	drop.free()
+
+
+func test_spawner_feeds() -> void:
+	var spawner := BroodSpawner.new()
+	assert_eq(spawner.scrap_per_skitter, 60, "scrap per Skitter born")
+	assert_eq(spawner.fed_cap, 6, "most fed Skitters alive at once")
+	assert_eq(spawner.gestation, 4.0, "seconds a fed Skitter gestates")
+	assert_eq(BroodSpawner.FOOD_MAX, 180, "most scrap a pit stores")
+	assert_true(spawner.has_method("hatch"), "a fed spawner hatches Skitters")
+	spawner.free()

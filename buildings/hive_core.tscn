@@ -12,6 +12,9 @@ deploy_time = 0.5
 start_deployed = true
 buildables = Array[ExtResource("3_bd")]([])
 
+[node name="DropOff" parent="."]
+radius = 160.0
+
 [node name="BroodSpawner" type="Node" parent="."]
 script = ExtResource("4_spawner")
 units = PackedStringArray("brute")

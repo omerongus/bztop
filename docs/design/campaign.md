@@ -40,7 +40,7 @@ If the Harvester dies the mission goes on (Mirek says so on the radio); you bank
 ### 3. Spreading
 - Two Spawning Pits wake at the start; a third grows in the player's own north field at 70 s (the reveal: "It's a brood."). Each sends a wave of 2-3 units every 45 s, at most 5 of its units alive.
 - Every 90 s, while any pit lives, a new pit grows at the next expansion marker (6 markers, those by scrap fields first), with a radio line ("Another pit is growing! Check the tacmap.").
-- A Gorger lives by each pit and eats the nearest field.
+- A Gorger lives by each pit and eats the nearest field, then carries it home: the pit stores what it is fed and, after a 4 s gestation, hatches a Skitter per 60 scrap (at most 6 fed Skitters alive per pit, apart from its waves; leftover food waits). Kill Gorgers on the way and the scrap is yours.
 - A ruined survey outpost with a working Gun Tower stands between base and pits: a place to hold.
 - The panel shows "Pits left: N". Win: none left. The reveal plays when the first new pit grows.
 - Outro: "Every pit we burn leaves scrap behind. They are made of it, Colonel. Same as our tanks."
@@ -58,7 +58,7 @@ The Brood are an enemy in this arc, so they need no build menu and no commander 
 | Skitter | swarmer/scout | very fast (340) | 35 | Bite: 95 px range, 5 damage every 0.5 s, 40% against armour | 20 |
 | Stalker | line unit | 270 | 90 | Acid spit: 340 px, 16 damage every 1.1 s, slow shots you can dodge, 60% against armour | 40 |
 | Brute | heavy | 170 | 320, armoured | Scythes: 125 px, 45 damage every 1 s: the building breaker | 90 |
-| Gorger | harvester | 200 | 160 | none; eats scrap (40 capacity) | 40 + what it carries |
+| Gorger | harvester | 200 | 160 | none; eats scrap (40 capacity) and unloads it into a Spawning Pit or the Hive Core, which hatch a Skitter per 60 after 4 s | 40 + what it carries |
 
 | Building | Health | Does |
 |---|---|---|
@@ -67,7 +67,7 @@ The Brood are an enemy in this arc, so they need no build menu and no commander 
 
 Rules kept:
 - Scrap stays scarce: Brood waves are scripted and capped, and a dead Brood drops its scrap value like any wreck, so the amount of scrap in play stays near a normal match.
-- The Brood eat scrap: a Gorger takes it from fields; killing it gives the scrap back.
+- The Brood eat scrap: a Gorger takes it from fields and feeds it to the pits, which turn it into Skitters (60 scrap each; a dead Skitter drops 20, so feeding drains the map). Mirek warns, and the pit is pinged on the tacmap. Killing a Gorger gives back what it carries. In mission 1 there is no pit: the Gorger fills up and waits to be killed.
 - No Core Guard art is reused for the Brood: units and buildings are drawn with the Brood kit.
 
 ## Engine work
