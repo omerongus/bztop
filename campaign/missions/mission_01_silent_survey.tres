@@ -11,14 +11,14 @@ goal_count = 9
 
 [sub_resource type="Resource" id="s2"]
 script = ExtResource("2_step")
-text = "Drive to the north wash. Mirek's Harvester is already rolling there to load scrap."
+text = "VARGA: Likely claim-jumpers. Strange hulls, nothing more. Drive to the north wash; Mirek's Harvester is already rolling there to load scrap."
 goal = &"reach"
 keys = "W A S D  ·  Shift boost"
 marker = "NorthField"
 
 [sub_resource type="Resource" id="s3"]
 script = ExtResource("2_step")
-text = "MIREK: Contact! Something just came up out of the scrap and it's on my Harvester! Cinder, get them off me! Destroy them."
+text = "MIREK: Survey Four's rigs... they were opened from the inside. Contact! Something just came up out of the scrap and it's on my Harvester! Cinder, get them off me! Destroy them."
 goal = &"targets_destroyed"
 keys = "LMB cannon  ·  RMB machine gun"
 marker = "Ambush"
@@ -39,16 +39,16 @@ action_target = "NorthField"
 
 [sub_resource type="Resource" id="s5"]
 script = ExtResource("2_step")
-text = "VARGA: Bring that scrap home. Bank 150 at the Foundry: the Harvester unloads on its own, and your tank can carry a load too."
+text = "VARGA: Bring that scrap home. Bank 120 at the Foundry: the Harvester unloads on its own, and your tank can carry a load too."
 goal = &"scrap_banked"
-goal_count = 150
+goal_count = 120
 marker = "Home"
 
 [sub_resource type="Resource" id="s6"]
 script = ExtResource("2_step")
-text = "MIREK: Movement on the east ridge. Lots of it, heading for the Foundry. VARGA: Defend it. The Foundry builds Sentries if you need guns."
+text = "MIREK: Movement on the east ridge. Lots of it, heading for the Foundry. VARGA: Defend it. The Foundry builds Sentries if you need guns, and it repairs any tank that fights close to it."
 goal = &"read"
-goal_count = 7
+goal_count = 8
 
 [sub_resource type="Resource" id="s7"]
 script = ExtResource("2_step")
@@ -56,7 +56,7 @@ text = "Raid on the Foundry: destroy every attacker."
 goal = &"targets_destroyed"
 marker = "Home"
 action = &"spawn_wave"
-action_arg = "skitter,skitter,skitter,skitter,stalker"
+action_arg = "skitter,skitter,skitter,skitter,stalker,stalker"
 action_marker = "RaidFrom"
 
 [resource]

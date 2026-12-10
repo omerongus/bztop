@@ -17,7 +17,7 @@ action = &"wake_spawners"
 
 [sub_resource type="Resource" id="s3"]
 script = ExtResource("2_step")
-text = "Build a Factory: you will need heavy armour and rockets to break the Hive."
+text = "Build a Factory. VARGA: Brutes are armoured: rockets, not the cannon. Heavy and Rocket Tanks come from the Factory."
 goal = &"own"
 goal_arg = "Factory"
 goal_count = 1
@@ -31,11 +31,11 @@ marker = "PassN"
 
 [sub_resource type="Resource" id="s5"]
 script = ExtResource("2_step")
-text = "VARGA: Passes are open. Sending you 400 scrap of reinforcements. Break the Hive."
+text = "VARGA: Passes are open. Sending you 300 scrap of reinforcements. Break the Hive."
 goal = &"read"
 goal_count = 7
 action = &"grant_scrap"
-action_count = 400
+action_count = 300
 
 [sub_resource type="Resource" id="s6"]
 script = ExtResource("2_step")
@@ -47,18 +47,18 @@ marker = "HiveCore"
 
 [sub_resource type="Resource" id="s7"]
 script = ExtResource("2_step")
-text = "MIREK: It is spitting them out! Everything it has! Finish the Hive Core!"
+text = "MIREK: It is spitting them out of its maws, right at us! Everything it has! Finish the Hive Core!"
 goal = &"enemy_foundry_destroyed"
 marker = "HiveCore"
 action = &"spawn_wave"
-action_arg = "skitter,skitter,skitter,brute"
+action_arg = "skitter,skitter,skitter,skitter,skitter,brute,brute"
 action_marker = "HiveCore"
 
 [resource]
 script = ExtResource("1_mission")
 title = "Burn the Hive"
 briefing = "We found the Hive. Everything we have, everything we can build: kill it."
-starting_scrap = 800
+starting_scrap = 500
 map = "res://world/campaign/mission_04.tscn"
 outro = "VARGA: \"The Hive is ash. The scrap it was made of is still out there, Cinder. So are the others.\""
 steps = Array[ExtResource("2_step")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7")])

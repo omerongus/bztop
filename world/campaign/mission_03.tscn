@@ -205,10 +205,10 @@ respawn = false
 [node name="Markers" type="Node2D" parent="."]
 
 [node name="PitC" type="Marker2D" parent="Markers"]
-position = Vector2(1700, 100)
+position = Vector2(-250, -900)
 
 [node name="Expand1" type="Marker2D" parent="Markers"]
-position = Vector2(-250, -950)
+position = Vector2(1900, 0)
 
 [node name="Expand2" type="Marker2D" parent="Markers"]
 position = Vector2(-150, 950)

@@ -156,8 +156,8 @@ team = 2
 units = PackedStringArray("brute")
 wave_size = 1
 interval = 60
-cap = 3
-first_delay = 40
+cap = 2
+first_delay = 120
 
 [node name="PitPassS" parent="Nav/Bases" instance=ExtResource("17_pit")]
 position = Vector2(1000, 700)
@@ -167,8 +167,8 @@ team = 2
 units = PackedStringArray("brute")
 wave_size = 1
 interval = 60
-cap = 3
-first_delay = 70
+cap = 2
+first_delay = 150
 
 [node name="HiveCore" parent="Nav/Bases" instance=ExtResource("18_hive")]
 position = Vector2(2600, 0)
@@ -181,7 +181,7 @@ units = PackedStringArray("skitter", "stalker", "skitter")
 wave_size = 3
 interval = 50
 cap = 8
-first_delay = 60
+first_delay = 90
 
 [node name="Scrap" type="Node2D" parent="."]
 

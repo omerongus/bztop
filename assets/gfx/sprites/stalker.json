@@ -7,13 +7,7 @@
    "frame": 52,
    "columns": 8,
    "headings": 32,
-   "fans": [
-    [
-     -8,
-     2.6,
-     5.3
-    ]
-   ],
+   "fans": [],
    "headlights": [],
    "ground_glow": []
   },

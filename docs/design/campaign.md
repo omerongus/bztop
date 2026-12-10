@@ -16,9 +16,9 @@ The lie ("rival outfit with strange hulls") runs through missions 1-2; the revea
 | # | Title | Map | Player starts with | New Brood | Win | Lose |
 |---|---|---|---|---|---|---|
 | 1 | Silent Survey | small | tank, deployed Foundry, 1 Harvester, 40 scrap | Skitter, Gorger, Stalker | beat the raid on the Foundry | Foundry destroyed |
-| 2 | Dig In | medium | tank, packed Foundry, 1 Harvester, 450 scrap, 2 fields near base | Brute | hold 4 waves (about 4 minutes) | Foundry destroyed |
-| 3 | Spreading | medium | tank, deployed Foundry, 2 Harvesters, 400 scrap, ruined outpost with a working Gun Tower | Spawning Pit (grows new pits) | no Spawning Pit left | Foundry destroyed |
-| 4 | Burn the Hive | large | tank, packed Foundry, 2 Harvesters, 800 scrap | Hive Core | Hive Core destroyed | Foundry destroyed |
+| 2 | Dig In | medium | tank, packed Foundry, 1 Harvester, 140 scrap, 2 fields near base | Brute | hold 4 waves (about 4 minutes) | Foundry destroyed |
+| 3 | Spreading | medium | tank, deployed Foundry + Factory, 2 Harvesters, 300 scrap, ruined outpost with a working Gun Tower | Spawning Pit (grows new pits) | no Spawning Pit left | Foundry destroyed |
+| 4 | Burn the Hive | large | tank, packed Foundry, 2 Harvesters, 500 scrap | Hive Core | Hive Core destroyed | Foundry destroyed |
 
 Economy rule for every mission: the player always has Harvesters and fields near the base; killing Brood refunds scrap like any wreck; starting scrap is kept low so the rest is earned.
 
@@ -27,27 +27,27 @@ Economy rule for every mission: the player always has Harvesters and fields near
 2. Reach the north field (marker).
 3. Ambush: three Skitters burst out of the scrap and go for the **Harvester**. Destroy them.
 4. Mirek: "Something is eating the field." A Gorger walks in and swallows scrap. Kill it: it drops what it ate.
-5. Bank 150 scrap (you start with 40; the Harvester or your own cargo brings the rest, including what the dead Brood drop).
-6. Raid on the Foundry: four Skitters and one Stalker. Destroy them all. Outro: "Rival outfit, Colonel? Their wrecks are still warm. And soft."
+5. Bank 120 scrap (you start with 40; the Harvester or your own cargo brings the rest, including what the dead Brood drop).
+6. Raid on the Foundry: four Skitters and two Stalkers (the Foundry repairs tanks fighting near it). Destroy them all. Outro: "Rival outfit, Colonel? Their wrecks are still warm. And soft."
 If the Harvester dies the mission goes on; you bank the scrap yourself. The north wash is the only field, so the Harvester goes there on its own.
 
 ### 2. Dig In
 1. Deploy the Foundry at the plateau marker.
-2. Build a Factory **or** a Gun Tower (450 scrap: you can't afford both before the first wave).
-3. Four waves, 50 s apart, each announced 10 s before with the side it comes from. One wave goes for the Harvester in the east field, not the Foundry. Wave 3 has one Brute, wave 4 two Brutes.
+2. Build a Factory (80) **or** a Constructor and a Gun Tower (115): 140 scrap can't buy both before the first wave (50 s).
+3. Four waves, 50 s apart, each announced 10 s before with the side it comes from. Waves: 5 Skitters + Stalker; 4 Skitters + 2 Stalkers at the Harvester in the east field; a Brute + 3 Skitters + Stalker; 2 Brutes + 3 Stalkers + 2 Skitters.
 4. Mirek's convoy arrives: win. Outro: "They didn't retreat. They went back down into the ground."
 
 ### 3. Spreading
-- Two Spawning Pits at the start; a third grows at 60 s. Each sends a wave of 2-3 units every 45 s, at most 8 of its units alive.
-- Every 75 s, while any pit lives, a new pit grows at the next expansion marker (6 markers, those by scrap fields first), with a radio line ("Pit growing at the south field").
+- Two Spawning Pits wake at the start; a third grows at 60 s (the reveal). Each sends a wave of 2-3 units every 45 s, at most 8 of its units alive.
+- Every 90 s, while any pit lives, a new pit grows at the next expansion marker (6 markers, those by scrap fields first), with a radio line ("Pit growing at the south field").
 - A Gorger lives by each pit and eats the nearest field.
 - A ruined survey outpost with a working Gun Tower stands between base and pits: a place to hold.
 - The panel shows "Pits left: N". Win: none left. The reveal plays when the first new pit grows.
 - Outro: "Every pit we burn leaves scrap behind. They are made of it, Colonel. Same as our tanks."
 
 ### 4. Burn the Hive
-- Large map. The Hive Core sits behind two outer Spawning Pits and a rock wall with two passes. The outer pits spawn Brutes (one every 60 s, at most 3 alive): killing them stops the Brutes. Each outer pit killed grants 200 scrap.
-- Steps: deploy the Foundry; build a Factory; destroy the outer pits (with a bonus line); bring the Hive Core under half health; it **rages** (3 Skitters and a Brute burst out of it); destroy it.
+- Large map. The Hive Core sits behind two outer Spawning Pits and a rock wall with two passes. The outer pits spawn Brutes (the first after 2 and 2.5 minutes, then one every 60 s, at most 2 each): killing them stops the Brutes. Both down grants 300 scrap.
+- Steps: deploy the Foundry; build a Factory; destroy the outer pits (with a bonus line); bring the Hive Core under half health; it **rages** (5 Skitters and 2 Brutes burst out of it); destroy it.
 - Outro: "The Hive is ash. The scrap it was made of is still out there. So are the others."
 
 ## The Brood in the game (first version)
@@ -79,6 +79,8 @@ Rules kept:
 - Main menu: a CAMPAIGN page beside TRAINING.
 
 ## Review notes kept for later
+- A radio line when the Harvester dies in mission 1, and more timed chatter in missions 3-4 (needs event-triggered lines).
+- A pilot moment (bail out, steal a tank) in one mission.
 - Weak points (2x damage at the back sac) and Brute front armour (FPS reviewer): needs directional damage, next pass.
 - A wind-up flash before the Skitter bite.
 

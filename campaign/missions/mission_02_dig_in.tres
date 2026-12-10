@@ -5,7 +5,7 @@
 
 [sub_resource type="Resource" id="s1"]
 script = ExtResource("2_step")
-text = "VARGA: The convoy is four minutes out and the east is moving. Get the Foundry up on the plateau and dig in."
+text = "VARGA: Whoever these claim-jumpers are, they hit us again from the east. The convoy is four minutes out. Get the Foundry up on the plateau and dig in."
 goal = &"read"
 goal_count = 8
 
@@ -17,9 +17,9 @@ marker = "Plateau"
 
 [sub_resource type="Resource" id="s3"]
 script = ExtResource("2_step")
-text = "Build a Factory, or a Constructor and a Gun Tower. 450 scrap will not buy both before they come. First wave in:"
+text = "Build a Factory (80), or a Constructor and a Gun Tower (115). 140 scrap will not buy both before they come: choose. The Harvester brings more. First wave in:"
 goal = &"survive"
-goal_count = 45
+goal_count = 50
 
 [sub_resource type="Resource" id="s4"]
 script = ExtResource("2_step")
@@ -34,7 +34,7 @@ text = "Wave 1 of 4: hold."
 goal = &"survive"
 goal_count = 40
 action = &"spawn_wave"
-action_arg = "skitter,skitter,skitter,stalker"
+action_arg = "skitter,skitter,skitter,skitter,skitter,stalker"
 action_marker = "WaveNE"
 
 [sub_resource type="Resource" id="s6"]
@@ -51,7 +51,7 @@ goal = &"survive"
 goal_count = 40
 marker = "EastField"
 action = &"spawn_wave"
-action_arg = "skitter,skitter,stalker,stalker"
+action_arg = "skitter,skitter,skitter,skitter,stalker,stalker"
 action_marker = "WaveSE"
 action_target = "EastField"
 
@@ -68,21 +68,22 @@ text = "Wave 3 of 4: a Brute. Armoured, slow, deadly up close: kite it."
 goal = &"survive"
 goal_count = 40
 action = &"spawn_wave"
-action_arg = "brute,skitter,skitter,stalker"
+action_arg = "brute,skitter,skitter,skitter,stalker"
 action_marker = "WaveNE"
 
 [sub_resource type="Resource" id="s10"]
 script = ExtResource("2_step")
-text = "VARGA: Last push. Both sides at once. Hold them off, the convoy is almost here."
+text = "VARGA: Last push, from the south-east, the biggest yet. Hold them off, the convoy is almost here."
 goal = &"survive"
 goal_count = 10
+marker = "WaveSE"
 
 [sub_resource type="Resource" id="s11"]
 script = ExtResource("2_step")
 text = "Wave 4 of 4: destroy everything that is left."
 goal = &"targets_destroyed"
 action = &"spawn_wave"
-action_arg = "brute,brute,stalker,stalker,skitter"
+action_arg = "brute,brute,stalker,stalker,stalker,skitter,skitter"
 action_marker = "WaveSE"
 
 [sub_resource type="Resource" id="s12"]
@@ -95,7 +96,7 @@ goal_count = 5
 script = ExtResource("1_mission")
 title = "Dig In"
 briefing = "They came out of the east. Deploy the Foundry on the plateau, dig in, and hold until the convoy arrives."
-starting_scrap = 450
+starting_scrap = 140
 map = "res://world/campaign/mission_02.tscn"
 outro = "MIREK: \"They didn't retreat, Colonel. They went back down into the ground.\" VARGA: \"Then we follow them down.\""
 steps = Array[ExtResource("2_step")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7"), SubResource("s8"), SubResource("s9"), SubResource("s10"), SubResource("s11"), SubResource("s12")])

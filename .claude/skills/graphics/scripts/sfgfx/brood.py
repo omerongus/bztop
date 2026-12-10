@@ -260,11 +260,13 @@ def carapace(s, pts_half, z, plates=(), slits=True):
                     (x - .6, -w * .5), (x - 1.6, -w * .9), (x - .8, -w), (x + .6, -w * .55)]), z + .8, 'cranium', .5)
 
 
-def weak_point(s, x, y, r, z, feeds=()):
-    """One swollen team-coloured sac on the back, ringed in black, fed by hoses: where to shoot."""
+def weak_point(s, x, y, r, z, feeds=(), ground=False):
+    """One swollen team-coloured sac on the back, ringed in black, fed by hoses: where to shoot.
+    ground: also light the ground in team colour (buildings only; under a creature it reads as blood)."""
     for pts in feeds:
         hoses(s, pts, z - .6, 1, 1, .8)
-    s.fans.append((x, y, r * 1.2))
+    if ground:
+        s.fans.append((x, y, r * 1.2))
     s.add(circ(x, y, r + 1), z - .3, 'pit', .2)
     s.lamp(circ(x, y, r), z, 'tcoil')
     s.add(oval(x, y, r * .15, r * .95, 30), z + .2, 'pit', .1)
@@ -396,7 +398,6 @@ def brute_top():
                     (-4 + math.cos(a - .35) * 4.2, math.sin(a - .35) * 4.2)]), 21.4, 'flesh', .5)
     s.add(circ(-3.6, 0, 1.8), 20.4, 'pit', .3)
     s.lamp(circ(-3.6, 0, 1.2), 20.6, 'tlight')
-    s.fans.append((-5, 0, 5))
     for a in (5, 35, -30):
         r = math.radians(a)
         s.add(poly([(-4 + math.cos(r) * 1.4 - math.sin(r) * .5, math.sin(r) * 1.4 + math.cos(r) * .5), (-4 + math.cos(r) * 7.4, math.sin(r) * 7.4),
@@ -493,7 +494,7 @@ def hive_core():
     cranium(s, 70, -28, 22, 8, 18, ang=-24, curve=.04)
     cranium(s, 56, 32, 18, 6, 16, ang=34, curve=-.06)
     for x, y, r in ((-26, 24, 7), (-16, 32, 5), (-34, 34, 4.4)):
-        weak_point(s, x, y, r, 21)
+        weak_point(s, x, y, r, 21, ground=True)
     s.glows += [(-24, 30, 40, 'team', .5)]
     drips(s, ((-22, -10, 1.3), (12, 14, 1.1), (-30, 6, 1), (30, -12, 1.2)), 25)
     s.glows += [(0, 0, 110, 'team', .2)]

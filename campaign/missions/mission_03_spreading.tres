@@ -1,34 +1,28 @@
-[gd_resource type="Resource" script_class="TutorialMission" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="TutorialMission" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://tutorial/tutorial_mission.gd" id="1_mission"]
 [ext_resource type="Script" path="res://tutorial/tutorial_step.gd" id="2_step"]
 
 [sub_resource type="Resource" id="s1"]
 script = ExtResource("2_step")
-text = "VARGA: Recon found two holes in the east. Whatever comes out of them comes out every forty-five seconds. Hold the old survey outpost and build up."
+text = "VARGA: The claim-jumpers dug in. Recon found two holes in the east. Whatever comes out of them comes out every forty-five seconds. Hold the old survey outpost and build up."
 goal = &"read"
 goal_count = 10
+action = &"wake_spawners"
 
 [sub_resource type="Resource" id="s2"]
 script = ExtResource("2_step")
-text = "They know we are here. Each Spawning Pit sends a pack at your base every 45 s. Gather scrap and build an army."
+text = "They know we are here. Each Spawning Pit sends a pack at your base every 45 s. Gather scrap, build an army, then go hunting."
 goal = &"survive"
 goal_count = 60
 marker = "Outpost"
-action = &"wake_spawners"
+action = &"start_expansion"
+action_count = 90
+action_arg = "Expand"
 
 [sub_resource type="Resource" id="s3"]
 script = ExtResource("2_step")
-text = "MIREK: Colonel... there is a third pit. It wasn't there a minute ago."
-goal = &"read"
-goal_count = 0
-action = &"start_expansion"
-action_count = 75
-action_arg = "Expand"
-
-[sub_resource type="Resource" id="s4"]
-script = ExtResource("2_step")
-text = "MIREK: Colonel... there is a third pit. It wasn't there a minute ago. They're GROWING out of the scrap. VARGA: Then burn them faster than they grow. Destroy every Spawning Pit."
+text = "MIREK: Colonel... there is a pit in OUR north field. It wasn't there a minute ago. These aren't hulls. They're GROWING out of the scrap. VARGA: Then burn them faster than they grow: a new one every 90 seconds while any lives. Destroy every Spawning Pit."
 goal = &"destroyed_named"
 goal_arg = "Spawning Pit"
 action = &"spawn_pit"
@@ -38,7 +32,7 @@ action_marker = "PitC"
 script = ExtResource("1_mission")
 title = "Spreading"
 briefing = "The Brood are dug into pits in the east, and the pits are spreading. Burn every one."
-starting_scrap = 400
+starting_scrap = 300
 map = "res://world/campaign/mission_03.tscn"
 outro = "MIREK: \"Every pit we burn leaves scrap behind. They are made of it, Colonel. Same as our tanks.\""
-steps = Array[ExtResource("2_step")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])
+steps = Array[ExtResource("2_step")]([SubResource("s1"), SubResource("s2"), SubResource("s3")])

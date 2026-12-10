@@ -76,7 +76,7 @@ func spawn_wave() -> Array[Unit]:
 	var made: Array[Unit] = []
 	if building == null or units.is_empty():
 		return made
-	spawned = spawned.filter(func(u: Unit) -> bool: return is_instance_valid(u) and not u.health.is_dead)
+	spawned.assign(spawned.filter(func(u: Unit) -> bool: return is_instance_valid(u) and not u.health.is_dead))
 	var tree := get_tree()
 	var target := Brood.marker(tree, target_marker)
 	if not target.is_finite():

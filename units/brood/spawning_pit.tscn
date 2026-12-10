@@ -37,5 +37,5 @@ units = PackedStringArray("skitter", "stalker", "skitter")
 wave_size = 3
 interval = 45.0
 first_delay = 20.0
-cap = 8
+cap = 5
 active = false
