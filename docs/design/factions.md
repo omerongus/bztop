@@ -6,7 +6,11 @@ Status: draft for discussion (Dec 2026). No code depends on it. Nothing here is 
 - Team **colour** is separate from faction (done: template sprites, `TeamPalette`, picker, online sync). A faction is *rules + roster + look*, never a colour.
 - Scrap stays scarce and contested (`scrap-scarcity-is-core`); a faction must not fix pacing with more income. Bigger maps are the pacing tool.
 - Aesthetic: military retro-futuristic (Battlezone 98 spirit); all names, shapes and art original.
-- Factions are not chosen yet in depth: this doc exists to choose.
+- **Depth B** (shared core + unique units), with more asymmetry considered where it is cheap (owner, Dec 2026).
+- **Three factions** in the first release; faction is independent of colour; online players each pick their faction (so a balance matrix is needed).
+- **Theme**: stays retro-futuristic. A BZ-style war between two human powers (like CCA vs NSDF) plus an **alien** faction loosely inspired by xenomorphs in style and detail (all original, no copied designs).
+- **Story**: a campaign per faction, each showing different points of view of the same conflict, is in scope (later, after the faction hook and skirmish work).
+- **Art**: full freedom for me, each unit still shown as a card before export.
 
 ## What exists today (the hooks)
 - One army for both sides: 3 vehicle classes by role (Scout, Light, Heavy, Rocket, Assault, Sentry, Artillery), support (Harvester, Constructor, pilot on foot), 2 mobile buildings (Foundry, Factory), 4 structures (Gun Tower, Scrap Silo, Tech Center, Repair Depot), mines and mortar.
@@ -18,25 +22,21 @@ Status: draft for discussion (Dec 2026). No code depends on it. Nothing here is 
 ## What "more factions" could mean (pick one depth)
 | Depth | What differs | Work | Risk |
 |---|---|---|---|
-| A. Same rules, new look | Silhouettes, names, art, maybe sound. Stats shared. | Graphics-skill part lists + a per-faction sprite set (the template shader already recolours). Almost no code. | Factions feel like skins. |
 | B. Shared core + a few unique things (recommended start) | Common base (Foundry, Constructor, Harvester, Scout) plus 2-3 unique units/structures or one signature ability per faction, in a per-faction build menu. | New `.tres` + scenes + art; `faction` value on a side picks the menu lists and AI roster; tutorial and balance mostly untouched. | Balance doubles per pair; keep uniques role-distinct, not stat-distinct. |
-| C. Fully asymmetric | Different economy, tech, unit rules per faction. | Large: economy, tech tree, AI per faction, tutorial per faction, balance matrix. | Scrap scarcity and the 1v1 online balance are easy to break. |
-
-Recommendation: do **A first** for the second faction's identity (cheap, shows if the look carries), then **B**. Defer C until A and B show what players want.
+Chosen: **B**, leaning toward more asymmetry where it is cheap (a different base style, an alien-only mechanic) without rebuilding the economy or tech tree (C). The alien faction is the natural place to push this.
 
 ## Axes a faction can differ on (to choose from)
 1. **Mobility vs armour** (fast hover raiders vs slow heavy fortress units).
 2. **Base style**: mobile (like now) vs semi-static; how bases deploy.
-3. **Scrap use**: salvage specialists, wreck scavengers, harvesters that carry more but are fragile. Careful: this touches scarcity.
 4. **Information**: scouting, scanner, fog tools; mines and decoys; the Disguise mechanic already exists (`disguise_team`).
 5. **Support**: repair, rally, and the pilot-on-foot loop (the user rejected extending that loop, so keep it out).
-6. **Weapons identity**: ballistic vs rocket vs beam; lobbed vs direct (the heightfield already matters for both).
 
 ## Candidate concepts (names are placeholders, all original)
-- **Core Guard (today's army)**: balanced hovertanks, mobile Foundry. Baseline.
-- **Raiders**: light, fast, cheap; weak armour; strong scouting and mines; wins by tempo and map control.
-- **Bulwark**: slow, thick, static defences and artillery; wins by holding ridges and high ground (high-ground bonus already exists).
-Three is enough to discover what is fun; more is cheap once the faction hook exists.
+Three factions, two human powers in a BZ-style rivalry plus aliens:
+- **Core Guard (today's army)**: balanced hovertanks, mobile Foundry. The disciplined regular army; baseline.
+- **Bulwark Pact (second human power, placeholder)**: the rival state. Slow, thick armour, static defences and artillery; wins by holding ridges and high ground (high-ground bonus already exists). Industrial, angular, riveted look.
+- **The Brood (aliens, placeholder)**: biomechanical, organic curves over hard shells, dark glossy chitin with the team colour as bioluminescent markings (fits the template shader: team paint = glowing veins and plates). Fast, cheap, fragile swarm units; scouting and mines as spores or burrowing; a base that grows instead of deploying (semi-static, spreads like a hive). Signature ideas: units that heal on wrecks they consume (careful with scrap scarcity: no extra income), one heavy that sacrifices speed for armour. Wins by tempo and map control.
+Faction does not decide colour: the Brood can be blue, Core Guard can be green.
 
 ## Technical shape (for depth B)
 - `FactionData` resource: id, display name, build lists per producer, AI roster, art set name, short description. One `.tres` per faction in `data/factions/`.
@@ -46,15 +46,29 @@ Three is enough to discover what is fun; more is cheap once the faction hook exi
 - Tests: every faction's buildables load, have art, icons and AI profiles; the AI can win a short soak.
 
 ## Open questions (please answer or react)
-1. Which depth to start with: A, B, or something else?
-2. How many factions for the first release: 2 or 3?
-3. Should a faction be tied to a colour (instant recognition) or fully independent of it?
-4. Should online players be able to pick different factions (needs the balance matrix), or same-faction mirrors first?
-5. Any themes you want, or want to avoid?
-6. Is a campaign / story per faction in scope, or skirmish and online only?
-7. How much new art per faction is acceptable (the art pipeline is code-driven, but each unit still needs design review)?
+Answered by the owner (Dec 2026); the new open questions are below.
+1. Depth: B.
+2. Factions: 3 total.
+3. Tied to colour: no, independent.
+4. Online: each player picks a faction.
+5. Themes you want, or want to avoid? One faction should be aliens. They
+   should be slightly based on xenomorphs (in terms of style and any detail you
+   like). Also we want to keep the overall theme still retrofuturistic, so we
+   should have a similar battle like in the original BZ (which was CCA vs NSDF),
+   here we could have something similar to that.
+6. Is a campaign / story per faction in scope, or skirmish and online only? Yes,
+   a campaign with story per-factions (which show different points of view of
+   different missions) is in the scope
+7. How much new art per faction is acceptable (the art pipeline is code-driven, but each unit still needs design review)? You have full freedom.
+
+## New open questions
+1. Is the second human power meant to be the mirror of Core Guard in roster size (same count of units) or a leaner, more distinct roster?
+2. Alien base: fully static "hive" structures, or still mobile (a living Foundry)? This is the biggest asymmetry decision.
+3. Do aliens use scrap at all? (Scarcity must hold: they could eat wrecks but the scrap pool stays the same.)
+4. Campaign order: one story arc per faction told from its own side, same missions seen from each point of view? (Later.)
 
 ## Suggested next steps
-1. You pick depth and a theme per faction (a page of notes is plenty).
-2. I draw cards (`sf.py card`) for 3-4 units of the first new faction for your review, before any code.
-3. Then the `FactionData` hook and one playable faction, behind a setting, with the AI able to use it.
+1. Draw cards (`sf.py card`) for 3-4 Brood units, to judge whether the xenomorph-inspired look reads at game size with team-colour markings. Reviewed before any code.
+2. Then the `FactionData` hook and one playable faction, behind a setting, with the AI able to use it.
+3. Faction picker in Settings and the online lobby; balance pass for pairings.
+4. Second human power, then campaign.
