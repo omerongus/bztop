@@ -13,6 +13,8 @@ signal step_changed(step: TutorialStep)
 signal mission_completed(mission: TutorialMission)
 ## Emitted once when the player loses the mission (their last Foundry died).
 signal mission_failed(mission: TutorialMission)
+## A radio line said outside the steps (losses, kills).
+signal radio(text: String)
 
 const GROUP := "tutorial_director"
 ## Plays a campaign mission (CampaignCatalog) instead of a tutorial one. Set on campaign maps.
@@ -30,6 +32,10 @@ var step_time := 0.0
 var finished := false
 ## Set when the mission is lost.
 var failed := false
+## Display names already mourned (their loss line was said).
+var _lost_said := {}
+## Display name -> kills seen.
+var _kill_count := {}
 
 
 static func of(tree: SceneTree) -> TutorialDirector:
@@ -52,6 +58,7 @@ func _ready() -> void:
 	if economy and mission.starting_scrap >= 0:
 		economy.starting_scrap = mission.starting_scrap
 	EventBus.match_ended.connect(_on_match_ended)
+	EventBus.unit_destroyed.connect(_on_unit_destroyed)
 	_start_step.call_deferred()
 
 
@@ -104,6 +111,32 @@ func _on_match_ended(_winner: Team.Id, loser: Team.Id) -> void:
 		return
 	failed = true
 	mission_failed.emit(mission)
+
+
+func _on_unit_destroyed(node: Node) -> void:
+	if finished or failed or mission == null:
+		return
+	var unit := node as Unit
+	if unit == null or unit.stats == null:
+		return
+	var unit_name := unit.stats.display_name
+	var team := Visibility.player_team(get_tree())
+	if unit.team == team:
+		if mission.losses.has(unit_name) and not _lost_said.has(unit_name):
+			_lost_said[unit_name] = true
+			say(String(mission.losses[unit_name]), unit.global_position, true)
+	elif mission.kills.has(unit_name):
+		var lines := String(mission.kills[unit_name]).split("|")
+		var k: int = _kill_count.get(unit_name, 0)
+		_kill_count[unit_name] = k + 1
+		if k < lines.size():
+			say(lines[k], unit.global_position, false)
+
+
+## Says a radio line: shown in the alert feed and emitted as `radio`.
+func say(text: String, at: Vector2, urgent: bool) -> void:
+	EventBus.alert_raised.emit(text, at, urgent)
+	radio.emit(text)
 
 
 func _physics_process(delta: float) -> void:

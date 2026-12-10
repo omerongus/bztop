@@ -34,6 +34,7 @@ class Pixels:
     solid: np.ndarray
     dirt: np.ndarray
     chips: np.ndarray
+    rim: tuple = None    # (r, g, b, alpha) for the lit-side outline instead of soft black (Brood: wet flesh)
 
     @property
     def n(self):
@@ -45,6 +46,7 @@ class Pixelizer:
 
     def __init__(self, sprite, scale=ART, seed=5):
         self.buf = Buffers(sprite, scale * SUB, 3, 2 * SUB)
+        self.rim = getattr(sprite, 'rim', None)
         n = self.buf.n
         self.dirt = noise(n, n, round(max(8.1 * SUB, 6), 2), seed * 7 + 1, 3)
         self.chips = noise(n, n, round(2.2 * SUB, 2), seed * 7 + 2, 2)
@@ -68,7 +70,7 @@ class Pixelizer:
         mat = np.where(solid, votes.argmax(2), 0)
         chosen = mats == mat[..., None]
         light = (light * chosen).sum(2) / (chosen.sum(2) + 1e-6)
-        return Pixels(mat, light, solid, spin(self.dirt, Image.BILINEAR).mean(2), spin(self.chips, Image.BILINEAR).mean(2))
+        return Pixels(mat, light, solid, spin(self.dirt, Image.BILINEAR).mean(2), spin(self.chips, Image.BILINEAR).mean(2), self.rim)
 
 
 def colour(p, team=None, worn=True, damage=0):
@@ -129,7 +131,7 @@ def frame(p, team=None, worn=True, damage=0):
     out[p.solid, :3], out[p.solid, 3] = rgb[p.solid], 1
     hard, soft = edges(p.solid)
     out[hard] = (*[v / 255 for v in C.OUTLINE], 1)
-    out[soft] = (0, 0, 0, .55)
+    out[soft] = (0, 0, 0, .55) if p.rim is None else (*[v / 255 for v in p.rim[:3]], p.rim[3])
     g = np.zeros_like(out)
     lit = glow & p.solid
     g[lit, :3], g[lit, 3] = rgb[lit], 1

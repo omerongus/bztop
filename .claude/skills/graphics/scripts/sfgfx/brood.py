@@ -260,6 +260,10 @@ def carapace(s, pts_half, z, plates=(), slits=True):
                     (x - .6, -w * .5), (x - 1.6, -w * .9), (x - .8, -w), (x + .6, -w * .55)]), z + .8, 'cranium', .5)
 
 
+## Lit-side outline of moving Brood: a wet bone-green sheen that lifts them off dark ground.
+WET_RIM = (159, 176, 122, .6)
+
+
 def weak_point(s, x, y, r, z, feeds=(), ground=False):
     """One swollen team-coloured sac on the back, ringed in black, fed by hoses: where to shoot.
     ground: also light the ground in team colour (buildings only; under a creature it reads as blood)."""
@@ -304,6 +308,7 @@ def skitter_hull():
     to grip, a vertebral wrist that becomes a whip tail. From above you can tell it is fast because it is
     all reach and trailing tail."""
     s = Sprite(22)
+    s.rim = WET_RIM
     vertebrae(s, [(-7, 0), (-15, 3.5), (-23, 0), (-30, -4.5), (-37, -2), (-41, 2)], 2.4, .9, 6.5)
     hook(s, -41, 2, 150, 5, 1, 7)
     for (x0, y0), mid, knuckle, end in (((5, 6.4), (10, 13), (15, 17), (20, 15)), ((7, 2.6), (14, 6), (21, 7), (25, 4)),
@@ -326,6 +331,7 @@ def stalker_hull():
     thick backward-kneed legs a side, a vertebral tail raised and curled over to one side. The skull
     is the turret."""
     s = Sprite(26)
+    s.rim = WET_RIM
     banded(s, [(-5, 5), (-13, 10), (-21, 7)], 2.2, 1.1, 6)
     banded(s, [(-12, 4), (-19, 12), (-27, 12)], 2, 1, 6)
     banded(s, [(-6, -5), (-12, -11), (-21, -10)], 2.2, 1.1, 6)
@@ -346,6 +352,7 @@ def stalker_hull():
 def stalker_top():
     """The skull on a short neck, 40% of the body: the jaws are the weapon."""
     s = Sprite(26)
+    s.rim = WET_RIM
     s.pivot_z = 12
     vertebrae(s, [(-2, 0), (5, 0)], 2.6, 2.4, 14, 3)
     cranium(s, 29, 0, 27, 4.8, 17, curve=.08)
@@ -357,6 +364,7 @@ def brute_hull():
     one bigger), a lumped shoulder, a black wet hump of blisters and dorsal tubes, three thick legs a
     side and a heavy tail."""
     s = Sprite(36)
+    s.rim = WET_RIM
     vertebrae(s, [(-22, 0), (-30, 5), (-38, 2), (-45, 7), (-50, 3)], 5, 1.8, 7)
     blade(s, -49.5, 3, -9, 170, 2.4, 7.6)
     for pts in (((-4, 13), (-12, 21), (-22, 19)), ((-15, 12), (-24, 19), (-32, 15)),
@@ -386,6 +394,7 @@ def brute_top():
     """The weapon is an organ on the hump, behind the head: a lumpy wet mound with a puckered orifice,
     three hoses plugged into it from behind, spines poking out of the hole."""
     s = Sprite(36)
+    s.rim = WET_RIM
     s.pivot_z = 15
     for y in (-3, 0, 3):
         hoses(s, [(-20, y * 1.8), (-14, y * 1.2), (-9, y * .6)], 18.6, 1, 1, .8)
@@ -409,6 +418,7 @@ def gorger_hull():
     """Harvester. A gut that walks: a pear-shaped sac of glowing bio-metal caged by ivory rib bars, hoses
     plugged into it, dragged on short thick legs; in front a long skull whose jaws hang wide open."""
     s = Sprite(30)
+    s.rim = WET_RIM
     vertebrae(s, [(-26, 0), (-33, -4), (-38, 0)], 3, 1.2, 6)
     for x, k in ((4, 1), (-6, 1.1), (-15, .9)):
         banded(s, [(x, 8), (x - 5, 14 * k), (x - 11, 13 * k)], 2.2, 1.1, 6)
@@ -498,7 +508,8 @@ def hive_core():
     s.glows += [(-24, 30, 40, 'team', .5)]
     drips(s, ((-22, -10, 1.3), (12, 14, 1.1), (-30, 6, 1), (30, -12, 1.2)), 25)
     s.glows += [(0, 0, 110, 'team', .2)]
-    return s
+    s.radius = 135  # half again as large: the boss of the campaign must dwarf a Brute
+    return s.enlarge(1.5)
 
 
 def spawning_pit():

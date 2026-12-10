@@ -48,3 +48,20 @@ func test_no_ammo_blocks() -> void:
 func test_no_data_never_fires() -> void:
 	weapon.data = null
 	assert_false(weapon.try_fire(ammo, Team.Id.BLUE, null))
+
+
+func test_windup_delays_the_shot() -> void:
+	var wound := WeaponData.new()
+	wound.windup = 0.3
+	wound.fire_interval = 0.5
+	wound.ammo_cost = 0.0
+	weapon.data = wound
+	var shooter := Node2D.new()
+	var shots := [0]
+	weapon.fired.connect(func(_w, _d): shots[0] += 1)
+	assert_true(weapon.try_fire(null, Team.Id.RED, shooter))
+	assert_eq(shots[0], 0, "no shot during the wind-up")
+	assert_false(weapon.can_fire(null), "blocked while winding up")
+	weapon.tick(0.31)
+	assert_eq(shots[0], 1, "fired once the wind-up ends")
+	shooter.free()

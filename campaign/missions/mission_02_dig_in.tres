@@ -19,7 +19,7 @@ marker = "Plateau"
 script = ExtResource("2_step")
 text = "Build a Factory (80), or a Constructor and a Gun Tower (115). 140 scrap will not buy both before they come: choose. The Harvester brings more. First wave in:"
 goal = &"survive"
-goal_count = 50
+goal_count = 60
 
 [sub_resource type="Resource" id="s4"]
 script = ExtResource("2_step")
@@ -64,7 +64,7 @@ marker = "WaveNE"
 
 [sub_resource type="Resource" id="s9"]
 script = ExtResource("2_step")
-text = "Wave 3 of 4: a Brute. Armoured, slow, deadly up close: kite it."
+text = "Wave 3 of 4: a Brute. Armoured, slow, deadly up close: kite it, and use rockets or a Gun Tower."
 goal = &"survive"
 goal_count = 40
 action = &"spawn_wave"
@@ -83,7 +83,7 @@ script = ExtResource("2_step")
 text = "Wave 4 of 4: destroy everything that is left."
 goal = &"targets_destroyed"
 action = &"spawn_wave"
-action_arg = "brute,brute,stalker,stalker,stalker,skitter,skitter"
+action_arg = "brute,stalker,stalker,skitter,skitter,skitter"
 action_marker = "WaveSE"
 
 [sub_resource type="Resource" id="s12"]
@@ -99,4 +99,6 @@ briefing = "They came out of the east. Deploy the Foundry on the plateau, dig in
 starting_scrap = 140
 map = "res://world/campaign/mission_02.tscn"
 outro = "MIREK: \"They didn't retreat, Colonel. They went back down into the ground.\" VARGA: \"Then we follow them down.\""
+losses = {"Harvester": "MIREK: We lost the Harvester! The Foundry can build another: 40 scrap."}
+kills = {}
 steps = Array[ExtResource("2_step")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7"), SubResource("s8"), SubResource("s9"), SubResource("s10"), SubResource("s11"), SubResource("s12")])

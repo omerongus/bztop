@@ -7,7 +7,7 @@
 
 [node name="HiveCore" instance=ExtResource("1_base")]
 stats = ExtResource("2_stats")
-size = Vector2(150, 120)
+size = Vector2(225, 180)
 deploy_time = 0.5
 start_deployed = true
 buildables = Array[ExtResource("3_bd")]([])

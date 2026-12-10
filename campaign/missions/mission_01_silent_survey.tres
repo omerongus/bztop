@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="TutorialMission" load_steps=10 format=3]
+[gd_resource type="Resource" script_class="TutorialMission" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://tutorial/tutorial_mission.gd" id="1_mission"]
 [ext_resource type="Script" path="res://tutorial/tutorial_step.gd" id="2_step"]
@@ -18,7 +18,13 @@ marker = "NorthField"
 
 [sub_resource type="Resource" id="s3"]
 script = ExtResource("2_step")
-text = "MIREK: Survey Four's rigs... they were opened from the inside. Contact! Something just came up out of the scrap and it's on my Harvester! Cinder, get them off me! Destroy them."
+text = "MIREK: Survey Four's rigs... they were opened from the inside. Nobody is in them."
+goal = &"read"
+goal_count = 5
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("2_step")
+text = "MIREK: Contact! Something just came up out of the scrap and it's on my Harvester! Cinder, get them off me! Destroy them."
 goal = &"targets_destroyed"
 keys = "LMB cannon  ·  RMB machine gun"
 marker = "Ambush"
@@ -27,7 +33,7 @@ action_arg = "skitter,skitter,skitter"
 action_marker = "Ambush"
 action_target = "NorthField"
 
-[sub_resource type="Resource" id="s4"]
+[sub_resource type="Resource" id="s5"]
 script = ExtResource("2_step")
 text = "MIREK: There's another one... it's eating the field. Kill it before it swallows everything. Whatever it ate, it drops when it dies."
 goal = &"destroyed_named"
@@ -37,20 +43,20 @@ action_arg = "gorger"
 action_marker = "GorgerFrom"
 action_target = "NorthField"
 
-[sub_resource type="Resource" id="s5"]
+[sub_resource type="Resource" id="s6"]
 script = ExtResource("2_step")
 text = "VARGA: Bring that scrap home. Bank 120 at the Foundry: the Harvester unloads on its own, and your tank can carry a load too."
 goal = &"scrap_banked"
 goal_count = 120
 marker = "Home"
 
-[sub_resource type="Resource" id="s6"]
+[sub_resource type="Resource" id="s7"]
 script = ExtResource("2_step")
 text = "MIREK: Movement on the east ridge. Lots of it, heading for the Foundry. VARGA: Defend it. The Foundry builds Sentries if you need guns, and it repairs any tank that fights close to it."
 goal = &"read"
 goal_count = 8
 
-[sub_resource type="Resource" id="s7"]
+[sub_resource type="Resource" id="s8"]
 script = ExtResource("2_step")
 text = "Raid on the Foundry: destroy every attacker."
 goal = &"targets_destroyed"
@@ -66,4 +72,6 @@ briefing = "Survey Team Four went quiet at the north wash. Escort the Harvester 
 starting_scrap = 40
 map = "res://world/campaign/mission_01.tscn"
 outro = "MIREK: \"Rival outfit, Colonel? Their wrecks are still warm. And soft.\" Command logs the contacts as \"unknown salvage crews\"."
-steps = Array[ExtResource("2_step")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7")])
+losses = {"Harvester": "MIREK: Harvester's down! I'm out and running. Cinder, you carry the scrap home now."}
+kills = {}
+steps = Array[ExtResource("2_step")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7"), SubResource("s8")])

@@ -11,4 +11,10 @@ extends Resource
 @export_file("*.tscn") var map := ""
 ## Story line shown on the complete screen ("" = none).
 @export_multiline var outro := ""
+## Radio lines said once when the player loses a unit with this display name
+## (e.g. "Harvester" -> "MIREK: Harvester's down! ...").
+@export var losses: Dictionary = {}
+## Radio lines said when an enemy with this display name dies, one per kill in
+## order (lines separated by "|"; later kills are silent), e.g. "Spawning Pit" -> "One down.|Two down."
+@export var kills: Dictionary = {}
 @export var steps: Array[TutorialStep] = []

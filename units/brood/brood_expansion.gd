@@ -55,5 +55,5 @@ func grow() -> Unit:
 	var at := Brood.marker(tree, names[0])
 	var pit := Brood.spawn(tree, "spawning_pit", at)
 	if pit:
-		EventBus.alert_raised.emit("Spawning Pit growing", at, true)
+		EventBus.alert_raised.emit("MIREK: Another pit is growing! Check the tacmap.", at, true)
 	return pit

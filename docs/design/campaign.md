@@ -6,7 +6,7 @@ The first story arc, played as the Core Guard against the Brood. It is the first
 A Core Guard salvage wing works the Shattered Basin for bio-metal scrap. Survey crews stop reporting. Something is eating the scrap fields: creatures that are made of bio-metal, grow from it, and drop it again when they die. Command first calls them a rival salvage outfit with strange hulls. By the last mission the wing knows it is fighting a nest that spreads, and it must burn the Hive before the Brood cover the basin.
 
 ## Voices
-The campaign speaks through radio lines in the mission panel (no new system: each line is a step).
+The campaign speaks through radio lines: in the mission panel (each line is a step), and in the alert feed when the player loses a unit or kills a named enemy (`losses` and `kills` in the mission: Mirek reacts when the Harvester dies, and to each pit burned).
 - **Colonel Varga** (Command): dry, sure it is a rival salvage outfit until mission 3.
 - **Sergeant Mirek** (wingman, drives the Harvester in mission 1, later the convoy): sees things first, jokes when scared.
 - **Cinder**: the player's callsign.
@@ -29,7 +29,7 @@ Economy rule for every mission: the player always has Harvesters and fields near
 4. Mirek: "Something is eating the field." A Gorger walks in and swallows scrap. Kill it: it drops what it ate.
 5. Bank 120 scrap (you start with 40; the Harvester or your own cargo brings the rest, including what the dead Brood drop).
 6. Raid on the Foundry: four Skitters and two Stalkers (the Foundry repairs tanks fighting near it). Destroy them all. Outro: "Rival outfit, Colonel? Their wrecks are still warm. And soft."
-If the Harvester dies the mission goes on; you bank the scrap yourself. The north wash is the only field, so the Harvester goes there on its own.
+If the Harvester dies the mission goes on (Mirek says so on the radio); you bank the scrap yourself. The north wash is the only field, so the Harvester goes there on its own.
 
 ### 2. Dig In
 1. Deploy the Foundry at the plateau marker.
@@ -38,8 +38,8 @@ If the Harvester dies the mission goes on; you bank the scrap yourself. The nort
 4. Mirek's convoy arrives: win. Outro: "They didn't retreat. They went back down into the ground."
 
 ### 3. Spreading
-- Two Spawning Pits wake at the start; a third grows at 60 s (the reveal). Each sends a wave of 2-3 units every 45 s, at most 8 of its units alive.
-- Every 90 s, while any pit lives, a new pit grows at the next expansion marker (6 markers, those by scrap fields first), with a radio line ("Pit growing at the south field").
+- Two Spawning Pits wake at the start; a third grows in the player's own north field at 70 s (the reveal: "It's a brood."). Each sends a wave of 2-3 units every 45 s, at most 5 of its units alive.
+- Every 90 s, while any pit lives, a new pit grows at the next expansion marker (6 markers, those by scrap fields first), with a radio line ("Another pit is growing! Check the tacmap.").
 - A Gorger lives by each pit and eats the nearest field.
 - A ruined survey outpost with a working Gun Tower stands between base and pits: a place to hold.
 - The panel shows "Pits left: N". Win: none left. The reveal plays when the first new pit grows.
@@ -47,7 +47,7 @@ If the Harvester dies the mission goes on; you bank the scrap yourself. The nort
 
 ### 4. Burn the Hive
 - Large map. The Hive Core sits behind two outer Spawning Pits and a rock wall with two passes. The outer pits spawn Brutes (the first after 2 and 2.5 minutes, then one every 60 s, at most 2 each): killing them stops the Brutes. Both down grants 300 scrap.
-- Steps: deploy the Foundry; build a Factory; destroy the outer pits (with a bonus line); bring the Hive Core under half health; it **rages** (5 Skitters and 2 Brutes burst out of it); destroy it.
+- Steps: deploy the Foundry; build a Factory; destroy the outer pits (with a bonus line); bring the Hive Core under half health; it **rages** (5 Skitters burst out of it, then 2 Brutes 6 s later); destroy it.
 - Outro: "The Hive is ash. The scrap it was made of is still out there. So are the others."
 
 ## The Brood in the game (first version)
@@ -63,7 +63,7 @@ The Brood are an enemy in this arc, so they need no build menu and no commander 
 | Building | Health | Does |
 |---|---|---|
 | Spawning Pit | 900 | spawns a wave (2-4 units from its list) every N s, up to a cap alive, and sends them to a target marker |
-| Hive Core | 2500 | the Brood's "Foundry": the Brood lose when it dies; spawns Brutes |
+| Hive Core | 2500 | the Brood's "Foundry": the Brood lose when it dies; sends packs (Skitter, Stalker, Skitter) every 50 s from 1:30, at most 8 alive |
 
 Rules kept:
 - Scrap stays scarce: Brood waves are scripted and capped, and a dead Brood drops its scrap value like any wreck, so the amount of scrap in play stays near a normal match.
@@ -79,10 +79,8 @@ Rules kept:
 - Main menu: a CAMPAIGN page beside TRAINING.
 
 ## Review notes kept for later
-- A radio line when the Harvester dies in mission 1, and more timed chatter in missions 3-4 (needs event-triggered lines).
 - A pilot moment (bail out, steal a tank) in one mission.
 - Weak points (2x damage at the back sac) and Brute front armour (FPS reviewer): needs directional damage, next pass.
-- A wind-up flash before the Skitter bite.
 
 ## Open questions for later
 - The Brood's own arc and the Bulwark Pact arc.

@@ -83,3 +83,18 @@ func test_every_new_goal_and_action_is_handled() -> void:
 func test_progress_is_saved() -> void:
 	assert_true(SettingsStore.keys().has(CampaignCatalog.SETTING_DONE), "campaign progress survives restarts")
 	assert_true(SettingsStore.keys().has(CampaignCatalog.SETTING_MISSION))
+
+
+func test_radio_lines_are_well_formed() -> void:
+	var m := TutorialMission.new()
+	m.losses = {"Harvester": "lost it"}
+	m.kills = {"Spawning Pit": "one|two"}
+	assert_eq(String(m.kills["Spawning Pit"]).split("|").size(), 2)
+	for i in CampaignCatalog.MISSIONS.size():
+		var mission := CampaignCatalog.mission(i)
+		assert_eq(typeof(mission.losses), TYPE_DICTIONARY, mission.title)
+		assert_eq(typeof(mission.kills), TYPE_DICTIONARY, mission.title)
+		for value in mission.losses.values():
+			assert_eq(typeof(value), TYPE_STRING, mission.title)
+		for value in mission.kills.values():
+			assert_eq(typeof(value), TYPE_STRING, mission.title)
