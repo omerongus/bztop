@@ -32,9 +32,10 @@ from sfgfx.buildings import BUILDINGS, EXAMPLES as MORE_EXAMPLES  # noqa: E402
 from sfgfx.pixel import ART, Pixelizer, frame, scan_frame  # noqa: E402
 from sfgfx.props import PROPS, rock, scrap, wreck  # noqa: E402
 from sfgfx.scene import Scene, image  # noqa: E402
+from sfgfx.brood import BROOD  # noqa: E402
 from sfgfx.units import EXAMPLES, UNITS  # noqa: E402
 
-EXAMPLES = {**EXAMPLES, **MORE_EXAMPLES}
+EXAMPLES = {**EXAMPLES, **MORE_EXAMPLES, **BROOD}
 STATIC = {**BUILDINGS, **MORE_EXAMPLES}
 ALL = {**UNITS, **EXAMPLES, **BUILDINGS, **PROPS}
 GAME = {**UNITS, **BUILDINGS, **PROPS}              # what export writes by default
