@@ -97,10 +97,10 @@ def skitter_hull():
     ribs(s, (3, -4, -10), 6, 9)
     skull(s, 17, 0, 13, 4, 10)
     s.add(poly([(30, 0), (24, -1.4), (24, 1.4)]), 11.4, 'tlight', .3, lamp=True)
-    s.add(sym([(6, 0), (2, 3.4), (-6, 3.8), (-12, 1.6), (-12, 0)]), 11, 'team', .8)
+    s.add(sym([(7, 0), (3, 4.6), (-6, 5.2), (-13, 2.4), (-13, 0)]), 11, "team", .8)
     branch(s, (-2, 0), [(5, 4), (-7, 4.6), (-7, -4.6), (5, -4)], 11.6)
     weak_sac(s, -8, 0, 2, 10.8)
-    return s.enlarge(.88)
+    return s.enlarge(1.0)
 
 
 def stalker_hull():

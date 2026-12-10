@@ -79,6 +79,12 @@ Five reviewers (BZ fan, H. R. Giger, StarCraft 2 player, RTS pro, FPS pro) looke
 - First building list (keep it short): Hive Core, Spawning Pit (units hatch visibly), Tendril, Gut (scrap store and drop-off), Thorn Spire (defence, also mines/scouting), Evolution Chamber (tech, unlocks the Brute).
 - The Gorger harvests and eats wrecks; scrap pool unchanged. The Gorger can also morph into a building on creep, spending its load, which makes losing one a real loss (proposed by one reviewer, to evaluate).
 
+## Brood unit drafts: review outcome (Dec 2026, four rounds)
+Images: `docs/design/factions/brood-draft-3.png` (before) and `brood-draft-4.png` (latest: Skitter scout, Stalker light, Brute heavy, Gorger harvester). Code: `.claude/skills/graphics/scripts/sfgfx/brood.py` (not exported, not in the game). View with `sf.py sheet skitter stalker brute gorger`.
+- Round 4 verdicts: BZ fan, Giger and RTS pro approve as a **first set, with conditions**. Earlier rounds fixed: tank-with-spikes look, shared template, central "rail" read as a barrel, faint team halo (now solid team paint pads on the body).
+- Open art conditions: (1) Skitter vs Stalker size/posture (reviewers disagree: bigger and bolder vs smaller and thinner; kept in between), (2) Gorger's amber gut clashes with a red team (consider a non-amber hue, but amber is the scrap colour), (3) Brute needs a clearer weapon read, (4) Brute and Gorger shapes still similar (round body plus glow), (5) a lighter carapace rim for ground contrast, (6) nothing yet reads "scrap-coloured sinew" (bio-metal born).
+- Not drawn yet: Hive Core, Tendril, Spawning Pit, Gut, Thorn Spire, Evolution Chamber, scrap-clot drop.
+
 ## Suggested next steps
 1. Draw cards (`sf.py card`) for 3-4 Brood units, to judge whether the xenomorph-inspired look reads at game size with team-colour markings. Reviewed before any code.
 2. Then the `FactionData` hook and one playable faction, behind a setting, with the AI able to use it.
