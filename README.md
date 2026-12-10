@@ -6,13 +6,13 @@
 
 <p align="center"><i>Early build: play it from source with Godot 4.7, in three steps (<a href="#play-it">below</a>). No packaged release yet.</i></p>
 
-BZTOP is a hovertank action-strategy game inspired by *Battlezone* (1998), seen from the top. You are one pilot in one hovertank, and you are also the commander. You fight at the front with your own guns while your Foundry builds, your Harvesters haul scrap home and your squads wait for orders. There is no separate strategy screen: you command from the driver's seat. And when you want the old view back, one key puts you in the cockpit.
+BZTOP takes the idea of *Battlezone* (1998), one pilot in one hovertank who is also the commander, and plays it from the top. It is a hovertank action-strategy game. You fight at the front with your own guns while your Foundry builds, your Harvesters haul scrap home and your squads wait for orders. There is no separate strategy screen: you command from the driver's seat. And when you want the old view back, one key puts you in the cockpit.
 
-Every sprite is drawn by code and every sound is synthesized when the game starts. Online 1v1 needs no server: you connect by swapping codes in any chat app.
+Every sprite is drawn by code and every sound is synthesized when the game starts.
 
 ## You are the tank
 
-<p align="center"><img src="docs/media/combat.gif" alt="A hovertank and two allies fight off a Brood pack on a plateau" width="720"></p>
+<p align="center"><img src="docs/media/combat.gif" alt="Your hovertank circle-strafes a Brood pack and guns it down" width="720"></p>
 
 WASD drives, the mouse aims the turret, and the left and right buttons fire the cannon and the machine gun. Hovertanks slide and drift, so you circle-strafe, boost out of trouble and take the high ground, which sees and shoots further. Swap the machine gun for a mortar, drop mines behind you, and grab scrap by driving over it.
 
@@ -24,7 +24,7 @@ Q gathers the units around you and E sends them wherever the cursor points. Then
 
 ## Scrap is war
 
-Scrap never grows back, so every fight is about who keeps the field. Every wreck is a prize, and the Harvesters that carry it home are the first thing the enemy hunts. Lose them and you starve. The ground fights too: cliffs block the way, slopes slow you down, swamps throw off your aim, and fog of war hides what your team can't see.
+Scrap never grows back, so every fight is about who keeps the field. Every wreck is a prize, and the Harvesters that carry it home are the first thing the enemy hunts. Lose them and your army stops growing. The ground fights too: cliffs block the way, slopes slow you down, swamps throw off your aim, and fog of war hides what your team can't see.
 
 ## First Contact: the Brood
 
@@ -53,8 +53,10 @@ Snipe an enemy driver through the hatch and the tank is yours, disguised in the 
 Skirmish, the tutorial, the campaign and online 1v1 all work end to end. The Brood art is a placeholder, and a second human faction is being designed ([docs/design/factions.md](docs/design/factions.md)). To play:
 
 1. Install [Godot 4.7](https://godotengine.org/).
-2. Clone this repository and open its folder in Godot (the project is still listed under its working title, SCRAPFRONT).
+2. Clone this repository and open its folder in Godot.
 3. Press **F5**. Start with **TUTORIAL**, or go straight to **CAMPAIGN**.
+
+Godot still lists the project under its working title, SCRAPFRONT.
 
 | Action | Input |
 |---|---|
