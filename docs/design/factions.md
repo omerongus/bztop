@@ -94,7 +94,7 @@ The owner rejected draft 4 ("still look like ships, not aliens; more grotesque; 
 | N3 | Pale cranium as the biggest shape (40%), banded folded limbs, silver body, weak points | 4-5/10 ("chrome egg, metal again") |
 | N4 | Matte bone-grey skull with sockets, black-green chitin, bile flesh, grey bone spikes, vertebra chains, one fed team sac, thicker limbs | 5-6/10 |
 
-Verdict on N4: four reviewers accept it as a **placeholder first version** for the game (alien, not ship; grotesque only halfway); Giger: "placeholder for mechanics testing only". Latest images: `docs/design/factions/brood-draft-8.png` (close-ups and game size, red and blue) and `brood-draft-8-battle.png`.
+Verdict on N4: four reviewers accept it as a **placeholder first version** for the game (alien, not ship; grotesque only halfway); Giger: "placeholder for mechanics testing only". After the review a small touch-up (lighter chitin, bigger team sacs, pale Skitter palm, no elbow spurs) was made that the reviewers have not seen yet; it is shown with the campaign's first review. Latest images: `docs/design/factions/brood-draft-8.png` (close-ups and game size, red and blue) and `brood-draft-8-battle.png`.
 Next art pass (all reviewers): fuse the skull into the body (chitin flowing over its back, black sockets, toothed front edge); cut spikes about 70% and use smooth ribbed tubes; bigger, lumpy team sac and no ground smear; lift body value from the ground; Skitter fingers splayed; separate the Brute's scythes.
 
 ## Suggested next steps
