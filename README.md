@@ -6,9 +6,9 @@
 
 <p align="center"><i>Early build: play it from source with Godot 4.7, in three steps (<a href="#play-it">below</a>). No packaged release yet.</i></p>
 
-BZTOP is a hovertank action-strategy game, a love letter to *Battlezone* (1998) seen from the top. You are one pilot in one hovertank, and you are also the commander. You fight at the front with your own guns while your Foundry builds, your Harvesters haul scrap home and your squads wait for orders. There is no separate strategy screen: you command from the driver's seat. And when you want the old view back, one key puts you in the cockpit.
+BZTOP is a hovertank action-strategy game inspired by *Battlezone* (1998), seen from the top. You are one pilot in one hovertank, and you are also the commander. You fight at the front with your own guns while your Foundry builds, your Harvesters haul scrap home and your squads wait for orders. There is no separate strategy screen: you command from the driver's seat. And when you want the old view back, one key puts you in the cockpit.
 
-All of it is original. The art is drawn by code and every sound is synthesized when the game starts.
+Every sprite is drawn by code and every sound is synthesized when the game starts. Online 1v1 needs no server: you connect by swapping codes in any chat app.
 
 ## You are the tank
 
@@ -24,13 +24,13 @@ Q gathers the units around you and E sends them wherever the cursor points. Then
 
 ## Scrap is war
 
-Scrap never grows back. Every wreck is a prize for whoever holds the field, and the Harvesters that carry it home are the first thing the enemy hunts. Lose them and you lose the war. The ground fights too: cliffs block the way, slopes slow you down, swamps throw off your aim, and fog of war hides what your team can't see.
+Scrap never grows back, so every fight is about who keeps the field. Every wreck is a prize, and the Harvesters that carry it home are the first thing the enemy hunts. Lose them and you starve. The ground fights too: cliffs block the way, slopes slow you down, swamps throw off your aim, and fog of war hides what your team can't see.
 
 ## First Contact: the Brood
 
 <p align="center"><img src="docs/media/brood.gif" alt="Tanks attack the Hive Core and a swarm of Skitters pours out of it at them" width="720"></p>
 
-Shoot the Hive and it spits out the swarm. The Brood are born of scrap and eat it: their Gorgers graze your fields and carry the scrap home, and every load hatches more of them. Kill the Gorgers before they feed the pits.
+Shoot the Hive and it spits Skitters by the dozen. They swarm, they bite, and they do not stop. The Brood are born of scrap and eat it: their Gorgers graze your fields and carry the scrap home, and every load hatches more of them. Kill the Gorgers before they feed the pits.
 
 The campaign, *First Contact*, starts as a salvage job. Survey Team Four has stopped reporting, and Colonel Varga sends you and Sergeant Mirek to look for them. Across four missions you escort a Harvester into an ambush, dig in against the waves, burn Spawning Pits faster than they grow and finally break the Hive.
 
@@ -40,7 +40,7 @@ The campaign, *First Contact*, starts as a salvage job. Survey Team Four has sto
 
 Snipe an enemy driver through the hatch and the tank is yours, disguised in the enemy's colours until you open fire. Press Space to climb out as a pilot on foot with a rifle, and Y for the first-person view, on foot or from the cockpit.
 
-## What's in it
+## Modes
 
 - **Skirmish** against the AI commander on two maps, with three difficulties and your own rules: friendly fire, fog of war and how much scrap wrecks leave.
 - **Campaign** *First Contact*: four missions against the Brood.
@@ -50,10 +50,10 @@ Snipe an enemy driver through the hatch and the tank is yours, disguised in the 
 
 ## Play it
 
-BZTOP is early but playable: skirmish, the tutorial, the campaign and online 1v1 all work end to end. The Brood art is a placeholder, and a second human faction is being designed ([docs/design/factions.md](docs/design/factions.md)). There is no packaged build yet. To play:
+Skirmish, the tutorial, the campaign and online 1v1 all work end to end. The Brood art is a placeholder, and a second human faction is being designed ([docs/design/factions.md](docs/design/factions.md)). To play:
 
 1. Install [Godot 4.7](https://godotengine.org/).
-2. Clone this repository and open its folder in Godot. The Godot project and its save folder still use the working title, SCRAPFRONT.
+2. Clone this repository and open its folder in Godot (the project is still listed under its working title, SCRAPFRONT).
 3. Press **F5**. Start with **TUTORIAL**, or go straight to **CAMPAIGN**.
 
 | Action | Input |
