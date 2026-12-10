@@ -61,11 +61,11 @@ Answered by the owner (Dec 2026); the new open questions are below.
    different missions) is in the scope
 7. How much new art per faction is acceptable (the art pipeline is code-driven, but each unit still needs design review)? You have full freedom.
 
-## New open questions
-1. Is the second human power meant to be the mirror of Core Guard in roster size (same count of units) or a leaner, more distinct roster?
-2. Alien base: fully static "hive" structures, or still mobile (a living Foundry)? This is the biggest asymmetry decision.
-3. Do aliens use scrap at all? (Scarcity must hold: they could eat wrecks but the scrap pool stays the same.)
-4. Campaign order: one story arc per faction told from its own side, same missions seen from each point of view? (Later.)
+## Answers to the second round (owner, Dec 2026)
+1. The second human power gets a **smaller** roster than Core Guard; try it and see how it sticks.
+2. The Brood base is **fully static**, but it must **expand** (it has to keep growing to keep producing and reaching scrap).
+3. In Battlezone, scrap is **bio-metal**. The Brood are creatures born from bio-metal: they **eat** it and **drop** it when they die. Scrap stays scarce: eating and dropping move the same pool around, they do not add income.
+4. Campaign: **one story arc per faction**; most missions are specific to a faction, some are **shared** (the same battle seen from both sides).
 
 ## Suggested next steps
 1. Draw cards (`sf.py card`) for 3-4 Brood units, to judge whether the xenomorph-inspired look reads at game size with team-colour markings. Reviewed before any code.
