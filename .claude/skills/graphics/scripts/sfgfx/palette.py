@@ -36,13 +36,18 @@ GROUND = {k: ramp(v) for k, v in dict(
     red='1a0810 34101a 5c1a20 8c2a26 c24a34 ee8a62', warm='16120f 2a2119 463724 6b5432 967a48 c6a86a').items()}
 
 MATERIALS = (list(RAMPS) + ['team', 'pit', 'bladed', 'bolt'] + list(TEAM_LIT) + list(LIGHTS))
+# The Brood: glossy chitin (a sharp specular top step) and wet flesh. Appended so the older ids stay put.
+BROOD_RAMPS = {k: ramp(v) for k, v in dict(chitin='0a0c0f 1c2126 3a434a 67737a c3cfd0',
+                                           flesh='1c070a 34101a 521a24 742a32 a04a4c').items()}
+RAMPS.update(BROOD_RAMPS)
+MATERIALS += list(BROOD_RAMPS)
 ID = {m: i + 1 for i, m in enumerate(MATERIALS)}        # 0 = empty
 PAINTED = ('team', 'hull', 'hazard')                    # these chip and get dirty
 
 # Scanner look: brightness level 0-4 per material, then one ramp per side.
 SCAN_LEVEL = dict(team=3.7, hull=2.35, steel=3.5, dark=1.35, pit=0, rust=1.9, hazard=2.9, concrete=1.5, deck=1.35,
                   bone=4, tarp=1.8, bolt=2, char=1.2, bladed=.6, scrap=3.2, scrap2=4, soil=.8, scorch=.2,
-                  rock0=.85, rock1=1.35, rock2=1.9, tcoil=1.5, tlight=4, amber=4, molten=4, ember=4, heat=4,
+                  rock0=.85, rock1=1.35, rock2=1.9, chitin=1.5, flesh=2.4, tcoil=1.5, tlight=4, amber=4, molten=4, ember=4, heat=4,
                   white=4, eye=4, core=4)
 SCAN = {'friend': ramp('020805 0a2615 1a6034 42ba64 aaffba'), 'enemy': ramp('0e0702 4a2208 a85412 f69628 ffe496'),
         'scrap': ramp('040907 2c3e38 6e8c80 c4e0d2 fafffa')}
@@ -51,7 +56,8 @@ SCAN = {'friend': ramp('020805 0a2615 1a6034 42ba64 aaffba'), 'enemy': ramp('0e0
 SMOOTH = dict(hull=(104, 106, 82), steel=(128, 128, 118), dark=(54, 55, 49), pit=(12, 12, 11), bladed=(20, 20, 20),
               rust=(120, 68, 38), hazard=(196, 144, 44), concrete=(92, 89, 78), deck=(74, 75, 66), bone=(204, 196, 168),
               tarp=(96, 88, 60), scrap=(176, 102, 46), scrap2=(200, 146, 78), char=(52, 47, 43), soil=(64, 50, 36),
-              scorch=(18, 16, 14), rock0=(80, 62, 45), rock1=(98, 77, 56), rock2=(116, 93, 69), bolt=(84, 85, 76))
+              scorch=(18, 16, 14), rock0=(80, 62, 45), rock1=(98, 77, 56), rock2=(116, 93, 69), bolt=(84, 85, 76),
+              chitin=(28, 32, 44), flesh=(118, 38, 52))
 SMOOTH_TEAM = {'blue': (58, 112, 182), 'red': (190, 56, 38)}
 
 

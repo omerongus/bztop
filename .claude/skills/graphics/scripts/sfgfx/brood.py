@@ -1,192 +1,312 @@
 """The Brood: aliens born of bio-metal (the scrap itself). Drafts for review, not in the game yet.
 
-Look: dark glossy chitin ('char', 'dark'), bone spines, bio-metal veins ('scrap', amber) and team-coloured
-glow sacs ('tcoil', 'tlight') where tanks have fans. No fans, no headlights, no exhausts: they glide on a
-cushion of bio-metal. Legs are thin, tapering and splayed; the head is long and smooth, with no eyes, only a
-glowing mouth. Everything is curved or leaf-shaped; there are almost no right angles.
+Biomechanical horror, not vehicles and not insects. The faction's signature is the cranium: a long glossy
+banana-shaped dome with a row of ivory teeth and no eyes, about a third of the body. Behind it: bone ribs
+over wet maroon flesh, a beaded spine, ribbed steel hoses fused into the flesh from the skull down the
+back, vertebral tails ending in a bone blade, thin limbs with bulbous knuckles and one curved hook.
+Team colour is a wound, never a shell: thin glowing slits between the ribs, the mouths of the dorsal
+tubes and the throat. Bodies are bent and the gait is mid-stride, never symmetric.
 """
 import math
 
 from shapely import affinity
-from shapely.ops import unary_union
+from shapely.geometry import LineString
+from shapely.ops import transform, unary_union
 
-from .geometry import Sprite, circ, flip, ngon, poly, rect, sym, turn
+from .geometry import Sprite, circ, poly
 
 
+# ---------------------------------------------------------------- anatomy kit
 
-def tube(s, pts, w0, w1, z, mat='char', bevel=None):
-    """Curved limb or tail: circles along a path that taper from half-width w0 to w1, joined into one shape."""
+
+def tube(s, pts, w0, w1, z, mat='chitin', bevel=None, lamp=False):
+    """Smooth limb, neck or tail: circles along a path, tapering from half-width w0 to w1."""
     n = len(pts)
     parts = []
     for i in range(n - 1):
         ra = w0 + (w1 - w0) * i / (n - 1)
         rb = w0 + (w1 - w0) * (i + 1) / (n - 1)
         parts.append(unary_union([circ(*pts[i], ra), circ(*pts[i + 1], rb)]).convex_hull)
-    s.add(unary_union(parts), z, mat, bevel if bevel is not None else min(w0, 1.6) * .5)
+    s.add(unary_union(parts), z, mat, bevel if bevel is not None else max(w0, w1) * .9, lamp=lamp)
 
 
-def skull(s, x, y, length, width, z, mat='char'):
-    """Long smooth dome with a pointed snout (front is +X), swept back like an elongated skull."""
-    s.add(poly([(x + length, y), (x + length * .62, y - width * .55), (x + length * .1, y - width), (x - length * .55, y - width * .62),
-                (x - length * .62, y), (x - length * .55, y + width * .62), (x + length * .1, y + width), (x + length * .62, y + width * .55)]), z, mat, width * .3)
+def oval(x, y, rx, ry, ang=0.0):
+    return affinity.translate(affinity.rotate(affinity.scale(circ(0, 0, 1), rx, ry), ang), x, y)
 
 
-def jaws(s, x, y, length, gap, z, mat='bone'):
-    """Two curved mandibles. Used as the weapon and the mouth."""
-    for k in (-1, 1):
-        tube(s, [(x, y + k * gap), (x + length * .5, y + k * gap * 1.5), (x + length, y + k * gap * .4)], 1.2, .3, z, mat, .3)
+def _along(line, t):
+    """Point and direction (degrees) at fraction t of a line."""
+    L = line.length
+    p = line.interpolate(t * L)
+    a, b = line.interpolate(max(0, t * L - .6)), line.interpolate(min(L, t * L + .6))
+    return p.x, p.y, math.degrees(math.atan2(b.y - a.y, b.x - a.x))
 
 
-def vein(s, pts, z, kind='tlight'):
-    """Team-coloured vein: the glow runs along the body."""
-    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
-        dx, dy = x1 - x0, y1 - y0
-        n = math.hypot(dx, dy) or 1
-        nx, ny = -dy / n * .55, dx / n * .55
-        s.add(poly([(x0 + nx, y0 + ny), (x1 + nx, y1 + ny), (x1 - nx, y1 - ny), (x0 - nx, y0 - ny)]), z, kind, .2, lamp=True)
+def vertebrae(s, pts, w0, w1, z, n=None, mat='chitin', core='flesh', knob='bone'):
+    """Segmented tail or neck: a flesh core under a chain of glossy beads, each with a bone knob on top."""
+    line = LineString(pts)
+    n = n or max(4, int(line.length / (w0 + w1) * 1.3))
+    tube(s, pts, w0 * .55, w1 * .55, z - 1.4, core)
+    for i in range(n):
+        t = (i + .5) / n
+        x, y, a = _along(line, t)
+        w = w0 + (w1 - w0) * t
+        s.add(oval(x, y, line.length / n * .44, w, a), z, mat, w * .9)
+        if knob:
+            s.add(circ(x, y, max(.55, w * .32)), z + .5, knob, .3)
 
 
-def weak_sac(s, x, y, r, z):
-    """Soft glowing dorsal sac: the visible weak point. The only thing that lights the ground."""
-    s.fans.append((x, y, r * 1.8))
-    s.add(circ(x, y, r * 1.25), z, 'char', r * .25)
-    s.add(circ(x, y, r), z + .4, 'tcoil', r * .4)
-    s.lamp(circ(x - r * .25, y - r * .25, r * .38), z + 1, 'tlight')
-
-
-def legs(s, specs, z=5, w=1.6, mat='dark'):
-    w *= 1.3
-    """Jointed legs: (root_x, root_y, knee_x, knee_y, foot_x, foot_y) on the +Y side, mirrored."""
-    for rx, ry, kx, ky, fx, fy in specs:
-        for k in (1, -1):
-            tube(s, [(rx, k * ry), (kx, k * ky), (fx, k * fy)], w, w * .3, z, mat, .4)
-
-
-def ribs(s, xs, half, z, back=-28, length=None):
-    """Paired curved ribs across the back, swept toward the tail."""
-    for x in xs:
-        for k in (1, -1):
-            tube(s, [(x, k * half * .15), (x - 1, k * half * .6), (x + back * .1, k * half * 1.0)], 1.0, .5, z, 'bone', .3)
-
-
-
-def spine(s, x, y, length, ang, w, z, mat='bone'):
+def blade(s, x, y, length, ang, w, z):
+    """Bone leaf at the end of a tail."""
     a = math.radians(ang)
     ca, sa = math.cos(a), math.sin(a)
-    s.add(poly([(x - sa * w, y + ca * w), (x + ca * length, y + sa * length), (x + sa * w, y - ca * w)]), z, mat, w * .3)
+    s.add(poly([(x - sa * w, y + ca * w), (x + ca * length * .45 - sa * w * 1.2, y + sa * length * .45 + ca * w * 1.2),
+                (x + ca * length, y + sa * length), (x + ca * length * .45 + sa * w * .6, y + sa * length * .45 - ca * w * .6),
+                (x + sa * w, y - ca * w)]), z, 'bone', w * .5)
 
 
-def branch(s, root, tips, z):
-    """Vein that forks: from one root to several tips."""
-    for t in tips:
-        vein(s, [root, t], z)
+def hook(s, x, y, ang, length, w, z):
+    """One curved bone hook."""
+    pts = [(x, y)]
+    for i in range(3):
+        a = math.radians(ang - i * 28)
+        x, y = x + math.cos(a) * length / 3, y + math.sin(a) * length / 3
+        pts.append((x, y))
+    tube(s, pts, w, w * .2, z, 'bone', .3)
 
 
-def claw(s, x, y, k, z, size=1.0):
-    """Raptor forelimb: thick upper arm, forearm folding forward, hooked bone claw. k = +1 right, -1 left."""
-    tube(s, [(x, k * y), (x + 5 * size, k * (y + 6 * size)), (x + 13 * size, k * (y + 5 * size))], 2.6 * size, 1.4 * size, z, 'dark', .8)
-    s.add(poly([(x + 12 * size, k * (y + 6.4 * size)), (x + 21 * size, k * (y + 3.4 * size)), (x + 13 * size, k * (y + 2.8 * size))]), z + .6, 'bone', .4)
+def limb(s, pts, w, z, mat='chitin', hook_len=None, bend=1):
+    """Thin limb with a bulbous knuckle at every joint and one curved bone hook at the end."""
+    tube(s, pts, w, w * .6, z, mat, w * .8)
+    for x, y in pts[1:-1]:
+        s.add(circ(x, y, w * 1.9), z + .4, mat, w * 1.6)
+    (ax, ay), (bx, by) = pts[-2], pts[-1]
+    a = math.degrees(math.atan2(by - ay, bx - ax))
+    if hook_len != 0:
+        hook(s, bx, by, a + 25 * bend, hook_len or w * 5, w * .8, z + .2)
 
 
-def skitter_hull():
-    """Scout. From above you can tell it is fast because it is a low arrowhead: pointed skull, six thin legs, whip tail."""
-    s = Sprite(17)
-    legs(s, ((9, 3, 14, 8, 10, 15), (3, 3.4, 6, 10, 2, 17), (-3, 3.4, -3, 10, -9, 17), (-9, 3, -12, 8, -18, 13)), 5, 1.3)
-    tube(s, [(-13, 0), (-21, 1.5), (-28, -2), (-34, 1.5)], 2.6, .5, 7, 'char')
-    s.add(sym([(12, 2.6), (4, 6.2), (-6, 6.6), (-14, 3), (-15, 0)]), 8, 'dark', 1.6)
-    ribs(s, (3, -4, -10), 6, 9)
-    skull(s, 17, 0, 13, 4, 10)
-    s.add(poly([(30, 0), (24, -1.4), (24, 1.4)]), 11.4, 'tlight', .3, lamp=True)
-    s.add(sym([(7, 0), (3, 4.6), (-6, 5.2), (-13, 2.4), (-13, 0)]), 11, "team", .8)
-    branch(s, (-2, 0), [(5, 4), (-7, 4.6), (-7, -4.6), (5, -4)], 11.6)
-    weak_sac(s, -8, 0, 2, 10.8)
-    return s.enlarge(1.0)
+def hoses(s, pts, z, n=2, gap=1.3, w=.75):
+    """Ribbed steel hoses fused into the flesh, side by side along a path."""
+    line = LineString(pts)
+    for k in range(n):
+        off = (k - (n - 1) / 2) * gap
+        seg = line if not off else line.offset_curve(off)
+        if seg.geom_type != 'LineString' or seg.length < 1:
+            continue
+        coords = list(seg.coords)
+        tube(s, coords, w, w, z, 'dark', .5)
+        for i in range(int(seg.length / 1.6)):
+            x, y, a = _along(seg, (i + .5) * 1.6 / seg.length)
+            s.add(oval(x, y, .35, w * 1.15, a), z + .3, 'steel', .2)
 
 
-def stalker_hull():
-    """Light. Long thin hunter: mantis forearms folded forward, hooked tail raised to one side."""
-    s = Sprite(21)
-    legs(s, ((0, 5, 4, 10, -2, 18), (-8, 5, -10, 11, -17, 18), (-14, 4, -20, 8, -24, 15)), 5, 1.8)
-    tube(s, [(-14, 0), (-22, -3), (-28, -11), (-25, -19), (-17, -21)], 4, .7, 7, 'char')
-    s.add(poly([(-17, -21), (-24, -25), (-22, -16)]), 7.6, 'bone', .3)
-    s.add(sym([(10, 3.4), (6, 7), (-4, 9), (-13, 6.4), (-18, 2), (-19, 0)]), 8, 'dark', 2)
-    s.add(sym([(6, 3), (2, 5.2), (-8, 6), (-14, 2.6), (-14, 0)]), 10, 'dark', 1.4)
-    claw(s, 9, 3.4, 1, 10.5, .9)
-    claw(s, 9, 3.4, -1, 10.5, .9)
-    ribs(s, (4, -3, -10), 8, 11)
-    s.add(sym([(4, 0), (0, 4.4), (-8, 5), (-14, 2.4), (-14, 0)]), 11, 'team', .8)
-    branch(s, (-6, 0), [(2, 3.6), (-12, 3), (-12, -3), (2, -3.6)], 11.6)
-    weak_sac(s, -9, 0, 2.8, 11.6)
+def skull(s, x, y, length, width, z, ang=0.0, mouth_glow=True):
+    """The cranium: a short jaw with a row of ivory teeth at (x, y), widest just behind, then a long glossy
+    dome swept far back, ribbed at its end, with a pale specular streak."""
+    a = math.radians(ang)
+    ca, sa = math.cos(a), math.sin(a)
+
+    def at(u, v):
+        return x + ca * u - sa * v, y + sa * u + ca * v
+    half = [(0, 0), (-length * .08, width * .55), (-length * .24, width), (-length * .52, width * .84),
+            (-length * .8, width * .46), (-length, width * .14), (-length * 1.04, 0)]
+    dome = poly([at(u, v) for u, v in half + [(u, -v) for u, v in reversed(half[1:-1])]])
+    s.add(poly([at(1.8, 0), at(-length * .06, width * .7), at(-length * .2, width * .5), at(-length * .2, -width * .5),
+                at(-length * .06, -width * .7)]), z - 2, 'pit', .2)
+    if mouth_glow:
+        s.lamp(poly([at(.6, 0), at(-length * .1, width * .3), at(-length * .1, -width * .3)]), z - 1.6, 'tcoil')
+    for v in (-.5, -.25, 0, .25, .5):
+        s.add(poly([at(-length * .03, width * v - .45), at(1.4 - abs(v) * 1.6, width * v * .8), at(-length * .03, width * v + .45)]),
+              z - .8, 'bone', .2)
+    s.add(dome, z, 'chitin', width * 1.2)
+    s.add(poly([at(-length * .2, -width * .35), at(-length * .62, -width * .42), at(-length * .7, -width * .3),
+                at(-length * .26, -width * .22)]), z + .6, 'bone', .3)
+    for u in (.74, .83, .91):
+        s.add(poly([at(-length * u, -width * .4), at(-length * (u + .04), 0), at(-length * u, width * .4),
+                    at(-length * (u + .025), 0)]), z + .4, 'chitin', .4)
+
+
+def ribcage(s, x0, x1, n, half, z, sweep=.35):
+    """Bone ribs swept back over wet flesh; team-coloured ichor shows only in thin slits between them."""
+    for i in range(n - 1):
+        xm = x0 + (x1 - x0) * (i + .5) / (n - 1)
+        for k in (1, -1):
+            tube(s, [(xm, k * 1.6), (xm - half * sweep * .4, k * half * .5), (xm - half * sweep, k * half * .8)],
+                 .38, .25, z - .8, 'tcoil', .2, lamp=True)
+    for i in range(n):
+        x = x0 + (x1 - x0) * i / (n - 1)
+        for k in (1, -1):
+            tube(s, [(x, k * .6), (x - half * sweep * .4, k * half * .58), (x - half * sweep, k * half)], .8, .4, z, 'bone', .5)
+    vertebrae(s, [(x0 + 2, 0), (x1 - 2, 0)], 1.3, 1.1, z + .6, n + 1)
+
+
+def dorsal_tube(s, x, y, length, ang, w, z):
+    """Biomechanical pipe grown out of the back, flared and open at the end, ichor glowing inside."""
+    a = math.radians(ang)
+    ex, ey = x + math.cos(a) * length, y + math.sin(a) * length
+    vertebrae(s, [(x, y), ((x + ex) / 2, (y + ey) / 2), (ex, ey)], w, w * .85, z, max(3, int(length / w / 1.6)), knob=None)
+    s.add(circ(ex, ey, w * 1.35), z + 1.2, 'chitin', w * .5)
+    s.add(circ(ex, ey, w * .8), z + .8, 'pit', .2)
+    s.lamp(circ(ex, ey, w * .5), z + 1.0, 'tlight')
+
+
+def throat(s, x, y, r, z):
+    """Glowing sac in the throat: lights the ground (team colour)."""
+    s.fans.append((x, y, r * 2.4))
+    s.add(circ(x, y, r * 1.2), z, 'flesh', r * .5)
+    s.lamp(circ(x, y, r * .75), z + .4, 'tcoil')
+
+
+def blisters(s, pts, z):
+    """Swollen blisters on the flesh, each with a wet glint."""
+    for x, y, r in pts:
+        s.add(circ(x, y, r), z, 'flesh', r)
+        s.add(circ(x - r * .35, y - r * .35, r * .3), z + .4, 'bone', .2)
+
+
+def bend(s, c, x0=0.0):
+    """Bend the whole drawing sideways along its length (y += c * (x - x0)^2): a body mid-stride."""
+    def f(x, y, z=None):
+        return x, y + c * (x - x0) ** 2
+
+    for p in s.parts:
+        p['shape'] = transform(f, p['shape'])
+    s.lines = [(i, transform(f, ln)) for i, ln in s.lines]
+    s.fans = [(x, y + c * (x - x0) ** 2, r) for x, y, r in s.fans]
     return s
 
 
+# ---------------------------------------------------------------- units
+
+
+def skitter_hull():
+    """Scout. A hand that runs: four long fingers reaching forward to grip, an opposed thumb, a raised
+    palm whose wrist is a small cranium sweeping into a long vertebral whip."""
+    s = Sprite(20)
+    vertebrae(s, [(-8, 0), (-16, 2.5), (-24, 0), (-31, -3), (-37, -1)], 2.2, .9, 6.5)
+    blade(s, -36.5, -1, -7, 172, 1.5, 7)
+    for pts in (((6, 3), (14, 8), (22, 10), (27, 7)), ((7, 1), (16, 3), (25, 3), (30, 0)),
+                ((7, -1.4), (15, -4), (23, -5), (28, -2.6)), ((5, -3.4), (11, -9), (18, -12), (22, -10)),
+                ((-1, 4.6), (-2, 11), (4, 16), (10, 17))):
+        limb(s, pts, .8, 5.5, hook_len=3.6, bend=-1 if pts[1][1] > 0 else 1)
+    s.add(oval(1, 0, 8, 5.8, 4), 8, 'flesh', 3)
+    for x in (5.5, 2.5, -.5):
+        s.add(oval(x, 0, .9, 4.6, 6), 9.2, 'bone', .6)
+    s.lamp(oval(4, 0, .5, 3.8, 6), 8.6, 'tcoil')
+    s.lamp(oval(1, 0, .5, 4, 6), 8.6, 'tcoil')
+    skull(s, -11, 0, 10, 4, 10, 180, mouth_glow=False)
+    throat(s, 6, 0, 1.5, 9)
+    return bend(s, .006)
+
+
+def stalker_hull():
+    """Light. Long, low, mid-stride: one forelimb reaching, the other drawn back, hoses running from the
+    neck down a bent spine, two dorsal tubes, a vertebral tail swung aside. Its head is the turret."""
+    s = Sprite(23)
+    vertebrae(s, [(-14, 0), (-22, -3), (-29, -9), (-32, -16), (-29, -22)], 3, 1.1, 7)
+    blade(s, -29, -22, 8, 40, 1.9, 7.6)
+    for pts in (((-6, 5), (-5, 13), (-12, 17), (-12, 23)), ((-12, 4), (-17, 10), (-24, 12), (-28, 17)),
+                ((-4, -5), (-1, -12), (-8, -17), (-6, -23)), ((-12, -4), (-15, -11), (-21, -16), (-27, -16))):
+        limb(s, pts, 1.0, 5)
+    limb(s, ((4, 4), (10, 12), (20, 15), (29, 12)), 1.3, 7, hook_len=7, bend=-1)
+    limb(s, ((3, -4), (5, -11), (12, -14), (15, -10)), 1.3, 7, hook_len=6, bend=1)
+    s.add(oval(-3, 0, 13, 7, 2), 8, 'flesh', 3.4)
+    blisters(s, ((-13, 4.4, 1.3), (-15, 2.4, .9)), 9)
+    ribcage(s, 6, -11, 6, 7.4, 10.4)
+    hoses(s, [(9, 0), (0, 3.6), (-12, 3.2)], 11.4, 2)
+    for y, a in ((-3, -148), (-5, -128)):
+        dorsal_tube(s, -6, y, 8, a, 1.2, 12)
+    throat(s, 8, 0, 2, 10)
+    return bend(s, .004)
+
+
 def stalker_top():
-    """Head on a short neck; the open mouth glows in team colour and is the gun."""
-    s = Sprite(21)
+    """The head on its neck: the cranium, a third of the body long. The jaws are the weapon."""
+    s = Sprite(23)
     s.pivot_z = 12
-    tube(s, [(0, 0), (5, 0), (9, 0)], 2.4, 2, 15, 'char', 1)
-    skull(s, 14, 0, 8.4, 4, 17)
-    jaws(s, 20, 0, 8, 2.6, 17.4)
-    s.add(poly([(28, 0), (22, -1.8), (22, 1.8)]), 18, 'tlight', .3, lamp=True)
-    s.lamp(circ(18, 0, 1), 18.4, 'heat')
+    vertebrae(s, [(-1, 0), (5, 0)], 2.4, 2.2, 14, 3)
+    skull(s, 26, 0, 22, 6.4, 17)
+    hoses(s, [(-2, 0), (6, 0), (12, 1)], 18, 2, 1.6, .6)
     return s
 
 
 def brute_hull():
-    """Heavy. Wide and low: overlapping plates, massive forelimbs with ram claws, a bone crest."""
-    s = Sprite(27)
-    legs(s, ((-2, 12, 0, 21, -4, 29), (-14, 12, -18, 21, -24, 28), (-24, 8, -30, 15, -34, 22)), 5, 3)
-    tube(s, [(-26, 0), (-33, 3), (-40, -2)], 5, 1.2, 7, 'char')
-    s.add(sym([(22, 6), (18, 14), (6, 21), (-10, 22), (-24, 15), (-30, 6), (-31, 0)]), 8, 'dark', 2.4)
-    for i, x in enumerate((10, 0, -10, -20)):
-        w = 19 - abs(x - 2) * .25
-        s.add(sym([(x + 6, 1), (x + 4.6, w - 2), (x - 4, w - 3), (x - 5, 1)]), 10 + i * .5, 'steel' if i % 2 else 'dark', 1.8)
-    claw(s, 14, 14, 1, 11, 1.5)
-    claw(s, 14, 14, -1, 11, 1.5)
-    s.add(sym([(34, 0), (28, 5), (20, 8), (16, 0)]), 12, 'bone', 2)
-    s.add(sym([(30, 0), (25, 3), (19, 4), (17, 0)]), 13, 'char', 1)
-    ribs(s, (6, -4, -14), 20, 13)
-    s.add(sym([(8, 0), (4, 9), (-8, 13), (-20, 9), (-24, 0)]), 13.4, 'team', 1.2)
-    branch(s, (-8, 0), [(6, 8), (-4, 14), (-18, 13), (-18, -13), (-4, -14), (6, -8)], 14)
-    weak_sac(s, -10, 0, 3.4, 13)
-    weak_sac(s, 6, 9, 2.2, 13)
-    weak_sac(s, 6, -9, 2.2, 13)
-    return s.enlarge(1.12)
+    """Heavy. A hump of flesh as wide as it is long, heaped with blisters and dorsal tubes; a broad cranium
+    low at the front; two huge bone scythes folded forward past it. Slow, and it shows."""
+    s = Sprite(32)
+    vertebrae(s, [(-24, 0), (-32, 5), (-39, 3), (-45, 8)], 4.4, 1.8, 7)
+    blade(s, -44.5, 8, -9, 150, 2.4, 7.6)
+    for pts in (((-6, 13), (-3, 23), (-10, 30), (-8, 35)), ((-17, 11), (-23, 20), (-31, 22), (-35, 28)),
+                ((-9, -13), (-11, -22), (-18, -27), (-17, -33)), ((-18, -11), (-22, -20), (-31, -24), (-33, -30))):
+        limb(s, pts, 1.8, 5)
+    s.add(oval(-6, 0, 23, 17, -3), 8, 'flesh', 6)
+    blisters(s, ((-21, 10, 2.6), (-24, 6, 1.8), (-18, 13.4, 1.6), (-23, -9, 2.2), (4, 13, 1.6), (-2, -14, 1.4)), 9.5)
+    ribcage(s, 9, -20, 7, 14, 11.4, .3)
+    hoses(s, [(16, 3), (4, 8), (-12, 9), (-22, 5)], 12.6, 3, 1.4, .7)
+    for y, a, L in ((-5, -150, 12), (-9, -128, 10), (6, 140, 11)):
+        dorsal_tube(s, -8, y, L, a, 1.7, 14.6)
+    for k in (1, -1):
+        limb(s, ((10, 11 * k), (16, 21 * k), (26, 23 * k)), 2.6, 9, hook_len=0)
+        s.add(poly([(26, 26 * k), (34, 24 * k), (44, 16 * k), (48, 8 * k), (40, 13 * k), (31, 17.6 * k), (25, 20 * k)]),
+              10, 'bone', 1.2)
+    throat(s, 14, 0, 2.6, 11)
+    skull(s, 34, 0, 19, 8.6, 12.4)
+    return bend(s, -.003)
 
 
 def brute_top():
-    """A swollen spore bulb on the back with a flared mouth: lobs spines. Short and fat, not a barrel."""
-    s = Sprite(27)
+    """The weapon is an organ on its back: a raw pink orifice in a ring of hoses, spines poking out."""
+    s = Sprite(32)
     s.pivot_z = 15
-    s.add(ngon(-1, 0, 11, 12), 21, 'char', 2.4)
-    s.add(circ(4, 0, 7.4), 24, 'dark', 2)
-    s.add(poly([(8, -6), (17, -8.6), (17, 8.6), (8, 6)]), 23, 'bone', 1.2)
-    s.add(poly([(11, -3.6), (17, -4.6), (17, 4.6), (11, 3.6)]), 24, 'pit', .3)
-    s.add(poly([(17.4, -2), (13, 0), (17.4, 2)]), 24.4, 'tlight', .2, lamp=True)
-    for k in (1, -1):
-        spine(s, -6, k * 5, 7, 180 - k * 40, 1.2, 25, 'bone')
+    for i in range(8):
+        a = math.tau * i / 8
+        hoses(s, [(-6 + math.cos(a) * 8, math.sin(a) * 8), (-1 + math.cos(a) * 5, math.sin(a) * 5)], 19, 1, 1, .7)
+    s.add(circ(0, 0, 6.6), 20, 'flesh', 4)
+    for i in range(9):
+        a = math.tau * i / 9
+        s.add(poly([(math.cos(a) * 1.6, math.sin(a) * 1.6), (math.cos(a + .3) * 6, math.sin(a + .3) * 6),
+                    (math.cos(a - .3) * 6, math.sin(a - .3) * 6)]), 20.8, 'flesh', .6)
+    s.add(circ(.4, 0, 2), 19.6, 'pit', .3)
+    s.lamp(circ(.4, 0, 1.1), 19.8, 'tlight')
+    for a in (10, 40, -25, -55):
+        r = math.radians(a)
+        s.add(poly([(math.cos(r) * 2 - math.sin(r) * .5, math.sin(r) * 2 + math.cos(r) * .5), (math.cos(r) * 7.4, math.sin(r) * 7.4),
+                    (math.cos(r) * 2 + math.sin(r) * .5, math.sin(r) * 2 - math.cos(r) * .5)]), 21.4, 'bone', .3)
     return s
 
 
 def gorger_hull():
-    """Harvester. A bloated slow bag full of glowing bio-metal; curved mandibles gather scrap."""
-    s = Sprite(24)
-    legs(s, ((8, 6, 12, 12, 7, 18), (-4, 8, -4, 15, -9, 20), (-15, 7, -19, 13, -23, 17)), 5, 2)
-    s.add(sym([(10, 2.6), (4, 6), (-4, 10.6), (-15, 12), (-24, 8), (-27, 0)]), 8, 'dark', 2)
-    s.add(circ(-9, 0, 11.4), 10, 'steel', 2.4)
-    s.add(sym([(-1, 0), (-4, 9), (-12, 12), (-20, 8), (-22, 0)]), 10.6, 'team', 1)
-    s.add(circ(-9, 0, 9), 12, 'scrap', 2.4)
-    s.add(circ(-9, 0, 6), 13.4, 'scrap2', 1.6)
-    s.add(circ(-11, 2, 2.6), 14.6, 'molten', .6)
-    for k, (x, y) in enumerate(((-6, -3.4), (-13, 3), (-9, 4.6))):
-        s.add(circ(x, y, 1.4 - k * .2), 14.8, 'core', .3)
-    skull(s, 11, 0, 8, 3.6, 11)
-    jaws(s, 16, 0, 11, 3.2, 12)
-    s.add(poly([(14, -2), (22, 0), (14, 2)]), 9, 'pit', .3)
-    s.add(poly([(20, 0), (15, -1.4), (15, 1.4)]), 12.4, 'tlight', .2, lamp=True)
-    branch(s, (6, 0), [(-2, 6), (-2, -6)], 12.6)
-    weak_sac(s, -23, 0, 2.2, 9)
-    return s
+    """Harvester. A gut that walks: a sagging translucent sac full of glowing bio-metal, dark veins over the
+    glow, dragged on short legs; a huge lamprey mouth ringed with teeth; feeding hoses from mouth to gut."""
+    s = Sprite(27)
+    for i, x in enumerate((7, 0, -7, -14)):
+        k = (1, .8, 1.1, .9)[i]
+        limb(s, ((x, 7), (x + 2, 13 * k), (x - 2, 17 * k)), 1.1, 5, hook_len=3)
+        limb(s, ((x, -7), (x - 1, -13 / k), (x - 5, -17 / k)), 1.1, 5, hook_len=3)
+    s.add(oval(-10, 2.4, 18, 14, 8), 9, 'flesh', 5)
+    s.add(oval(-11, 3, 15, 11.4, 8), 11, 'scrap', 6)
+    s.add(oval(-13, 4.4, 10, 7.4, 12), 13, 'scrap2', 4)
+    for x, y, r in ((-8, -2, 1.5), (-15, 5.4, 1.4), (-11, 8, 1.0), (-4, 6, 1.1), (-19, 1, 1.1)):
+        s.lamp(circ(x, y, r), 13.6, 'core')
+    for pts in (((2, 2), (-6, 8), (-16, 12), (-24, 9)), ((2, -2), (-7, -5), (-16, -6), (-25, -1)),
+                ((0, 0), (-10, 2), (-20, 0), (-27, 4)), ((-12, 13), (-15, 5), (-12, -5)), ((-20, 12), (-21, 4))):
+        tube(s, pts, .45, .3, 13.8, 'flesh', .2)
+    hoses(s, [(14, 4), (4, 6), (-4, 9)], 13.4, 2, 1.4, .7)
+    hoses(s, [(14, -4), (4, -5), (-4, -6)], 13.4, 1, 1.4, .7)
+    ribcage(s, 13, 3, 4, 7, 11)
+    s.add(circ(19, 0, 8), 11.6, 'chitin', 4)
+    s.add(circ(19.6, 0, 5.6), 10.8, 'flesh', 2)
+    s.add(circ(20, 0, 3.4), 10.4, 'pit', .4)
+    for ring, r0, n in ((0, 5.4, 12), (1, 3.4, 9)):
+        for i in range(n):
+            a = math.tau * (i + ring * .5) / n
+            cx, cy = 20 + math.cos(a) * r0, math.sin(a) * r0
+            s.add(poly([(cx + math.cos(a + 1.6) * .8, cy + math.sin(a + 1.6) * .8), (20 + math.cos(a) * (r0 - 2), math.sin(a) * (r0 - 2)),
+                        (cx + math.cos(a - 1.6) * .8, cy + math.sin(a - 1.6) * .8)]), 12 + ring * .2, 'bone', .2)
+    s.lamp(circ(20, 0, 1.2), 10.6, 'tcoil')
+    throat(s, 8, 0, 1.8, 12)
+    return bend(s, .005)
 
 
 BROOD = {
