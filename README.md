@@ -1,170 +1,80 @@
-# SCRAPFRONT (working title)
+<p align="center">
+  <img src="docs/media/logo.png" alt="BZTOP: a hovertank action-RTS, seen from the top" width="820">
+</p>
 
-Hovertank action-RTS in Godot 4.7 (GDScript). Original IP: own names, units and lore. Shown top-down for now; the code keeps simulation and presentation apart so an isometric or 3D view (or a player option between them) can be added later — see *Presentation* below.
+<p align="center"><b>Drive the tank. Command the army. Fight for every piece of scrap.</b></p>
 
-## Run
-Open the project in Godot 4.7 and press F5 (main scene: the main menu, `ui/main_menu.tscn`: pick the map, **Shattered Basin**, `world/map_02.tscn`, large, or **The Crossing**, `world/map_01.tscn`, small, and the settings, then Play; settings are saved to `user://settings.cfg`). Your Foundry starts **packed**: select it and press H to deploy it (or E to drive it somewhere and deploy there). Destroy the Red Foundry to win; lose yours and you lose. `world/test_arena.tscn` is a small sandbox for tuning (no commander, Foundries start deployed).
+<p align="center"><i>Early build: play it from source with Godot 4.7, in three steps (<a href="#play-it">below</a>). No packaged release yet.</i></p>
 
-## Releases
-Push a tag (`git tag v0.1.0 && git push origin v0.1.0`) and `.github/workflows/release.yml` builds Linux, Windows, macOS (universal, ad-hoc signed, not notarised) and web, and attaches the zips to a GitHub release. Pull requests build the same zips as run artifacts. The export presets are in `export_presets.cfg`; the Godot version is pinned in the workflow and `tools/godot.sha512`. The web zip must be served over HTTP.
+BZTOP takes the idea of *Battlezone* (1998), one pilot in one hovertank who is also the commander, and plays it from the top. It is a hovertank action-strategy game. You fight at the front with your own guns while your Foundry builds, your Harvesters haul scrap home and your squads wait for orders. There is no separate strategy screen: you command from the driver's seat. And when you want the old view back, one key puts you in the cockpit.
 
-## Controls
+Every sprite is drawn by code and every sound is synthesized when the game starts.
+
+## You are the tank
+
+<p align="center"><img src="docs/media/combat.gif" alt="Your hovertank circle-strafes a Brood pack and guns it down" width="720"></p>
+
+WASD drives, the mouse aims the turret, and the left and right buttons fire the cannon and the machine gun. Hovertanks slide and drift, so you circle-strafe, boost out of trouble and take the high ground, which sees and shoots further. Swap the machine gun for a mortar, drop mines behind you, and grab scrap by driving over it.
+
+## You are the commander
+
+<p align="center"><img src="docs/media/command.gif" alt="Q selects the squad around the player, E sends it at the enemy line, rockets fly" width="720"></p>
+
+Q gathers the units around you and E sends them wherever the cursor points. Then you lead the push yourself. Your Foundry deploys where you choose and builds Harvesters and Factories, Factories build the tanks, and a Constructor raises towers and silos in the field. The enemy commander plays by the same rules on three difficulties: it scouts, raids your Harvesters and attacks in waves.
+
+## Scrap is war
+
+Scrap never grows back, so every fight is about who keeps the field. Every wreck is a prize, and the Harvesters that carry it home are the first thing the enemy hunts. Lose them and your army stops growing. The ground fights too: cliffs block the way, slopes slow you down, swamps throw off your aim, and fog of war hides what your team can't see.
+
+## First Contact: the Brood
+
+<p align="center"><img src="docs/media/brood.gif" alt="Tanks attack the Hive Core and a swarm of Skitters pours out of it at them" width="720"></p>
+
+Shoot the Hive and it spits Skitters by the dozen. They swarm, they bite, and they do not stop. The Brood are born of scrap and eat it: their Gorgers graze your fields and carry the scrap home, and every load hatches more of them. Kill the Gorgers before they feed the pits.
+
+The campaign, *First Contact*, starts as a salvage job. Survey Team Four has stopped reporting, and Colonel Varga sends you and Sergeant Mirek to look for them. Across four missions you escort a Harvester into an ambush, dig in against the waves, burn Spawning Pits faster than they grow and finally break the Hive.
+
+## Climb out, climb in
+
+<p align="center"><img src="docs/media/cockpit.gif" alt="The cockpit view: Brood and allied tanks on a moonlit plain, with the vector HUD" width="720"></p>
+
+Snipe an enemy driver through the hatch and the tank is yours, disguised in the enemy's colours until you open fire. Press Space to climb out as a pilot on foot with a rifle, and Y for the first-person view, on foot or from the cockpit.
+
+## Modes
+
+- **Skirmish** against the AI commander on two maps, with three difficulties and your own rules: friendly fire, fog of war and how much scrap wrecks leave.
+- **Campaign** *First Contact*: four missions against the Brood.
+- **Tutorial**: four short missions, from driving to stealing a tank.
+- **Online 1v1** (experimental): peer to peer with no game server. You connect by swapping codes in any chat app.
+- **Your colours**: pick your team's paint, and every sprite is recoloured live.
+
+## Play it
+
+Skirmish, the tutorial, the campaign and online 1v1 all work end to end. The Brood art is a placeholder, and a second human faction is being designed ([docs/design/factions.md](docs/design/factions.md)). To play:
+
+1. Install [Godot 4.7](https://godotengine.org/).
+2. Clone this repository and open its folder in Godot.
+3. Press **F5**. Start with **TUTORIAL**, or go straight to **CAMPAIGN**.
+
+Godot still lists the project under its working title, SCRAPFRONT.
+
 | Action | Input |
 |---|---|
-| Move (screen directions) | W A S D |
-| Aim turret | Mouse |
-| Boost | Shift |
-| Fire cannon / machine gun | LMB / RMB |
-| Get out of your vehicle / get into an empty one nearby (any team: steal sniped vehicles) | Space |
-| First person on/off: on foot (on by default), or the cockpit view in a vehicle (off by default); mouse looks, WASD moves relative to the view | Y |
-| Build at the building shown in the build panel — Foundry: Harvester / Scout / Sentry / Constructor / Factory; Factory: Light Tank / Heavy Tank / Artillery / Rocket Tank / Assault Tank | 1 – 5 |
-| Switch the build panel between your Foundry and Factory (or click its tab, or select the building) | Tab |
-| Cancel last build order (full refund) | X |
-| Move your Foundry's rally point (where new units gather) to the cursor | R |
-| **Commanding (any time)** | |
-| Select your combat units near you (tap again: wider, then all) | Q |
-| Order at cursor: move there / attack the enemy unit or building under it | E |
-| Follow me / Hold position / Return to base | F / H / G |
-| Switch move mode: **Sweep** (shortest route, fights what it meets) / **Rush** (boost, fastest route around slow terrain, never stops) — hold Alt to use the other mode for one order | V |
-| **Foundry** (select it: Ctrl+click it or its roster button) | E = pack up, drive to the cursor and deploy there · H = deploy here |
-| **Constructor** selected: place a Gun Tower / Scrap Silo / Tech Center | Z / C / T, then LMB or E on the spot (Shift keeps placing; RMB / Esc cancels) |
-| Clear selection | Esc |
-| Pause menu (resume, restart, map, settings, main menu, quit) | P, or Esc with nothing selected |
-| Recall / assign control group | F1–F8 / Ctrl+F1–F8 |
-| **HUD (mouse)**: clicking a panel never fires your weapons | |
-| Build / cancel an order | Click a build button / click an order in the queue |
-| Select one unit of the selection / drop it | Click / Shift+click its icon |
-| **Remote selection**: all units of a type, anywhere | Click its button in the army roster (bottom centre; Shift adds) |
-| **Remote selection**: units in an area | Click (around a spot) or drag (box) on the minimap; Shift adds |
-| All units of a type on screen | Ctrl + double-click one of them |
-| Collapse / expand the build buttons | B |
-| Recall / assign control group | Click / Ctrl+click F1–F8 in the selection panel |
-| Order the selection to a map position | Right-click the minimap |
-| Swap the secondary weapon (machine gun / mortar) | N |
-| Lay a mine behind your vehicle (8 scrap, 10 per team) | M |
-| Constructor: build a Repair Depot (50 scrap; repairs and rearms your units within 160 px) | U |
-| **Command mode (hold Ctrl)**: weapons off | |
-| Select unit / box select (Shift adds) | LMB click / drag |
-| Order at cursor (move / attack) | RMB |
-| Debug overlay (numbers, AI states, orders, paths, Red commander status; hidden by default) | F12 |
-| Game speed x1 / x2 / x4 (testing) | F11 |
+| Drive / boost | W A S D / Shift |
+| Aim / fire cannon / fire machine gun | Mouse / LMB / RMB |
+| Select your units nearby / order at the cursor | Q / E |
+| Follow me / hold / return to base | F / H / G |
+| Build at the Foundry or Factory | 1 – 5 (Tab switches building) |
+| Get out / get in (any team's empty vehicle) | Space |
+| First person on/off | Y |
+| Pause | P |
 
-## Architecture
+The full list of controls is in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#controls).
 
-### Presentation (simulation vs view)
-The game is simulated on a **flat 2D ground plane**: every Node2D position is a ground coordinate (px), rotations are headings on that plane (`Unit.hull` / `Unit.turret` are logical pivots), physics, navigation and AI are 2D. **Nothing in the simulation draws itself or converts the mouse.** A `WorldView` (`view/world_view.gd`, Strategy + Abstract Factory) presents the plane:
-- entities call `WorldView.attach(self, kind)` in `_ready()`; the view builds their visual (`KIND_UNIT`, `KIND_FOUNDRY`, `KIND_BLOCK`, `KIND_TERRAIN_ZONE`, `KIND_SCRAP_FIELD`, `KIND_SCRAP`, `KIND_PROJECTILE`, `KIND_GROUND`);
-- transient effects go through `WorldView.effect(tree, EFFECT_EXPLOSION, ground_pos, params)`;
-- every screen/ground conversion goes through the view: `mouse_ground()`, `screen_to_ground()`, `ground_to_screen()`, `visible_ground_area()` (aiming, rally point, command clicks; box and on-screen selection project units to the screen, so they work in any projection);
-- the camera belongs to the view (`set_bounds()`).
+## For developers
 
-`TopDownView` (`view/top_down/`) is the only implementation: visuals are Node2D children of their entities (`view/top_down/visuals/*_visual.gd`), `CameraRig` follows the player, plus the command overlay (selection rings, order markers) and the F12 debug overlay. Looks that every view needs are data, not drawing code: `UnitStats.hull_shape` / `top_part`, `Block.style`, `TerrainType.color` / `pattern`. Levels are authored top-down in the editor (`@tool` entities use the top-down factory there).
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): running, releases, architecture, modules and conventions.
+- [docs/design/](docs/design/): the campaign and faction design documents.
+- `tools/`: the map, art and logo generators (`tools/make_logo.py` draws the logo above).
 
-**Relief.** Both playable maps have altitude: `HeightFeature` nodes (hill, ridge, mesa, crater, ramp) build the map's `Heightfield`, with bent, noisy, point-symmetric shapes; a map without any (tutorial, test arena) is flat. What it does:
-
-- **Cliffs:** ground steeper than `Heightfield.CLIFF_SLOPE` (1.2), and pockets it closes off, can't be driven on (collider and navmesh holes); it is drawn as pale rock with a lit lip and a black foot, from the same mask.
-- **Slopes:** above `CLIMB_SLOPE` (0.45) climbing gets much slower, down to 30% just below the cliff limit; contrast and scree grow with the slope, and the minimap shows climbs in amber. Descending is a little faster; fastest routes prefer level ground. A Foundry or structure needs flat ground.
-- **Fire and sight:** the ground stops direct shots and hides what is behind it, from the AI and the fog of war too. Lobbed shells (mortar, artillery) fly over; their splash and mines ignore height.
-- **High ground:** +20% shot range at 100 px above the target, +25% sight (`Terrain.range_bonus`, `sight_bonus`). The HUD shows your altitude.
-
-Both views and the minimap draw it (`view/top_down/shaders/relief.gdshader`, `FirstPersonTerrain`), and swamp and rubble edges blend into it. Relief comes from `tools/gen_map_01.py` (only the `Heights` node of The Crossing) and `tools/gen_map_02.py` (all of Shattered Basin).
-
-**Game art** (`assets/gfx/`, generated, never edit the PNGs): pixel art drawn by code from part lists by the graphics skill (`.claude/skills/graphics/`, tool `sf.py`). `python tools/export_graphics.py` (needs numpy, scipy, pillow, shapely 2.1+) rewrites all of it: a sheet per unit, building and shot with one frame per heading, in both team colours, fine / hurt (60% health) / critical (30%), with glow sheets and a JSON of fan and headlight positions; effects; phosphor unit icons; first-person OBJ models; and the ground, rock, terrain and scorch tiles (these last have no design in the skill and are provisional). The art is 640x360 pixels over the 1152x648 layout (one art pixel = 1.8 px); sprites are never rotated by the engine. `SpriteCatalog` finds the files (`ART_NAMES` maps the stats file names that differ). First person renders at 360 rows.
-
-**Team colours.** Sprites are exported once, in a `template` look whose team paint uses marker colours (`sfgfx/palette.py` `KEY_*`); `view/top_down/shaders/team_paint.gdshader` swaps them for the team's paint, built from one colour by `TeamPalette` (`core/team_palette.gd`; blue and red keep their exact hand-picked ramps). `Team.paint_colors` holds each team's colour and `SpriteCatalog.team_material(team)` the material; units and buildings apply it. `Team.color_of` is a light shade of the team paint, so markers, bars and the minimap follow it. **Picking:** Settings → Team colour (presets, plus a hue slider; saved as `gameplay/team/player_color`); `Team.apply_match_colors()` gives the other side a contrasting colour (`TeamPalette.opponent_for`) and online, both players send their pick when they connect and the host settles both colours at the start (the host keeps theirs; the guest's is replaced by a contrasting one if the two look alike), see `NetSession.match_colors_for`; `--net-color=#hex` sets a test game's colour. A change in the pause menu applies at once. First-person models are recoloured too (`PixelModels` repaints the team surfaces of the blue model; built when a proxy is created, so a mid-match change shows on new proxies). The web build runs the shader (checked in a browser). Skirmish setup (colour per AI side) is not built; there is no such screen yet.
-
-**Screen effects** (`view/screen/`): Tired Tube over the top-down view, Field Glass in first person, Bad Feed on a lost unit or building or a badly hit player; Settings > Screen effects turns them off.
-
-The mode is the project setting `gameplay/view/mode` (`WorldView.Mode`: TOP_DOWN, ISOMETRIC, THREE_D); unimplemented modes fall back to top-down with a warning. **Adding a mode** = one new `WorldView` subclass (its factory, effects, camera and the four conversions) plus a branch in `WorldView.create()`. An isometric view would draw visuals at projected positions with depth sorting; a 3D view would mirror entities as Node3Ds over the plane and raycast the mouse onto it. HUD and minimap already work through the view. **A 3D view was tried and shelved** (Dec 2026, looked too 3D from behind the tank): the code and a write-up are on branch `iter-42-single-view`, `docs/experiments/single-view-3d/README.md`. The `world_view` test suite fails if a script outside `view/` and `ui/` gets a `_draw()` or reads the mouse in canvas space.
-
-### UI style
-A salvage army's field console, built in code and restyled in one place: `HudTheme` (palette, fonts, buttons), `BracketStyleBox` (riveted bezel around a scanlined phosphor screen), `HudHeader` (amber stencil strip), `StatBar` (segmented gauge). Menus add `CrtOverlay`; keep it off the match view, where it would cost readability. Fonts are IBM Plex Mono and Plex Sans Condensed (`assets/fonts/`, SIL Open Font License).
-
-### Modules
-- `core/`: `EventBus` (only autoload, Observer), `Team`, `Layers`.
-- `components/`: composable unit parts. `HoverMotor` is a pure movement model (`step()`).
-- `controllers/`: Strategy pattern. A `Controller` fills an intent (move/aim/fire/boost); `PlayerController` reads input, `UnitAIController` runs an AI state machine. Any `Unit` can be driven by either. Controllers get the unit via `attach(unit)`, not `_ready()`.
-- `ai/`: generic `StateMachine`/`State`, `AimMath` (target leading), `AIProfile` resources (`data/ai/*.tres`), and the unit states `idle → chase → attack (strafe, lead) → retreat`. AI perception is limited (`ai/vision.gd`): a view cone centred on the turret (`view_angle_deg`, `sight_range`), a small all-around `awareness_radius`, line of sight, and a `memory_duration` during which the unit searches the target's last known position.
-- `units/`: `Unit` (CharacterBody2D) wires components to its controller. Its look comes from the view.
-- `data/`: `UnitStats` and `WeaponData` scripts; unit `.tres` in `data/units/`, weapon `.tres` in `weapons/data/`. **Tune here, not in code.**
-- `weapons/`: ray-cast `Projectile` (no tunnelling, never hits its shooter).
-- `core/game_rules.gd`: match rules as project settings, e.g. `gameplay/rules/friendly_fire` (default **on**).
-- `systems/`: `UnitFactory` (the only place units are created; picks the controller: none / player / the unit's own AI script) and `Respawner`.
-- `economy/`: `Economy` (per-team scrap bank, a node in the match scene, found via `Economy.of(tree)`), `ScrapPickup` (pieces on the ground, claimed by harvesters) and `ScrapField` (scrap areas). **Scrap is finite by design**: fields are stocked at match start and do not regrow (`regrow_interval` = 0 by default; a map may opt in). New scrap only enters the game from wrecks.
-- `buildings/`: `Foundry`, the team's **mobile base**. It is a `Unit` (selected, ordered, seen and shot like one) with a mode: `PACKED` (a slow vehicle that does nothing else) → `DEPLOYING` (`deploy_time`, clears its footprint of allied units) → `DEPLOYED` (a building: scrap unloads at its `DropOff`, its `ProductionQueue` builds — paid when queued, built in order, refunded on cancel — and its `ServiceAura` repairs/rearms) → `PACKING` (`pack_time`). Maps start it packed (`start_deployed` off), so choosing where to deploy is the opening move; orders can be queued while packed and are built once deployed. `FoundryController`: Move = pack, drive, deploy on arrival; Hold = deploy here; Follow = pack and follow; Attack/Return ignored. Deploying needs firm, clear ground (`Placement`). While deployed it joins `NavRegion.OBSTACLE_GROUP`, and the navmesh is rebaked in the background (`NavRegion.request_rebake`). AI units target it after the units around it (it is also in the buildings group). The Red commander deploys its Foundry where it starts.
-- **Factory** (`buildings/factory.tscn`): a second `MobileBuilding` built by the Foundry. It rolls out packed and deploys like the Foundry (`MobileBuilding` holds the pack/deploy logic, production and rally point; `MobileBuildingController` the orders), with no scrap drop-off or repair ring, and builds every combat tank. The Foundry only builds the basics (Harvester, Constructor, Factory), the Scout and the Sentry, so the early game is about expanding, scouting and defending until a Factory is up. Losing it costs the tech, not the match.
-- **Tech tree**: `BuildableData.requires` names a structure the team must own (`TechTree.locked_by`; the queue refuses locked items with `"locked"`, the build panel shows "needs …"). The Constructor's **Tech Center** unlocks the Factory's Rocket and Assault Tanks.
-- `data/buildables/*.tres`: what can be built (`BuildableData`: name, scene, cost, build time, AI profile). The Foundry's `buildables` list sets the menu order and hotkeys.
-- Commanding: `SelectionManager` (selection + control groups, no input code, unit-tested) and `ui/command_input.gd` (keys/mouse → selection and `Order`s). Orders (`ai/orders/`: Move, Attack, Follow, Hold, Return) are Command objects applied to a unit's `UnitAIController`, so the Commander AI can reuse them. `Formation` spreads group destinations. Units leash to their guard point/leader (`AIProfile.leash_radius`). Moves have a `MoveMode`: **RUSH** boosts along the fastest route (`TerrainRouter`, an A* grid built by `NavRegion` from the baked mesh, where each cell costs 1 / the terrain speed) and only shoots on the way; **SWEEP** takes the shortest route (navmesh, straight through slow terrain) and stops for enemies within its leash, resuming after each fight (`UnitAIController.resume_move`). Unarmed units always rush. Move goals snap onto the navmesh. Selected units show their route (blue = rush, amber = sweep). Every order is acknowledged (`Order.feedback()` → `CommandInput.acks` → `CommandOverlayVisual`): a fading arrow from each unit to what it was told to go to, follow or attack, a pulse on the followed/attacked unit, corner brackets for Hold, and the order's name; selected units keep a faint tether to their leader or ordered target. The Red commander sends waves in SWEEP and raids, repairs and returns in RUSH (`CommanderProfile.wave_move_mode` / `raid_move_mode`); Harvesters take the fastest route home. Each controller adapts orders through hooks (`after_move_state`, `guard_state`, `order_return`, `order_attack`): Harvesters move then harvest from there, park on Hold, escort on Follow, unload on Return and ignore Attack. Q selects armed units only; select Harvesters by click/box or control groups.
-- Units: Light Tank (`units/tank.tscn`), Heavy Tank, Sentry, Artillery, Constructor, Gun Tower, **Scout** (fast, 950 px vision, light gun: a spotter), **Rocket Tank** (rockets, anti-armor) and **Assault Tank** (slow, 420 HP, armored, heavy cannon) are inherited scenes of the tank with their own stats/weapons. **Armor**: `UnitStats.armored` units (Heavy and Assault Tanks, Gun Tower, Tech Center, Foundry, Factory) take `WeaponData.armor_multiplier` times the damage (`damage_against`): rockets ×2.2, the Scout's gun ×0.5. Sentries use `data/ai/sentry_ai.tres` (`holds_position`: never chase, just turn and shoot).
-- Artillery (`units/artillery.tscn`, `ArtilleryController`): lobbed shells (`WeaponData.lobbed`) land where aimed between `min_range` and the range, fly over walls and units (no collision in flight) and deal splash damage (half at the edge of `splash_radius`). Its own sight is short; it fires at anything its **team** sees within reach (fog of war), so it needs spotters. It stands still while firing and backs off when enemies get inside its minimum range. `Projectile.altitude()` gives views the arc height (top-down: a shadow and a lifted shell).
-- Constructor (`units/constructor.tscn`, `ConstructorController`, `Builder` component): builds structures in the field with `BuildOrder`s (paid when given, refunded if another order replaces it). It drives next to the site, waits for it to clear and works for the structure's build time. Structures are `BuildableData` whose scene is a Unit that can't move (`is_mobile()` false: no drifting, no orders): the **Gun Tower** (heavy cannon + machine gun, sentry AI) and the **Scrap Silo** (a `DropOff`: Harvesters unload at the nearest Foundry or Silo, via `DropOff.nearest()`). Sites need `footprint_radius` px of firm, clear ground (`Builder.site_problem`, `world/placement.gd`). The player places them in `CommandInput` placement mode; the view draws the preview and the sites with progress. The Red commander builds a Constructor once it has a first wave's worth of units, then a Silo by a distant field on its side, the Tech Center once it has a Factory and has sent `tech_after_wave` waves, and Gun Towers after its first wave.
-- Harvesters: `units/harvester.tscn` + `HarvesterController` (a `UnitAIController` with its own states `seek → return_cargo`). `CargoComponent` decides how scrap is collected: every unit carries what it drives over, up to its capacity (Harvesters 30, tanks 15), and unloads automatically next to its Foundry. Your tank can grab scrap, but Harvesters are the real economy. Destroyed units drop their `scrap_value` plus any cargo as scrap.
-- **Sound** (`audio/`): no audio files; every effect is synthesized at start from a `SoundRecipe` (tone sweep plus filtered noise, envelope, beeps, crackle, loop) in `audio/sound_library.tres`, rendered once by `SoundSynth` into a 16-bit `AudioStreamWAV`. `AudioDirector` (in MatchSystems) turns game events into sound, so gameplay code never plays audio: weapons firing (`WeaponData.fire_sound`, through `WeaponComponent.fired`), explosions (`WorldView.effect()`), alerts, scrap coming in, getting in or out, the player being hit, and the player vehicle's engine hum (pitch follows speed). Positional sounds use a pool of `AudioStreamPlayer2D` voices on the SFX bus, with distance culling and a minimum interval per sound; in first person an `AudioListener2D` turned with the view makes sounds pan to where they are. Sound on/off in the pause menu (`audio/sound_on`). To tweak a sound, edit its recipe in the library.
-- **On foot** (`systems/crew.gd`, `components/cockpit.gd`, `units/pilot.tscn`): crewed vehicles have a `Cockpit` (the Light Tank scene carries it, so every tank variant does; Constructor, Sentry and Gun Tower switch it off). Space gets out: a **Pilot** (small, slow, 40 HP, a long-range rifle weak against armor, `UnitStats.on_foot`) appears beside the vehicle, which stays EMPTY (no controller: it stops and waits). On foot, Space gets into the nearest empty vehicle in reach, **of any team**: an enemy one changes sides but stays **disguised** (`Unit.disguise_team`: it keeps its old colours, and that team's AI and commander ignore it, `Unit.passes_for`) until it damages one of theirs (`Unit.reveal`, "Cover blown!"). **Sniping**: a rifle shot (`WeaponData.snipes`) through a crewed vehicle's **hatch** (`Cockpit.hatch_offset`/`hatch_radius`, the light dot on the front of the hull, a glowing dome in first person) kills the crew whatever its health: the vehicle stops, EMPTY, ready to steal (`Cockpit.snipe`; the Red commander's squads drop it). Other hits only do the rifle's small damage. **Run over**: a vehicle moving at `Unit.RUN_OVER_SPEED` or more kills the enemy pilots it hits, and AI vehicles attacking a pilot drive straight at it instead of strafing. Getting in or out just moves the `PlayerController` from one body to another (`Crew.transfer`, Strategy), so camera, HUD and minimap follow `EventBus.player_unit_changed`; units following you switch to your new body. If your vehicle is destroyed you **eject** (thrown clear, invulnerable for 1.5 s). The player `Respawner` tracks your current body, so a new tank comes only when the pilot dies. **First person** (`view/first_person/`): on foot, or in a vehicle's cockpit when switched on with Y, `FirstPersonView` (a CanvasLayer between the 2D world and the HUD) mirrors the 2D simulation into a 3D SubViewport every frame, at `SCALE` 0.1 m per px, ground (x, y) to 3D (x, 0, y). The style is military retro-futurism (`FirstPersonLook`): a dead moon under a starry sky with a ringed planet, a low sun, night ground with a faint grid, and Field Glass over it. Units and buildings are the models of their sprite art (`PixelModels`); `FirstPersonProxies` still builds the pilot, and a stand-in for any type without a model, from its look data (`UnitStats.hull_shape`/`top_part`); the hatch pulses, and units nearby show their name and, when damaged, a health bar; armed enemy structures show their weapon range as a red ring on the ground. `FirstPersonEffects` plays explosions (flash, fireball, shock ring, debris, smoke; sparks for small hits) and muzzle flashes; shots are glowing tracers. `FirstPersonHud` draws a vector-style overlay: bracket reticle with range, compass tape, a hit marker, red arcs toward whoever hits you, an "IN RANGE" warning, the get-in prompt below the reticle, and canopy struts in a cockpit. Fog of war hides what your team can't see. The mouse is captured and turns the view; `PlayerController` walks relative to it and `WorldView.mouse_on_ground()` returns the point under the crosshair, so aiming and the E order work unchanged. Y switches back to the top-down view (which also zooms in on foot). The simulation and HUD are unchanged. Only the player gets out for now (AI crews stay in).
-- Feedback flows through signals: `HealthComponent.damaged/died`, `WeaponComponent.fired`, and `EventBus.player_unit_changed` / `camera_shake_requested` for the camera and HUD.
-- `world/`: `Ground` (the play area), `Block` (self-building obstacle: `ROCK` or map `BOUNDARY`), `nav_region` (bakes the navmesh at startup from the walls/rocks under it). The camera (smoothing + mouse look-ahead) is `view/top_down/camera_rig.gd`.
-- Commander AI (`ai/commander/`): `CommanderAI` plays one team with the same tools as the player (Foundry `build_item()` + Orders, including BuildOrders for its Constructor; every `artillery_every`th combat unit is Artillery). Each `think_interval` it sends badly damaged units home for repair, defends its Foundry and harvesters, builds (Harvesters while scrap remains, Sentries posted in front of the base, then Light/Heavy tanks), and runs `Squad`s: growing attack waves (gather in front of the enemy base → fight nearby units, otherwise hit the Foundry → go home when broken) and small raids on the scrap the enemy harvests. Idle units regroup at the rally point. It builds a Scout early, then a Factory right after its harvesters and sentries (`factory_after_combat`, `desired_scouts`) and deploys it beside the Foundry; each order goes to a building that offers it (`_producer_for`), and unit rhythms (every Nth an Assault, Heavy, Rocket or Artillery) skip what is still locked. With the fields empty it builds Light Tanks rather than save up for what it can't afford. Tuning: `CommanderProfile` (`data/ai/commander_normal.tres`). **Difficulty** (pause menu, applies from the next match; setting `gameplay/rules/difficulty`): a `CommanderDifficulty` per level (`data/ai/difficulty_easy|normal|hard.tres`) adjusts that profile at match start: when the first wave comes, wave and raid sizes, how often raids come, how many harvesters contest the scrap, harvester escorts and reaction time. It never gives the AI free scrap. AI units target enemy units first and enemy buildings when no unit is in sight.
-- HUD (`ui/hud/`): `Hud` lays out the panels with the shared `HudTheme` (placeholder style in code; also used by the menus): `TopBar` (scrap, units, time, speed), `TankPanel` (hull/ammo/cargo/reload `StatBar`s, respawn countdown), `BuildPanel` (build buttons + clickable queue, build/rally hotkeys), `SelectionPanel` (army roster by type, control groups, `UnitIcon`s, order hints). Only interactive controls (buttons, icons, minimap) join `Hud.BLOCKING_GROUP`; `PlayerController` doesn't fire while the mouse is over one, and panel backgrounds let shots through. Unit names come from `UnitStats.display_name` / `short_name`. Plan for the rest: issue #15.
-- Alerts: `AlertMonitor` (rules: base/harvester under attack, base critical, harvester lost, unit ready; throttled) raises `EventBus.alert_raised`; `AlertFeed` and the `Minimap` (pings) display them. `AlertHistory` keeps them with their match time for the alert log (L, `AlertLogPanel`) and the red edge markers of fresh urgent alerts.
-- Match: `MatchController` (a team loses with its last Foundry, `EventBus.match_ended`), `ui/pause_menu.gd`, `ui/game_over_screen.gd` (placeholder menus built in code by `MenuPanel`).
-- `world/match_systems.tscn`: everything a map needs besides terrain (Economy, Selection, MatchController, unit/projectile layers, input, HUDs, menus; it creates the `WorldView` with the map limits). A map = ground + `Nav` (walls, obstacles, bases) + scrap fields + spawns + commander(s) + one MatchSystems instance. Maps are listed in `MapCatalog` (the first is the main scene). Shattered Basin is generated by `tools/gen_map_02.py` (point-symmetric, so both sides are equal: edit its lists and rerun). It is about 3.3× the area of The Crossing but has only about 1.3× the scrap: the big fields sit in the two passes and the central corridor, so scrap stays scarce and worth fighting over. The `game_rules` tests check the symmetry and that budget.
-- `world/map_01.tscn`: 4000×2400, point-symmetric; contested scrap north/south of the centre (half in swamp), home fields near each base, steep ridges and two peaks forming chokepoints, a lake in the centre, plateaus with ramps overlooking the middle, rubble on the flanks.
-- Scrap is finite: fields never regrow, so the map runs dry in a few minutes. Destroyed units drop their build cost as scrap (`UnitStats.scrap_value`, kept equal to the cost) times the **salvage multiplier** rule, plus any cargo they carried. The rule defaults to x1, so scrap is conserved; change it in Project Settings → `gameplay/rules/salvage_multiplier` or in the pause menu (0–200 %) and fighting becomes the income once the fields are empty. The top bar shows the scrap left on the map (`ON MAP`). When the map holds `starved_scrap_pieces` or fewer pieces, the Red commander attacks with smaller waves (`starved_wave_size`) to start the fights that produce wrecks, and its raids fall back to hunting harvesters.
-- Onboarding & clarity: the **tutorial** (`tutorial/`, TUTORIAL in the main menu) replaces in-match tips: missions (`TutorialMission` .tres, steps `TutorialStep`) played on `world/tutorial_map.tscn` by the `TutorialDirector`, which runs each step's action (`TutorialActions`: spawn target hulls, grant scrap) and advances when its goal holds (`TutorialChecks`: reach a marker, destroy targets, deploy, build, carry scrap...). Four missions: Basic Training (drive, shoot, mortar, mines), Base and Scrap (deploy, Harvester, carry scrap), Command (Factory, tanks, Q/F/H/G orders, a raid, Constructor and Gun Tower), Pilot (get out, first person, steal a tank, destroy the enemy Foundry); in the tutorial the mission, not the match, decides when it's over. `TutorialPanel` (HUD) shows the step and keys, `CommandOverlayVisual` the amber OBJECTIVE marker, `MissionCompleteScreen` next / replay / main menu; progress is saved (`gameplay/tutorial_done`). Foundries are labelled YOUR/ENEMY FOUNDRY, and their rings UNLOAD SCRAP and REPAIR + REARM; scrap fields are labelled. Shots are tinted by team colour, map-edge walls (`Block.Style.BOUNDARY`) are dark and striped, rocks are brown and bevelled, units draw above buildings. `AlertMonitor` also warns when 100+ scrap sits unspent with an idle Foundry.
-- Terrain (`world/terrain/`, `data/terrain/*.tres`): a `TerrainType` resource defines a kind of ground — speed multiplier, spread penalty for shots fired from it (negative = steadier), shot range and AI sight multipliers, and passability (`OPEN`, `BLOCKS_MOVEMENT` = water: shots and sight pass over, `BLOCKS_ALL` = mountains). `TerrainZone` paints one type as a polygon (altitude is separate, see Relief); blocking zones build their own collider (`Layers.WORLD` or `Layers.WATER`) and must sit under `Nav` so paths avoid them. `Terrain.at(tree, point)` returns the ground at a point; each `Unit` applies it every frame to its `HoverMotor` and weapons. The HUD shows the terrain under your tank; the minimap draws the zones.
-
-| Terrain | Speed | Spread of shots fired from it | Other |
-|---|---|---|---|
-| Rubble | 75% | +4° | |
-| Swamp | 50% | +7° | AI sight −15% |
-| Lake | impassable | | shots and sight pass over |
-| Mountains | impassable | | blocks shots and sight |
-- Fog of war (`systems/visibility.gd`, `systems/fog_grid.gd`; rule `gameplay/rules/fog_of_war`, default **on**, toggle in the pause menu): `Visibility` keeps one `FogGrid` per team (50 px cells: unseen / explored / visible), refreshed about 4 times a second per team from every unit's `UnitStats.vision_radius` (times the ground's sight multiplier, and higher units see further) and every Foundry's `vision_radius`. Sight is ray-cast and stops at rocks, mountains and rises of the ground. Gameplay side: the Red commander only reacts to Blue units its team can see, and you can't select or target enemies hidden in the fog. Unit AI keeps its own cone perception (`ai/vision.gd`). Presentation side: `TopDownView` hides hidden enemy units, shots, explosions and scrap, draws the fog (`FogVisual`, from a `FogTexture` that the minimap shares) and keeps an enemy Foundry shown once found.
-- `tests/`: `McpTestSuite` suites (files need `@tool`), run with godot-ai `test_run`.
-
-## Conventions
-- Every exported property, constant, signal and important variable has a `##` doc comment on the line above it; these show up as tooltips in the Godot Inspector.
-
-## Tuning the feel (`data/units/light_tank.tres`)
-- `acceleration`: lower = more slide when changing direction.
-- `glide_drag`: lower = longer glide after releasing keys.
-- `boost_multiplier`, `max_speed`, `turret_turn_speed`.
-- The camera look-ahead is set on the `Camera` node in the arena (`look_ahead`, `max_look_ahead`, `follow_speed`).
-
-## Roadmap (MVP)
-1. ✅ Feel prototype: hover movement, turret aim, camera, test arena
-2. ✅ Combat: weapons, projectiles, health, ammo, respawn, hit feedback
-3. ✅ Enemy tank AI (FSM + navigation)
-4. ✅ Economy: scrap, Harvester, Foundry deposit
-5. ✅ Production: Foundry build queue, build menu
-6. ✅ Commanding: selection + orders (Command pattern), control groups
-7. ✅ Commander AI + win/lose on `map_01`
-8. Gameplay polish pass, then assets (HUD/UI plan: issue #15)
-
-## Online 1v1 (in progress)
-
-Main menu > ONLINE 1v1: two players connect peer to peer over WebRTC (no
-game server; a public STUN server helps find a route through home routers).
-The host presses HOST A GAME and sends the code to the other player through
-any chat app; the guest pastes it under JOIN A GAME and sends back the reply
-code; the host pastes that and both games connect. The host plays Blue and
-picks the map; the guest plays Red. Code in `net/`; desktop WebRTC comes from
-the `addons/webrtc_native` extension (Linux, Windows x86_64, macOS).
-The host's game runs the match and the guest's game shows it (`net/net_sync.gd`):
-the host sends every unit, scrap piece and mine as it appears and disappears,
-their state 20 times a second, and every shot, effect and camera shake; the
-guest's copies glide to that state and never simulate on their own (look for
-`NetSession.is_guest`). The guest's input goes to the host every frame and
-drives its Red tank there (`NetPlayerController`; Space, N and M too). Red's AI
-commander is removed. The guest runs its base too: its orders (move, attack,
-follow, hold, return, deploy, Constructor jobs) and build menu actions (build,
-cancel, rally point) go to the host (`NetSync.send_order` / `send_base`), which
-sends back the build queues and the match stats.
-
-Testing two games on one machine: launch one with
-`godot --path . -- --net-host=DIR [--net-start=res://world/map_02.tscn]` and
-another with `godot --path . -- --net-join=DIR`; they swap codes through files
-in DIR, and each writes what it sees to DIR/sync_host.txt / sync_guest.txt
-(see `net/net_autoconnect.gd`). Running both under `Xvfb :99` with
-`--rendering-driver opengl3` keeps them off your desktop.
+Fonts: IBM Plex Mono and IBM Plex Sans Condensed (SIL Open Font License).
