@@ -77,8 +77,8 @@ jobs:
           gh release create "$GITHUB_REF_NAME" dist/*.zip \
             --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --notes "
           **Downloads**
-          - Windows: unzip, run SCRAPFRONT.exe (unsigned: More info, then Run anyway).
-          - Linux: unzip, run ./SCRAPFRONT.x86_64
+          - Windows: unzip, run BZTOP.exe (unsigned: More info, then Run anyway).
+          - Linux: unzip, run ./BZTOP.x86_64
           - macOS: unzip and open the app once, then allow it in System Settings, Privacy & Security, Open Anyway (not notarised).
           - Web: unzip and serve the folder over HTTP (python3 -m http.server); opening index.html directly does not work.
           "

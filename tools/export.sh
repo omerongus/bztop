@@ -31,9 +31,9 @@ export_preset() {
 	fi
 }
 
-export_preset "Linux" build/linux/SCRAPFRONT.x86_64
-export_preset "Windows Desktop" build/windows/SCRAPFRONT.exe
-export_preset "macOS" build/macos/SCRAPFRONT-macos.zip
+export_preset "Linux" build/linux/BZTOP.x86_64
+export_preset "Windows Desktop" build/windows/BZTOP.exe
+export_preset "macOS" build/macos/BZTOP-macos.zip
 
 # The WebRTC library (online play) ships with its third-party licences.
 for target in linux windows macos; do
@@ -49,10 +49,10 @@ export_preset "Web" build/web/index.html
 
 for target in linux windows web; do
 	cp assets/fonts/OFL.txt "build/$target/FONT-LICENSE.txt"
-	(cd "build/$target" && zip -qr "../../dist/SCRAPFRONT-$target.zip" .)
+	(cd "build/$target" && zip -qr "../../dist/BZTOP-$target.zip" .)
 done
 # The macOS export is already a zip: add the licences next to the app.
-cp build/macos/SCRAPFRONT-macos.zip dist/
+cp build/macos/BZTOP-macos.zip dist/
 cp assets/fonts/OFL.txt build/macos/FONT-LICENSE.txt
-(cd build/macos && zip -qr ../../dist/SCRAPFRONT-macos.zip licenses FONT-LICENSE.txt)
+(cd build/macos && zip -qr ../../dist/BZTOP-macos.zip licenses FONT-LICENSE.txt)
 ls -l dist

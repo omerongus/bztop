@@ -2,7 +2,7 @@
 
 How the game is built: running it, releases, the full controls, the architecture and its modules. The pitch is in the [README](../README.md); design documents are in [`design/`](design/).
 
-BZTOP is a hovertank action-RTS in Godot 4.7 (GDScript). It is original IP, with its own names, units and lore. Its working title was SCRAPFRONT, and the Godot project, the exported files and the save folder (`user://`, `app_userdata/SCRAPFRONT`) still use that name. The game is shown top-down. The code keeps simulation and presentation apart, so an isometric or 3D view (or a player option between them) can still be added; see *Presentation* below.
+BZTOP is a hovertank action-RTS in Godot 4.7 (GDScript). It is original IP, with its own names, units and lore. Its working title was SCRAPFRONT. Saves made under that name (`user://settings.cfg` in the sibling `SCRAPFRONT` folder) are copied over once at startup by `SettingsStore.migrate()`. The game is shown top-down. The code keeps simulation and presentation apart, so an isometric or 3D view (or a player option between them) can still be added; see *Presentation* below.
 
 ## Run
 Open the project in Godot 4.7 and press F5. The main scene is the main menu (`ui/main_menu.tscn`), with these orders:

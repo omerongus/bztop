@@ -7,7 +7,7 @@ const TITLE_SIZE := 64
 ## Height (px) of the striped rule under the letters.
 const STRIPES := 7.0
 
-var title := "SCRAPFRONT"
+var title := "BZTOP"
 ## Color behind the title (the bridges are cut in it).
 var background := Color.BLACK
 

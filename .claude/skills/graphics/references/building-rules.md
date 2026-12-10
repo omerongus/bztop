@@ -1,4 +1,4 @@
-# SCRAPFRONT building rules
+# BZTOP building rules
 
 Same army, same salvage, so everything in `ship-rules.md` about colour, light and repairs applies here too. These are the differences.
 

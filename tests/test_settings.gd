@@ -34,3 +34,36 @@ func test_missing_file_changes_nothing() -> void:
 func test_every_menu_setting_is_saved() -> void:
 	for key in [GameRules.FOG_OF_WAR, GameRules.DIFFICULTY, AudioDirector.SETTING, Hud.SCALE_SETTING, MapCatalog.SETTING, TutorialCatalog.SETTING_DONE]:
 		assert_true(SettingsStore.keys().has(key), key)
+
+
+func test_migrate_copies_the_old_file_once() -> void:
+	const LEGACY := "user://test_legacy.cfg"
+	const MIGRATED := "user://test_migrated.cfg"
+	var legacy := ConfigFile.new()
+	legacy.set_value(SettingsStore.SECTION, "x", 7)
+	assert_eq(legacy.save(LEGACY), OK)
+	if FileAccess.file_exists(MIGRATED):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(MIGRATED))
+	assert_true(SettingsStore.migrate(LEGACY, MIGRATED))
+	var migrated := ConfigFile.new()
+	assert_eq(migrated.load(MIGRATED), OK)
+	assert_eq(migrated.get_value(SettingsStore.SECTION, "x"), 7)
+	# The old file changes, but the migrated copy must not be overwritten.
+	legacy.set_value(SettingsStore.SECTION, "x", 9)
+	assert_eq(legacy.save(LEGACY), OK)
+	assert_false(SettingsStore.migrate(LEGACY, MIGRATED))
+	assert_eq(migrated.load(MIGRATED), OK)
+	assert_eq(migrated.get_value(SettingsStore.SECTION, "x"), 7)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(LEGACY))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(MIGRATED))
+
+
+func test_migrate_without_old_file_does_nothing() -> void:
+	assert_false(SettingsStore.migrate("user://no_such_legacy.cfg", "user://test_migrated2.cfg"))
+	assert_false(FileAccess.file_exists("user://test_migrated2.cfg"))
+
+
+func test_legacy_path_is_a_sibling_folder() -> void:
+	assert_eq(SettingsStore.legacy_path().get_base_dir().get_file(), "SCRAPFRONT")
+	assert_eq(SettingsStore.legacy_path().get_file(), "settings.cfg")
+	assert_eq(SettingsStore.legacy_path().get_base_dir().get_base_dir(), OS.get_user_data_dir().get_base_dir())

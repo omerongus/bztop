@@ -1,9 +1,9 @@
 ---
 name: graphics
-description: Design and generate all graphics for SCRAPFRONT, the Godot hovertank action-RTS (repo bztop), in its locked pixel art style. Use it whenever the task touches how the game looks - new or changed units, ships, tanks, turrets, buildings, scrap, rocks, wrecks, sprite sheets, icons, effects, first-person models, unit cards, the scanner or target camera look, screen shaders - even if the user only says "add a new unit" or "the tank looks off" without mentioning art.
+description: Design and generate all graphics for BZTOP (formerly SCRAPFRONT), the Godot hovertank action-RTS (repo bztop), in its locked pixel art style. Use it whenever the task touches how the game looks - new or changed units, ships, tanks, turrets, buildings, scrap, rocks, wrecks, sprite sheets, icons, effects, first-person models, unit cards, the scanner or target camera look, screen shaders - even if the user only says "add a new unit" or "the tank looks off" without mentioning art.
 ---
 
-# SCRAPFRONT graphics
+# BZTOP graphics
 
 Everything is drawn by code from part lists: polygons with a height and a material. One list gives the top-down sprite in every heading, both team colours, the scanner look, the smooth camera render and the first-person model. So change the part list, never the PNGs.
 
