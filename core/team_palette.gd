@@ -85,6 +85,9 @@ static func _same(a: Color, b: Color) -> bool:
 static func _shift_hue(hue: float, degrees: float) -> float:
 	var h := hue * 360.0
 	var toward := fposmod(WARM_HUE - h + 180.0, 360.0) - 180.0  # signed way to warm
+	if absf(toward) < 30.0:  # already warm (yellows): shadows go towards orange, highlights towards yellow
+		var shift := -absf(degrees) * 1.5 if degrees < 0.0 else minf(absf(degrees), absf(toward)) * signf(toward)
+		return fposmod(h + shift, 360.0) / 360.0
 	var step := absf(degrees) * signf(toward) * signf(degrees)
 	return fposmod(h + step, 360.0) / 360.0
 
