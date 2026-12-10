@@ -37,9 +37,9 @@ GROUND = {k: ramp(v) for k, v in dict(
 
 MATERIALS = (list(RAMPS) + ['team', 'pit', 'bladed', 'bolt'] + list(TEAM_LIT) + list(LIGHTS))
 # The Brood: glossy chitin (a sharp specular top step) and wet flesh. Appended so the older ids stay put.
-BROOD_RAMPS = {k: ramp(v) for k, v in dict(chitin='0a0c0f 1c2126 3a434a 67737a c3cfd0',
-                                           flesh='2a0d13 4c1d27 72323c 9c4c54 c8807c',
-                                           cranium='2a2e33 50585e 808b90 b1bbbc e6eeec').items()}
+BROOD_RAMPS = {k: ramp(v) for k, v in dict(chitin='070a09 142019 26372f 41594f 8fb0a2',
+                                           flesh='17140b 2c2715 4a4123 6e6234 9c8e56',
+                                           cranium='24221f 4a4740 78746a a8a396 d6d0c0').items()}
 RAMPS.update(BROOD_RAMPS)
 MATERIALS += list(BROOD_RAMPS)
 ID = {m: i + 1 for i, m in enumerate(MATERIALS)}        # 0 = empty

@@ -85,6 +85,18 @@ Images: `docs/design/factions/brood-draft-3.png` (before) and `brood-draft-4.png
 - Open art conditions: (1) Skitter vs Stalker size/posture (reviewers disagree: bigger and bolder vs smaller and thinner; kept in between), (2) Gorger's amber gut clashes with a red team (consider a non-amber hue, but amber is the scrap colour), (3) Brute needs a clearer weapon read, (4) Brute and Gorger shapes still similar (round body plus glow), (5) a lighter carapace rim for ground contrast, (6) nothing yet reads "scrap-coloured sinew" (bio-metal born).
 - Not drawn yet: Hive Core, Tendril, Spawning Pit, Gut, Thorn Spire, Evolution Chamber, scrap-clot drop.
 
+## Brood redesign after the owner's rejection (Dec 2026, four more rounds)
+The owner rejected draft 4 ("still look like ships, not aliens; more grotesque; Giger more exigent") and asked for four more iterations. Scores (5 reviewers, Giger strict):
+| Round | Main change | Scores |
+|---|---|---|
+| N1 | Spine anatomy: ribcage over flesh, dorsal tubes, vertebral tails, knuckled limbs | 3-4/10 ("spiders and scorpions") |
+| N2 | Craniums, bone ribs, steel hoses, bent spines, Skitter as a hand | 4/10 ("cranium invisible, ball-joint toys") |
+| N3 | Pale cranium as the biggest shape (40%), banded folded limbs, silver body, weak points | 4-5/10 ("chrome egg, metal again") |
+| N4 | Matte bone-grey skull with sockets, black-green chitin, bile flesh, grey bone spikes, vertebra chains, one fed team sac, thicker limbs | 5-6/10 |
+
+Verdict on N4: four reviewers accept it as a **placeholder first version** for the game (alien, not ship; grotesque only halfway); Giger: "placeholder for mechanics testing only". Latest images: `docs/design/factions/brood-draft-8.png` (close-ups and game size, red and blue) and `brood-draft-8-battle.png`.
+Next art pass (all reviewers): fuse the skull into the body (chitin flowing over its back, black sockets, toothed front edge); cut spikes about 70% and use smooth ribbed tubes; bigger, lumpy team sac and no ground smear; lift body value from the ground; Skitter fingers splayed; separate the Brute's scythes.
+
 ## Suggested next steps
 1. Draw cards (`sf.py card`) for 3-4 Brood units, to judge whether the xenomorph-inspired look reads at game size with team-colour markings. Reviewed before any code.
 2. Then the `FactionData` hook and one playable faction, behind a setting, with the AI able to use it.
