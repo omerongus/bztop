@@ -1,0 +1,21 @@
+{
+ "name": "Skitter (Brood scout)",
+ "headings": 32,
+ "art_pixel": 1.8,
+ "layers": {
+  "hull": {
+   "frame": 54,
+   "columns": 8,
+   "headings": 32,
+   "fans": [
+    [
+     -3,
+     -2.6,
+     4.6
+    ]
+   ],
+   "headlights": [],
+   "ground_glow": []
+  }
+ }
+}

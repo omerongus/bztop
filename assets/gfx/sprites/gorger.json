@@ -1,0 +1,21 @@
+{
+ "name": "Gorger (Brood harvester)",
+ "headings": 32,
+ "art_pixel": 1.8,
+ "layers": {
+  "hull": {
+   "frame": 50,
+   "columns": 8,
+   "headings": 32,
+   "fans": [
+    [
+     -23,
+     -0.4,
+     3.6
+    ]
+   ],
+   "headlights": [],
+   "ground_glow": []
+  }
+ }
+}

@@ -1,4 +1,4 @@
-"""The Brood: aliens born of bio-metal (the scrap itself). Drafts for review, not in the game yet.
+"""The Brood: aliens born of bio-metal (the scrap itself). In the game as the enemy of the first campaign (a first version).
 
 Read at game size first: the pale cranium is the biggest and brightest shape (about 40% of the body),
 outlined in black so it separates from the body; the outline is skull and spine, not legs. Limbs are
@@ -13,12 +13,13 @@ Team colour is a wound, never a shell: thin glowing slits between the ribs, the 
 tubes and the throat. Bodies are bent and the gait is mid-stride, never symmetric.
 """
 import math
+import random
 
 from shapely import affinity
 from shapely.geometry import LineString
 from shapely.ops import transform, unary_union
 
-from .geometry import Sprite, circ, poly
+from .geometry import Sprite, blob, circ, poly, turn
 
 
 # ---------------------------------------------------------------- anatomy kit
@@ -428,9 +429,115 @@ def gorger_hull():
     return bend(s, .005)
 
 
+# ---------------------------------------------------------------- buildings
+
+
+def creep(s, x, y, rx, ry, seed, z=2):
+    """The apron of living ground a Brood building grows from: wet violet-black, darker than the
+    terrain, with torn tendril edges and veins that run out and fade into the ground."""
+    rng = random.Random(seed)
+    for i in range(14):
+        a = rng.uniform(0, math.tau)
+        mid = a + rng.uniform(-.25, .25)
+        r1 = rng.uniform(1.1, 1.5)
+        tube(s, [(x + math.cos(a) * rx * .5, y + math.sin(a) * ry * .5), (x + math.cos(mid) * rx * .9, y + math.sin(mid) * ry * .9),
+                 (x + math.cos(mid + rng.uniform(-.25, .25)) * rx * r1, y + math.sin(mid + rng.uniform(-.25, .25)) * ry * r1)],
+             3.2 if i % 3 == 0 else 2, .5, z - .5, 'creep', 1.2)
+    s.add(blob(x, y, rx, ry, rng, 44, .34), z, 'creep', 2.4)
+    for _ in range(9):
+        a, d = rng.uniform(0, math.tau), rng.uniform(.3, .8)
+        s.add(blob(x + math.cos(a) * rx * d, y + math.sin(a) * ry * d, rx * .1, ry * .07, rng, 12, .3), z + .6, 'flesh', 1)
+
+
+def maw(s, x, y, r, ang, z, team=False):
+    """A puckered feeding mouth: black hole, flesh lips, teeth pointing in."""
+    s.add(oval(x, y, r * 1.25, r, ang), z, 'flesh', r * .7)
+    s.add(oval(x, y, r * .75, r * .55, ang), z + .4, 'pit', .3)
+    for i in range(7):
+        t = math.tau * i / 7
+        c, d = math.cos(t), math.sin(t)
+        s.add(poly([(x + c * r * 1.05, y + d * r * .85 - .6), (x + c * r * .4, y + d * r * .3), (x + c * r * 1.05, y + d * r * .85 + .6)]), z + .8, 'cranium', .3)
+    if team:
+        s.lamp(oval(x, y, r * .35, r * .25, ang), z + .5, 'tcoil')
+
+
+def hive_core():
+    """The Brood's heart and their Foundry. A swollen, lopsided mound grown out of living ground: fused
+    skulls along one flank, a ribcage arching over the hump, a pale skull-heart in the middle with
+    half-digested scrap shards stuck in its flesh, feeding maws where Gorgers unload, uneven team sacs.
+    Nothing round, nothing on legs: it is rooted. The biggest thing they have; kill it and they lose."""
+    s = Sprite(90)
+    rng = random.Random(4)
+    creep(s, -4, 2, 96, 78, 7)
+    hump = poly([(46, -10), (40, 24), (18, 44), (-14, 48), (-46, 36), (-62, 10), (-58, -22), (-36, -44), (-4, -50), (26, -40)])
+    outlined(s, hump, 10, 'chitin', 12)
+    s.add(blob(-20, 14, 30, 22, rng, 20, .2), 15, 'chitin', 8)
+    s.add(blob(10, -18, 26, 18, rng, 20, .2), 15, 'chitin', 7)
+    for x, y, r, a in ((52, 6, 7, 0), (-30, 50, 6, 100), (-64, -14, 6.4, 190)):
+        maw(s, x, y, r * 1.3, a, 12)
+    ribs = ((1, 1, 1), (.8, .55, 1), (1.1, 1, .7), (.9, 1, 1.05), (1, .5, .9), (.75, .9, .6))
+    for i, (len_r, len_l, kink) in enumerate(ribs):
+        x = -46 + i * 14 + (i % 2) * 3
+        half = 40 - abs(i - 2.5) * 5
+        for k, L in ((1, len_r), (-1, len_l)):
+            pts = [(x, k * 3), (x - 5 * kink, k * half * .55 * L), (x - 13 * kink, k * half * .9 * L), (x - 22 * kink, k * half * .98 * L)]
+            if L < .6:
+                pts = pts[:3]
+            tube(s, pts, 3.4 - i * .2, 1.2, 22 + (i % 2), 'cranium', 2.2)
+    spine(s, [(34, -2), (-58, 4)], 3.6, 24, 9)
+    hoses(s, [(30, 14), (14, 26), (-6, 30), (-28, 26)], 23, 2, 1.6, .8)
+    outlined(s, blob(4, -6, 20, 16, rng, 18, .15), 25, 'flesh', 7)
+    cranium(s, 30, -8, 34, 12, 30, ang=-8, curve=.02)
+    for x, y, a in ((-4, -14, 30), (8, 4, -40), (-8, 2, 80), (14, -18, 10)):
+        s.add(poly([(x - 3.4, y - 1.2), (x + 3.6, y - .6), (x + 2.4, y + 1.6), (x - 3, y + 1)]), 26.5, 'scrap', .6)
+    cranium(s, 70, -28, 22, 8, 18, ang=-24, curve=.04)
+    cranium(s, 56, 32, 18, 6, 16, ang=34, curve=-.06)
+    for x, y, r in ((-26, 24, 7), (-16, 32, 5), (-34, 34, 4.4)):
+        weak_point(s, x, y, r, 21)
+    s.glows += [(-24, 30, 40, 'team', .5)]
+    drips(s, ((-22, -10, 1.3), (12, 14, 1.1), (-30, 6, 1), (30, -12, 1.2)), 25)
+    s.glows += [(0, 0, 110, 'team', .2)]
+    return s
+
+
+def spawning_pit():
+    """Where the Brood are born: a sunken wound in living ground. A pure black hole with no glow, lips
+    of chitin torn open on one side, pale teeth pointing in and catching the light, one cluster of eggs
+    lit in team colour, and a newborn's big white claw hooked over the torn lip."""
+    s = Sprite(54)
+    rng = random.Random(9)
+    creep(s, 0, 0, 56, 46, 11)
+    lip = poly([(30, -8), (24, -22), (6, -31), (-16, -30), (-32, -18), (-36, 0), (-30, 18), (-14, 28), (8, 27), (22, 16), (16, 6), (24, 0)])
+    outlined(s, lip, 6, 'chitin', 5)
+    s.add(lip.buffer(-3.4), 6.4, 'cranium', 1.6)
+    hole = poly([(26, -6), (20, -17), (4, -24), (-14, -23), (-26, -13), (-29, 0), (-24, 13), (-10, 21), (6, 20), (14, 11), (10, 4), (22, 0)])
+    s.add(hole, 7, 'pit', .2)
+    s.add(hole.buffer(-6), 2, 'pit', .2)
+    for i in range(16):
+        a = math.tau * i / 16
+        if -.6 < a - .2 < .6 or a > math.tau - .4:
+            continue
+        L = 8 if i % 2 else 5
+        ex, ey = math.cos(a) * 25, math.sin(a) * 20
+        s.add(poly([(ex - math.sin(a) * 1.8 - 2, ey + math.cos(a) * 1.8), (ex * (1 - L / 25) - 2, ey * (1 - L / 22)),
+                    (ex + math.sin(a) * 1.8 - 2, ey - math.cos(a) * 1.8)]), 8, 'cranium', .5)
+    for (x0, y0), mid, end in (((14, 2), (30, -6), (40, 4)), ((12, 6), (28, 10), (36, 18))):
+        banded(s, [(x0, y0), mid, end], 2.8, 1.6, 9)
+    s.add(poly([(39, 2), (46, 10), (44, 18), (40, 12)]).buffer(.4), 10, 'cranium', 1)
+    s.add(poly([(35, 16), (40, 24), (36, 28), (33, 21)]).buffer(.4), 10, 'cranium', 1)
+    for x, y, r in ((-30, -30, 5.6), (-22, -36, 4.6), (-38, -24, 4.2), (-34, -38, 3.6)):
+        outlined(s, oval(x, y, r * 1.2, r, rng.uniform(0, 180)), 8, 'flesh', r * .8, .5)
+        s.lamp(oval(x + .4, y + .3, r * .6, r * .45, 30), 9, 'tcoil')
+    s.fans.append((-30, -32, 14))
+    drips(s, ((-6, -27, 1), (18, -16, .9)), 9)
+    return s
+
+
 BROOD = {
     'skitter': ('Skitter (Brood scout)', skitter_hull, None, 32),
     'stalker': ('Stalker (Brood light)', stalker_hull, stalker_top, 32),
     'brute': ('Brute (Brood heavy)', brute_hull, brute_top, 32),
     'gorger': ('Gorger (Brood harvester)', gorger_hull, None, 32),
+    'hive_core': ('Hive Core (Brood base)', hive_core, None, 1),
+    'spawning_pit': ('Spawning Pit (Brood spawner)', spawning_pit, None, 1),
 }

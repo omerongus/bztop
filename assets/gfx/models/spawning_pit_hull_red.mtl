@@ -1,0 +1,25 @@
+newmtl creep
+Kd 0.071 0.051 0.090
+Ks 0 0 0
+
+newmtl flesh
+Kd 0.290 0.255 0.137
+Ks 0 0 0
+
+newmtl pit
+Kd 0.039 0.047 0.063
+Ks 0 0 0
+
+newmtl chitin
+Kd 0.149 0.216 0.184
+Ks 0 0 0
+
+newmtl cranium
+Kd 0.471 0.455 0.416
+Ks 0 0 0
+
+newmtl tcoil
+Kd 1.000 0.604 0.486
+Ks 0 0 0
+Ke 1.000 0.604 0.486
+

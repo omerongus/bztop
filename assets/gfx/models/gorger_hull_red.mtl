@@ -1,0 +1,47 @@
+newmtl flesh
+Kd 0.290 0.255 0.137
+Ks 0 0 0
+
+newmtl chitin
+Kd 0.149 0.216 0.184
+Ks 0 0 0
+
+newmtl cranium
+Kd 0.471 0.455 0.416
+Ks 0 0 0
+
+newmtl pit
+Kd 0.039 0.047 0.063
+Ks 0 0 0
+
+newmtl scrap
+Kd 0.663 0.333 0.165
+Ks 0 0 0
+
+newmtl scrap2
+Kd 0.788 0.561 0.259
+Ks 0 0 0
+
+newmtl core
+Kd 1.000 0.831 0.475
+Ks 0 0 0
+Ke 1.000 0.831 0.475
+
+newmtl dark
+Kd 0.188 0.216 0.227
+Ks 0 0 0
+
+newmtl steel
+Kd 0.427 0.459 0.478
+Ks 0 0 0
+
+newmtl tcoil
+Kd 1.000 0.604 0.486
+Ks 0 0 0
+Ke 1.000 0.604 0.486
+
+newmtl tlight
+Kd 1.000 0.604 0.486
+Ks 0 0 0
+Ke 1.000 0.604 0.486
+

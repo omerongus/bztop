@@ -1,0 +1,46 @@
+{
+ "name": "Hive Core (Brood base)",
+ "headings": 1,
+ "art_pixel": 1.8,
+ "layers": {
+  "hull": {
+   "frame": 168,
+   "columns": 1,
+   "headings": 1,
+   "fans": [
+    [
+     -26,
+     24,
+     8.4
+    ],
+    [
+     -16,
+     32,
+     6.0
+    ],
+    [
+     -34,
+     34,
+     5.3
+    ]
+   ],
+   "headlights": [],
+   "ground_glow": [
+    [
+     -24,
+     30,
+     40,
+     "team",
+     0.5
+    ],
+    [
+     0,
+     0,
+     110,
+     "team",
+     0.2
+    ]
+   ]
+  }
+ }
+}
