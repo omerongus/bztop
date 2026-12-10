@@ -67,6 +67,18 @@ Answered by the owner (Dec 2026); the new open questions are below.
 3. In Battlezone, scrap is **bio-metal**. The Brood are creatures born from bio-metal: they **eat** it and **drop** it when they die. Scrap stays scarce: eating and dropping move the same pool around, they do not add income.
 4. Campaign: **one story arc per faction**; most missions are specific to a faction, some are **shared** (the same battle seen from both sides).
 
+## Brood design after the first persona review (Dec 2026)
+Five reviewers (BZ fan, H. R. Giger, StarCraft 2 player, RTS pro, FPS pro) looked at the first drafts. They agreed on every point:
+- Draft 1 read as "Core Guard tanks wearing spikes": rectangles, barrels, radial spikes, round glow dots, three scales of one unit.
+- Fixes applied in draft 2: a head-and-tail axis per unit (skull, tail, jointed legs), paired ribs instead of radial spikes, weapons as organs (jaws, bone lance, ribbed launcher) rather than barrels, team colour running as **veins** with one **weak-point sac** per unit, and a distinct anatomy for each unit.
+- Gameplay notes: units differ by behaviour, not only stats; every unit has a visible weak point (sacs take extra damage); Brood kills drop scrap that the Core Guard can also take, so killing them denies the Brood.
+
+**Static base, expanding by creep (all five reviewers proposed the same shape):**
+- A fixed **Hive Core** is the Foundry equivalent. Brood structures can only be built on **creep**, a bio-metal slick that spreads from the Core and from cheap, fragile **Tendrils** (creep nodes). Creep grows slowly and faster when fed scrap, so expansion is a scrap commitment.
+- Killing a Tendril retracts its creep and buildings cut off from creep stop working: expansion is a visible, raidable weak point. Units on creep move faster and regenerate; off creep they are normal.
+- First building list (keep it short): Hive Core, Spawning Pit (units hatch visibly), Tendril, Gut (scrap store and drop-off), Thorn Spire (defence, also mines/scouting), Evolution Chamber (tech, unlocks the Brute).
+- The Gorger harvests and eats wrecks; scrap pool unchanged. The Gorger can also morph into a building on creep, spending its load, which makes losing one a real loss (proposed by one reviewer, to evaluate).
+
 ## Suggested next steps
 1. Draw cards (`sf.py card`) for 3-4 Brood units, to judge whether the xenomorph-inspired look reads at game size with team-colour markings. Reviewed before any code.
 2. Then the `FactionData` hook and one playable faction, behind a setting, with the AI able to use it.
