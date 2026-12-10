@@ -17,7 +17,7 @@ action = &"wake_spawners"
 
 [sub_resource type="Resource" id="s3"]
 script = ExtResource("2_step")
-text = "Build a Factory. VARGA: Brutes are armoured: rockets, not the cannon. Heavy and Rocket Tanks come from the Factory."
+text = "Build a Factory. VARGA: Brutes are armoured: rockets, not the cannon. Build more Rocket Tanks there."
 goal = &"own"
 goal_arg = "Factory"
 goal_count = 1
@@ -53,12 +53,12 @@ marker = "HiveCore"
 
 [sub_resource type="Resource" id="s8"]
 script = ExtResource("2_step")
-text = "MIREK: It is spitting them out of its maws, right at us! Everything it has!"
+text = "VARGA: It is bleeding, Cinder! MIREK: And it is spitting them out of its maws, right at us! Everything it has!"
 goal = &"survive"
 goal_count = 6
 marker = "HiveCore"
 action = &"spawn_wave"
-action_arg = "skitter,skitter,skitter,skitter,skitter"
+action_arg = "skitter,skitter,skitter,skitter,skitter,skitter,skitter"
 action_marker = "HiveMaw"
 
 [sub_resource type="Resource" id="s9"]
@@ -78,5 +78,5 @@ starting_scrap = 500
 map = "res://world/campaign/mission_04.tscn"
 outro = "VARGA: \"The Hive is ash. The scrap it was made of is still out there, Cinder. So are the others.\""
 losses = {"Harvester": "MIREK: Lost a Harvester. Build another, we need the scrap."}
-kills = {"Spawning Pit": "MIREK: Pass pit is burning! One more.|VARGA: Both passes open."}
+kills = {"Spawning Pit": "MIREK: Pass pit is burning! One more.|MIREK: Second pit's down. Listen... the Hive heard that."}
 steps = Array[ExtResource("2_step")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7"), SubResource("s8"), SubResource("s9")])

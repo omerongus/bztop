@@ -261,7 +261,7 @@ def carapace(s, pts_half, z, plates=(), slits=True):
 
 
 ## Lit-side outline of moving Brood: a wet bone-green sheen that lifts them off dark ground.
-WET_RIM = (159, 176, 122, .6)
+WET_RIM = (159, 196, 138, .7)
 
 
 def weak_point(s, x, y, r, z, feeds=(), ground=False):

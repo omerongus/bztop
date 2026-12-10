@@ -12,7 +12,7 @@ action = &"wake_spawners"
 
 [sub_resource type="Resource" id="s2"]
 script = ExtResource("2_step")
-text = "They know we are here. Each Spawning Pit sends a pack at your base every 45 s. Gather scrap, build an army, then go hunting."
+text = "They know we are here. Gather scrap, build an army, then go hunting."
 goal = &"survive"
 goal_count = 60
 marker = "Outpost"

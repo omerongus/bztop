@@ -47,7 +47,7 @@ If the Harvester dies the mission goes on (Mirek says so on the radio); you bank
 
 ### 4. Burn the Hive
 - Large map. The Hive Core sits behind two outer Spawning Pits and a rock wall with two passes. The outer pits spawn Brutes (the first after 2 and 2.5 minutes, then one every 60 s, at most 2 each): killing them stops the Brutes. Both down grants 300 scrap.
-- Steps: deploy the Foundry; build a Factory; destroy the outer pits (with a bonus line); bring the Hive Core under half health; it **rages** (5 Skitters burst out of it, then 2 Brutes 6 s later); destroy it.
+- Steps: deploy the Foundry; build a Factory; destroy the outer pits (with a bonus line); bring the Hive Core under half health; it **rages** (7 Skitters burst out of it, then 2 Brutes 6 s later); destroy it.
 - Outro: "The Hive is ash. The scrap it was made of is still out there. So are the others."
 
 ## The Brood in the game (first version)

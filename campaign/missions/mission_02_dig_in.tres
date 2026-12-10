@@ -5,7 +5,7 @@
 
 [sub_resource type="Resource" id="s1"]
 script = ExtResource("2_step")
-text = "VARGA: Whoever these claim-jumpers are, they hit us again from the east. The convoy is four minutes out. Get the Foundry up on the plateau and dig in."
+text = "VARGA: Whoever these claim-jumpers are, they hit us again from the east. The convoy is four and a half minutes out. Get the Foundry up on the plateau and dig in."
 goal = &"read"
 goal_count = 8
 

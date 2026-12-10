@@ -131,7 +131,13 @@ def frame(p, team=None, worn=True, damage=0):
     out[p.solid, :3], out[p.solid, 3] = rgb[p.solid], 1
     hard, soft = edges(p.solid)
     out[hard] = (*[v / 255 for v in C.OUTLINE], 1)
-    out[soft] = (0, 0, 0, .55) if p.rim is None else (*[v / 255 for v in p.rim[:3]], p.rim[3])
+    if p.rim is None:
+        out[soft] = (0, 0, 0, .55)
+    else:  # 2 px wet sheen on the lit side: the soft ring, and the body's own edge pixels next to it
+        tint, a = np.array(p.rim[:3]) / 255, p.rim[3]
+        out[soft] = (*tint, a)
+        inner = p.solid & binary_dilation(soft, CROSS)
+        out[inner, :3] = rgb[inner] * (1 - a) + tint * a
     g = np.zeros_like(out)
     lit = glow & p.solid
     g[lit, :3], g[lit, 3] = rgb[lit], 1
