@@ -1,12 +1,12 @@
 @tool
 class_name TutorialActions
-## What a tutorial step can do when it starts (by name): spawn target hulls
+## What a mission step can do when it starts (by name): spawn target hulls
 ## (empty enemy tanks to shoot), an enemy raid, an empty enemy tank to steal,
-## weaken the enemy Foundry, or grant scrap.
+## weaken the enemy Foundry, grant scrap; for the campaign: spawn a Brood wave and send it to attack, wake the Brood spawners, grow a Spawning Pit, start the Brood expansion.
 
 ## Every action a step may use (&"" = none).
 const ACTIONS: Array[StringName] = [&"", &"spawn_targets", &"spawn_raiders", &"spawn_prize",
-	&"weaken_enemy_foundry", &"grant_scrap"]
+	&"weaken_enemy_foundry", &"grant_scrap", &"spawn_wave", &"wake_spawners", &"spawn_pit", &"start_expansion"]
 ## Group of the units a step wants destroyed (targets, raiders).
 const TARGET_GROUP := "tutorial_targets"
 ## Group of the empty tank to steal (spawn_prize).
@@ -46,6 +46,25 @@ static func run(director: TutorialDirector, step: TutorialStep) -> void:
 			var economy := Economy.of(tree)
 			if economy:
 				economy.deposit(team, step.action_count)
+		&"spawn_wave":
+			for unit in spawn_wave(director, step):
+				unit.add_to_group(TARGET_GROUP)
+		&"wake_spawners":
+			for spawner in BroodSpawner.all_in(tree):
+				spawner.wake()
+		&"spawn_pit":
+			var pit := Brood.spawn(tree, "spawning_pit", director.marker_named(step.action_marker))
+			var spawner := pit.get_node_or_null("BroodSpawner") as BroodSpawner if pit else null
+			if spawner:
+				spawner.target_marker = step.action_target
+				spawner.wake()
+		&"start_expansion":
+			var expansion := BroodExpansion.new()
+			expansion.name = "BroodExpansion"
+			expansion.interval = maxf(step.action_count, 10.0)
+			if step.action_arg != "":
+				expansion.prefix = step.action_arg
+			director.add_child(expansion)
 		_:
 			push_error("TutorialActions: unknown action '%s'" % step.action)
 
@@ -62,4 +81,24 @@ static func _spawn(director: TutorialDirector, step: TutorialStep, kind: UnitFac
 		if kind == UnitFactory.ControllerKind.AI:
 			profile = (load(RAIDER_BUILDABLE) as BuildableData).ai_profile
 		units.append(UnitFactory.spawn(scene, Team.Id.RED, at + offset, SpawnLayers.units(tree), kind, profile))
+	return units
+
+
+## Spawns the Brood listed in the step's action_arg ("skitter,skitter,brute")
+## in a loose group at its action_marker and sends them to its action_target
+## (else the player's Foundry). Returns them.
+static func spawn_wave(director: TutorialDirector, step: TutorialStep) -> Array[Unit]:
+	var tree := director.get_tree()
+	var at := director.marker_named(step.action_marker)
+	var target := director.marker_named(step.action_target)
+	if not target.is_finite():
+		target = Brood.default_target(tree, at)
+	var units: Array[Unit] = []
+	var keys := step.action_arg.split(",", false)
+	for i in keys.size():
+		var offset := Vector2.from_angle(TAU * i / keys.size()) * (TARGET_SPACING * 0.6 if keys.size() > 1 else 0.0)
+		var unit := Brood.spawn(tree, keys[i].strip_edges(), at + offset)
+		if unit:
+			Brood.send(unit, target)
+			units.append(unit)
 	return units

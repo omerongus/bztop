@@ -50,6 +50,9 @@ extends Resource
 @export var fire_shake := 0.0
 ## Sound played when it fires (a name in audio/sound_library.tres; &"" = silent).
 @export var fire_sound := &""
+## Seconds the weapon visibly winds up before the shot leaves (a tell the target can read,
+## e.g. a Brood bite); 0 fires at once. The unit flashes during the wind-up.
+@export var windup := 0.0
 
 
 ## Damage this weapon deals to `target` (armored units take armor_multiplier times more).

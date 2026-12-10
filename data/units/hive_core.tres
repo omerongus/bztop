@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UnitStats" format=3]
+
+[ext_resource type="Script" path="res://data/unit_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Hive Core"
+short_name = "HC"
+max_speed = 0.0
+boost_multiplier = 1.0
+acceleration = 160.0
+glide_drag = 3.0
+hull_turn_speed = 0.0
+turret_turn_speed = 0.0
+radius = 90.0
+armored = true
+max_health = 2500.0
+max_ammo = 0.0
+ammo_regen = 0.0
+vision_radius = 700.0
+scrap_value = 200
+hull_shape = 1
+top_part = 2

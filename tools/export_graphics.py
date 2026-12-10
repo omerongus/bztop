@@ -31,7 +31,8 @@ from sfgfx.props import scrap  # noqa: E402
 
 SPRITES = ['scout', 'light', 'heavy', 'rocket', 'assault', 'sentry', 'artillery', 'harvester', 'constructor', 'pilot',
            'foundry', 'foundry_packed', 'factory', 'factory_packed', 'gun_tower', 'scrap_silo', 'tech_center',
-           'repair_depot', 'mine', 'shell', 'bullet', 'rocket_shot', 'mortar_bomb']
+           'repair_depot', 'mine', 'shell', 'bullet', 'rocket_shot', 'mortar_bomb',
+           'skitter', 'stalker', 'brute', 'gorger', 'hive_core', 'spawning_pit']
 MODELS = [k for k in SPRITES if k not in ('shell', 'bullet', 'rocket_shot', 'mortar_bomb', 'mine', 'pilot')]
 
 # Tiles: 320 art px = 576 game px = nine 64 px grid cells, so they repeat without a seam.

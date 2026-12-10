@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://units/unit.gd" id="1_unit"]
+[ext_resource type="Resource" path="res://data/units/gorger.tres" id="2_stats"]
+[ext_resource type="Script" path="res://controllers/harvester_controller.gd" id="3_ai"]
+[ext_resource type="Script" path="res://components/hover_motor.gd" id="4_motor"]
+[ext_resource type="Script" path="res://components/health_component.gd" id="5_health"]
+[ext_resource type="Script" path="res://components/cargo_component.gd" id="6_cargo"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_body"]
+radius = 22.0
+
+[node name="Gorger" type="CharacterBody2D"]
+collision_layer = 2
+collision_mask = 3
+motion_mode = 1
+script = ExtResource("1_unit")
+stats = ExtResource("2_stats")
+ai_controller_script = ExtResource("3_ai")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_body")
+
+[node name="HoverMotor" type="Node" parent="."]
+script = ExtResource("4_motor")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("5_health")
+
+[node name="Cargo" type="Node" parent="."]
+script = ExtResource("6_cargo")
+capacity = 40
+
+[node name="Hull" type="Node2D" parent="."]
+
+[node name="Turret" type="Node2D" parent="."]
+
+[node name="NavAgent" type="NavigationAgent2D" parent="."]
+path_desired_distance = 24.0
+target_desired_distance = 24.0
+radius = 22.0

@@ -1,12 +1,13 @@
 @tool
 class_name TutorialChecks
-## The goals a tutorial step can have (Strategy by name): each is a check on
+## The goals a mission step can have (Strategy by name): each is a check on
 ## the running match, true once the player has done it.
 
 ## Every goal a step may use.
 const GOALS: Array[StringName] = [&"read", &"reach", &"targets_destroyed", &"secondary", &"mines",
 	&"foundry_deployed", &"deployed", &"own", &"carrying", &"cargo_empty", &"selected", &"order",
-	&"on_foot", &"in_vehicle", &"first_person", &"steal", &"enemy_foundry_destroyed"]
+	&"on_foot", &"in_vehicle", &"first_person", &"steal", &"enemy_foundry_destroyed",
+	&"survive", &"destroyed_named", &"scrap_banked", &"health_below", &"own_any"]
 ## Distance (px) to a marker that counts as reached.
 const REACH_RADIUS := 90.0
 
@@ -54,6 +55,20 @@ static func done(director: TutorialDirector, step: TutorialStep) -> bool:
 			return body != null and body.is_in_group(TutorialActions.PRIZE_GROUP)
 		&"enemy_foundry_destroyed":
 			return director.step_time > 0.5 and Foundry.of_team(tree, Team.Id.RED) == null
+		&"survive":
+			return director.step_time >= step.goal_count
+		&"destroyed_named":
+			return director.step_time > 0.5 and Brood.living_named(tree, Brood.TEAM, step.goal_arg).is_empty()
+		&"scrap_banked":
+			var economy := Economy.of(tree)
+			return economy != null and economy.get_scrap(team) >= step.goal_count
+		&"health_below":
+			return health_below(tree, Brood.TEAM, step.goal_arg, step.goal_count / 100.0)
+		&"own_any":
+			var total := 0
+			for display_name in step.goal_arg.split("|"):
+				total += count_own(tree, team, display_name)
+			return total >= maxi(step.goal_count, 1)
 	push_error("TutorialChecks: unknown goal '%s'" % step.goal)
 	return true
 
@@ -94,3 +109,12 @@ static func count_ordered(tree: SceneTree, team: Team.Id, order_name: String) ->
 		if ai and ai.order and ai.order.describe() == order_name:
 			count += 1
 	return count
+
+
+## True when every live unit of `team` named `display_name` is at or under
+## `ratio` of its health (also when none is left).
+static func health_below(tree: SceneTree, team: Team.Id, display_name: String, ratio: float) -> bool:
+	for unit in Brood.living_named(tree, team, display_name):
+		if unit.health.ratio() > ratio:
+			return false
+	return true

@@ -1,0 +1,21 @@
+{
+ "name": "Brute (Brood heavy)",
+ "headings": 32,
+ "art_pixel": 1.8,
+ "layers": {
+  "hull": {
+   "frame": 70,
+   "columns": 8,
+   "headings": 32,
+   "fans": [],
+   "headlights": [],
+   "ground_glow": []
+  },
+  "top": {
+   "frame": 28,
+   "columns": 8,
+   "headings": 32,
+   "muzzle_x": 3.4
+  }
+ }
+}

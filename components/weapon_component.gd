@@ -6,6 +6,8 @@ extends Node2D
 
 ## Emitted after each shot, with the firing direction (used for recoil and camera shake).
 signal fired(weapon: WeaponComponent, direction: Vector2)
+## Emitted when a shot with a wind-up starts winding (the shot leaves `seconds` later).
+signal winding_up(weapon: WeaponComponent, seconds: float)
 
 ## Scene instantiated for every shot.
 const PROJECTILE_SCENE := preload("res://weapons/projectile.tscn")
@@ -23,10 +25,16 @@ var cooldown := 0.0
 var extra_spread_deg := 0.0
 ## Range multiplier for shots (terrain the unit stands on).
 var range_multiplier := 1.0
+## Seconds until the wound-up shot leaves (0 = nothing winding up).
+var _windup_left := 0.0
+## The shot waiting to leave: who fired it, at what, and from where it was aimed.
+var _pending_team: Team.Id
+var _pending_shooter: Node2D
+var _pending_target := Vector2.INF
 
 
 func can_fire(ammo: AmmoComponent) -> bool:
-	return data != null and cooldown <= 0.0 and (ammo == null or ammo.has(data.ammo_cost))
+	return data != null and cooldown <= 0.0 and _windup_left <= 0.0 and (ammo == null or ammo.has(data.ammo_cost))
 
 
 ## Fires if possible. Returns true when a shot was fired. `target_point` is
@@ -37,16 +45,34 @@ func try_fire(ammo: AmmoComponent, team: Team.Id, shooter: Node2D, target_point 
 	if ammo:
 		ammo.try_consume(data.ammo_cost)
 	cooldown = data.fire_interval
+	if data.windup > 0.0:
+		_pending_team = team
+		_pending_shooter = shooter
+		_pending_target = target_point
+		_windup_left = data.windup
+		winding_up.emit(self, data.windup)
+		return true
+	_release(team, shooter, target_point)
+	return true
+
+
+## Sends the shot out now: spread, direction, projectile and the `fired` signal.
+func _release(team: Team.Id, shooter: Node2D, target_point: Vector2) -> void:
 	var spread_deg := maxf(data.spread_deg + extra_spread_deg, 0.0)
 	var spread := deg_to_rad(randf_range(-spread_deg, spread_deg))
 	var direction := Vector2.RIGHT.rotated(global_rotation + spread)
 	_spawn_projectile(direction, team, shooter, target_point)
 	fired.emit(self, direction)
-	return true
 
 
 func tick(delta: float) -> void:
 	cooldown = maxf(cooldown - delta, 0.0)
+	if _windup_left > 0.0:
+		_windup_left -= delta
+		if _windup_left <= 0.0:
+			_windup_left = 0.0
+			if is_instance_valid(_pending_shooter):
+				_release(_pending_team, _pending_shooter, _pending_target)  # direction is taken at release time
 
 
 func _physics_process(delta: float) -> void:
@@ -98,4 +124,5 @@ func cycle() -> WeaponData:
 	var index := options.find(data)
 	data = options[(index + 1) % options.size()]
 	cooldown = data.fire_interval * 0.5
+	_windup_left = 0.0  # switching cancels a wind-up
 	return data

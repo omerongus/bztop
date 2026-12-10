@@ -1,0 +1,188 @@
+[gd_scene load_steps=24 format=3]
+
+[ext_resource type="Script" path="res://world/ground.gd" id="1_grid"]
+[ext_resource type="Script" path="res://world/block.gd" id="2_block"]
+[ext_resource type="Script" path="res://world/nav_region.gd" id="3_nav"]
+[ext_resource type="PackedScene" path="res://buildings/foundry.tscn" id="4_foundry"]
+[ext_resource type="Script" path="res://economy/scrap_field.gd" id="5_field"]
+[ext_resource type="Script" path="res://systems/respawner.gd" id="6_respawner"]
+[ext_resource type="PackedScene" path="res://units/tank.tscn" id="7_tank"]
+[ext_resource type="PackedScene" path="res://units/harvester.tscn" id="8_harvester"]
+[ext_resource type="Resource" path="res://data/ai/default_ai.tres" id="9_ai"]
+[ext_resource type="Resource" path="res://data/ai/sentry_ai.tres" id="10_sentry_ai"]
+[ext_resource type="PackedScene" path="res://world/match_systems.tscn" id="12_systems"]
+[ext_resource type="Script" path="res://tutorial/tutorial_director.gd" id="13_director"]
+[ext_resource type="Script" path="res://ui/mission_complete_screen.gd" id="14_complete"]
+[ext_resource type="PackedScene" path="res://buildings/factory.tscn" id="15_factory"]
+[ext_resource type="PackedScene" path="res://units/gun_tower.tscn" id="16_tower"]
+[ext_resource type="PackedScene" path="res://units/brood/spawning_pit.tscn" id="17_pit"]
+[ext_resource type="PackedScene" path="res://buildings/hive_core.tscn" id="18_hive"]
+[ext_resource type="PackedScene" path="res://units/brood/gorger.tscn" id="19_gorger"]
+[ext_resource type="Script" path="res://world/terrain/terrain_zone.gd" id="20_zone"]
+[ext_resource type="Resource" path="res://data/terrain/rubble.tres" id="21_rubble"]
+[ext_resource type="Resource" path="res://data/terrain/swamp.tres" id="22_swamp"]
+[ext_resource type="Resource" path="res://data/terrain/lake.tres" id="24_lake"]
+[ext_resource type="Script" path="res://world/terrain/height_feature.gd" id="30_height"]
+
+[node name="Mission02" type="Node2D"]
+
+[node name="Ground" type="Node2D" parent="."]
+script = ExtResource("1_grid")
+area = Rect2(-2200, -1400, 4400, 2800)
+
+[node name="Heights" type="Node2D" parent="."]
+
+[node name="Plateau" type="Node2D" parent="Heights"]
+position = Vector2(-1250, 0)
+script = ExtResource("30_height")
+form = 2
+radius = 260
+height = 60
+flank = 0.3
+
+[node name="PlateauRampW" type="Node2D" parent="Heights"]
+position = Vector2(-1400, 0)
+script = ExtResource("30_height")
+form = 4
+radius = 120
+height = 60
+to = Vector2(-260, 0)
+
+[node name="PlateauRampE" type="Node2D" parent="Heights"]
+position = Vector2(-1100, 0)
+script = ExtResource("30_height")
+form = 4
+radius = 120
+height = 60
+to = Vector2(260, 0)
+
+[node name="RidgeNorth" type="Node2D" parent="Heights"]
+position = Vector2(-300, -700)
+script = ExtResource("30_height")
+form = 1
+radius = 140
+height = 170
+to = Vector2(500, -250)
+
+[node name="RidgeSouth" type="Node2D" parent="Heights"]
+position = Vector2(-300, 600)
+script = ExtResource("30_height")
+form = 1
+radius = 140
+height = 170
+to = Vector2(450, 300)
+
+[node name="HillCentre" type="Node2D" parent="Heights"]
+position = Vector2(500, 0)
+script = ExtResource("30_height")
+form = 0
+radius = 300
+height = 80
+
+[node name="Terrain" type="Node2D" parent="."]
+
+[node name="RubbleNE" type="Node2D" parent="Terrain"]
+position = Vector2(1300, -900)
+script = ExtResource("20_zone")
+type = ExtResource("21_rubble")
+polygon = PackedVector2Array(167, 0, 171, 110, 83, 181, -27, 187, -112, 129, -201, 59, -202, -59, -125, -144, -27, -188, 71, -157, 131, -84)
+
+[node name="SwampSE" type="Node2D" parent="Terrain"]
+position = Vector2(900, 900)
+script = ExtResource("20_zone")
+type = ExtResource("22_swamp")
+polygon = PackedVector2Array(265, 0, 167, 64, 79, 103, -38, 160, -132, 92, -189, 33, -231, -41, -141, -98, -37, -154, 86, -112, 223, -86)
+
+[node name="Nav" type="NavigationRegion2D" parent="."]
+script = ExtResource("3_nav")
+bounds = Rect2(-2200, -1400, 4400, 2800)
+
+[node name="Walls" type="Node2D" parent="Nav"]
+
+[node name="North" type="StaticBody2D" parent="Nav/Walls"]
+position = Vector2(0, -1432)
+script = ExtResource("2_block")
+size = Vector2(4528, 64)
+style = 1
+
+[node name="South" type="StaticBody2D" parent="Nav/Walls"]
+position = Vector2(0, 1432)
+script = ExtResource("2_block")
+size = Vector2(4528, 64)
+style = 1
+
+[node name="West" type="StaticBody2D" parent="Nav/Walls"]
+position = Vector2(-2232, 0)
+script = ExtResource("2_block")
+size = Vector2(64, 2800)
+style = 1
+
+[node name="East" type="StaticBody2D" parent="Nav/Walls"]
+position = Vector2(2232, 0)
+script = ExtResource("2_block")
+size = Vector2(64, 2800)
+style = 1
+
+[node name="Terrain" type="Node2D" parent="Nav"]
+
+[node name="Bases" type="Node2D" parent="Nav"]
+
+[node name="BlueFoundry" parent="Nav/Bases" instance=ExtResource("4_foundry")]
+position = Vector2(-1950, 0)
+
+[node name="Scrap" type="Node2D" parent="."]
+
+[node name="FieldWest" type="Node2D" parent="Scrap"]
+position = Vector2(-1700, -750)
+script = ExtResource("5_field")
+max_pieces = 10
+radius = 110.0
+
+[node name="FieldEast" type="Node2D" parent="Scrap"]
+position = Vector2(-500, 750)
+script = ExtResource("5_field")
+max_pieces = 12
+radius = 120.0
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="PlayerSpawn" type="Marker2D" parent="Spawns"]
+position = Vector2(-1780, -120)
+script = ExtResource("6_respawner")
+unit_scene = ExtResource("7_tank")
+controller_kind = 1
+
+[node name="BlueHarvester1" type="Marker2D" parent="Spawns"]
+position = Vector2(-1800, 260)
+script = ExtResource("6_respawner")
+unit_scene = ExtResource("8_harvester")
+controller_kind = 2
+ai_profile = ExtResource("9_ai")
+respawn = false
+
+[node name="Markers" type="Node2D" parent="."]
+
+[node name="Plateau" type="Marker2D" parent="Markers"]
+position = Vector2(-1250, 0)
+
+[node name="EastField" type="Marker2D" parent="Markers"]
+position = Vector2(-500, 750)
+
+[node name="WaveNE" type="Marker2D" parent="Markers"]
+position = Vector2(2000, -1200)
+
+[node name="WaveSE" type="Marker2D" parent="Markers"]
+position = Vector2(2000, 1200)
+
+[node name="Home" type="Marker2D" parent="Markers"]
+position = Vector2(-1950, 0)
+
+[node name="MatchSystems" parent="." instance=ExtResource("12_systems")]
+map_bounds = Rect2(-2200, -1400, 4400, 2800)
+
+[node name="TutorialDirector" type="Node" parent="."]
+script = ExtResource("13_director")
+campaign = true
+
+[node name="MissionCompleteScreen" type="CanvasLayer" parent="."]
+script = ExtResource("14_complete")

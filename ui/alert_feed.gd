@@ -37,6 +37,7 @@ func _on_alert(text: String, _position: Vector2, urgent: bool) -> void:
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 4)
 	label.set_meta("age", 0.0)
+	label.set_meta("life", LIFETIME if text.length() < 40 else 7.0)  # radio lines are longer: they stay longer
 	_box.add_child(label)
 	while _box.get_child_count() > MAX_LINES:
 		var oldest := _box.get_child(0)
@@ -54,6 +55,6 @@ func _process(delta: float) -> void:
 	for label in _box.get_children():
 		var age: float = label.get_meta("age") + delta
 		label.set_meta("age", age)
-		label.modulate.a = clampf(LIFETIME - age, 0.0, 1.0)
-		if age >= LIFETIME:
+		label.modulate.a = clampf(label.get_meta("life") - age, 0.0, 1.0)
+		if age >= label.get_meta("life"):
 			label.queue_free()

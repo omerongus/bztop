@@ -1,0 +1,82 @@
+[gd_resource type="Resource" script_class="TutorialMission" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://tutorial/tutorial_mission.gd" id="1_mission"]
+[ext_resource type="Script" path="res://tutorial/tutorial_step.gd" id="2_step"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("2_step")
+text = "VARGA: Cinder, the Hive is behind the rock wall in the east, past two passes. Every Brood we have fought came from it. We end this today."
+goal = &"read"
+goal_count = 10
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("2_step")
+text = "Deploy the Foundry. The Hive knows we are coming: from now on it sends packs at you."
+goal = &"foundry_deployed"
+action = &"wake_spawners"
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("2_step")
+text = "Build a Factory. VARGA: Brutes are armoured: rockets, not the cannon. Build more Rocket Tanks there."
+goal = &"own"
+goal_arg = "Factory"
+goal_count = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("2_step")
+text = "MIREK: Brutes at the passes soon, Cinder. Get rockets out there before they get to us."
+goal = &"read"
+goal_count = 6
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("2_step")
+text = "Two Spawning Pits guard the passes and grow Brutes. Destroy both: each one you burn stops its Brutes."
+goal = &"destroyed_named"
+goal_arg = "Spawning Pit"
+marker = "PassN"
+
+[sub_resource type="Resource" id="s6"]
+script = ExtResource("2_step")
+text = "VARGA: Passes are open. Sending you 300 scrap of reinforcements. Break the Hive."
+goal = &"read"
+goal_count = 7
+action = &"grant_scrap"
+action_count = 300
+
+[sub_resource type="Resource" id="s7"]
+script = ExtResource("2_step")
+text = "Bring the Hive Core under half health."
+goal = &"health_below"
+goal_arg = "Hive Core"
+goal_count = 50
+marker = "HiveCore"
+
+[sub_resource type="Resource" id="s8"]
+script = ExtResource("2_step")
+text = "VARGA: It is bleeding, Cinder! MIREK: And it is spitting them out of its maws, right at us! Everything it has!"
+goal = &"survive"
+goal_count = 6
+marker = "HiveCore"
+action = &"spawn_wave"
+action_arg = "skitter,skitter,skitter,skitter,skitter,skitter,skitter"
+action_marker = "HiveMaw"
+
+[sub_resource type="Resource" id="s9"]
+script = ExtResource("2_step")
+text = "MIREK: Brutes crawling out of it! Finish the Hive Core!"
+goal = &"enemy_foundry_destroyed"
+marker = "HiveCore"
+action = &"spawn_wave"
+action_arg = "brute,brute"
+action_marker = "HiveMaw"
+
+[resource]
+script = ExtResource("1_mission")
+title = "Burn the Hive"
+briefing = "We found the Hive. Everything we have, everything we can build: kill it."
+starting_scrap = 500
+map = "res://world/campaign/mission_04.tscn"
+outro = "VARGA: \"The Hive is ash. The scrap it was made of is still out there, Cinder. So are the others.\""
+losses = {"Harvester": "MIREK: Lost a Harvester. Build another, we need the scrap."}
+kills = {"Spawning Pit": "MIREK: Pass pit is burning! One more.|MIREK: Second pit's down. Listen... the Hive heard that."}
+steps = Array[ExtResource("2_step")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7"), SubResource("s8"), SubResource("s9")])

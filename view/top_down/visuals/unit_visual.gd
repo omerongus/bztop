@@ -59,6 +59,9 @@ func _ready() -> void:
 		_last_position = unit.global_position
 		if unit.health:
 			unit.health.damaged.connect(_on_damaged)
+		for weapon in [unit.primary, unit.secondary]:
+			if weapon:
+				weapon.winding_up.connect(_on_winding_up)
 
 
 func _process(delta: float) -> void:
@@ -225,3 +228,13 @@ func _on_damaged(_amount: float, _source: Node) -> void:
 	modulate = Color(3, 3, 3)
 	_flash = create_tween()
 	_flash.tween_property(self, "modulate", Color.WHITE, 0.12)
+
+
+## The unit glows while its weapon winds up, so the coming shot can be read.
+func _on_winding_up(_weapon: WeaponComponent, seconds: float) -> void:
+	if _flash:
+		_flash.kill()
+	modulate = Color.WHITE
+	_flash = create_tween()
+	_flash.tween_property(self, "modulate", Color(2.4, 2.2, 1.7), seconds)
+	_flash.tween_property(self, "modulate", Color.WHITE, 0.1)

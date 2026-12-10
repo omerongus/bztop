@@ -1,21 +1,28 @@
 class_name TutorialDirector
 extends Node
-## Plays the chosen tutorial mission (TutorialCatalog) on the tutorial map:
+## Plays the chosen mission of the tutorial (TutorialCatalog) or, with `campaign`, of the campaign (CampaignCatalog):
 ## runs its steps in order, starting each one's action (TutorialActions) and
 ## moving on when its goal holds (TutorialChecks). The tutorial panel shows
 ## the current step; CommandOverlayVisual draws its objective marker; the
 ## MissionCompleteScreen listens to mission_completed.
+## The mission fails when the player's last Foundry dies (mission_failed).
 
 ## Emitted when a new step starts.
 signal step_changed(step: TutorialStep)
 ## Emitted once when the last step is done.
 signal mission_completed(mission: TutorialMission)
+## Emitted once when the player loses the mission (their last Foundry died).
+signal mission_failed(mission: TutorialMission)
+## A radio line said outside the steps (losses, kills).
+signal radio(text: String)
 
 const GROUP := "tutorial_director"
+## Plays a campaign mission (CampaignCatalog) instead of a tutorial one. Set on campaign maps.
+@export var campaign := false
 
 ## The mission being played.
 var mission: TutorialMission
-## Its index in TutorialCatalog.MISSIONS.
+## Its index in its catalog (TutorialCatalog or CampaignCatalog).
 var index := 0
 ## Index of the current step.
 var step_index := 0
@@ -23,6 +30,12 @@ var step_index := 0
 var step_time := 0.0
 ## Set when every step is done.
 var finished := false
+## Set when the mission is lost.
+var failed := false
+## Display names already mourned (their loss line was said).
+var _lost_said := {}
+## Display name -> kills seen.
+var _kill_count := {}
 
 
 static func of(tree: SceneTree) -> TutorialDirector:
@@ -31,16 +44,26 @@ static func of(tree: SceneTree) -> TutorialDirector:
 
 func _ready() -> void:
 	add_to_group(GROUP)
-	index = TutorialCatalog.current_index()
-	mission = TutorialCatalog.mission(index)
+	if campaign:
+		index = CampaignCatalog.current_index()
+		var scene_root := get_tree().current_scene
+		var here := CampaignCatalog.index_of_map(scene_root.scene_file_path if scene_root else "")
+		if here >= 0 and CampaignCatalog.mission(index).map != scene_root.scene_file_path:
+			index = here  # the map was opened directly: play its own mission
+		mission = CampaignCatalog.mission(index)
+	else:
+		index = TutorialCatalog.current_index()
+		mission = TutorialCatalog.mission(index)
 	var economy := Economy.of(get_tree())
 	if economy and mission.starting_scrap >= 0:
 		economy.starting_scrap = mission.starting_scrap
+	EventBus.match_ended.connect(_on_match_ended)
+	EventBus.unit_destroyed.connect(_on_unit_destroyed)
 	_start_step.call_deferred()
 
 
 func current_step() -> TutorialStep:
-	if finished or mission == null or step_index >= mission.steps.size():
+	if finished or failed or mission == null or step_index >= mission.steps.size():
 		return null
 	return mission.steps[step_index]
 
@@ -60,6 +83,62 @@ func marker_named(marker_name: String) -> Vector2:
 	return node.global_position if node else Vector2.INF
 
 
+## Number of missions in this mission's catalog.
+func mission_count() -> int:
+	return CampaignCatalog.MISSIONS.size() if campaign else TutorialCatalog.MISSIONS.size()
+
+
+## "FIRST CONTACT 2/4" or "TRAINING 2/4".
+func mission_label() -> String:
+	return "%s %d/%d" % [CampaignCatalog.TITLE.to_upper() if campaign else "TRAINING", index + 1, mission_count()]
+
+
+## The mission `i` of this catalog.
+func mission_at(i: int) -> TutorialMission:
+	return CampaignCatalog.mission(i) if campaign else TutorialCatalog.mission(i)
+
+
+## Starts mission `i` of this catalog.
+func start_mission(i: int) -> void:
+	if campaign:
+		CampaignCatalog.start(get_tree(), i)
+	else:
+		TutorialCatalog.start(get_tree(), i)
+
+
+func _on_match_ended(_winner: Team.Id, loser: Team.Id) -> void:
+	if finished or failed or loser != Visibility.player_team(get_tree()):
+		return
+	failed = true
+	mission_failed.emit(mission)
+
+
+func _on_unit_destroyed(node: Node) -> void:
+	if finished or failed or mission == null:
+		return
+	var unit := node as Unit
+	if unit == null or unit.stats == null:
+		return
+	var unit_name := unit.stats.display_name
+	var team := Visibility.player_team(get_tree())
+	if unit.team == team:
+		if mission.losses.has(unit_name) and not _lost_said.has(unit_name):
+			_lost_said[unit_name] = true
+			say(String(mission.losses[unit_name]), unit.global_position, true)
+	elif mission.kills.has(unit_name):
+		var lines := String(mission.kills[unit_name]).split("|")
+		var k: int = _kill_count.get(unit_name, 0)
+		_kill_count[unit_name] = k + 1
+		if k < lines.size():
+			say(lines[k], unit.global_position, false)
+
+
+## Says a radio line: shown in the alert feed and emitted as `radio`.
+func say(text: String, at: Vector2, urgent: bool) -> void:
+	EventBus.alert_raised.emit(text, at, urgent)
+	radio.emit(text)
+
+
 func _physics_process(delta: float) -> void:
 	var step := current_step()
 	if step == null:
@@ -69,7 +148,10 @@ func _physics_process(delta: float) -> void:
 		step_index += 1
 		if step_index >= mission.steps.size():
 			finished = true
-			TutorialCatalog.mark_done(index)
+			if campaign:
+				CampaignCatalog.mark_done(index)
+			else:
+				TutorialCatalog.mark_done(index)
 			mission_completed.emit(mission)
 		else:
 			_start_step()

@@ -23,3 +23,7 @@ extends Resource
 @export var action_count := 0
 ## Marker the action happens at (e.g. where targets appear).
 @export var action_marker := ""
+## Text argument of the action (e.g. "skitter,skitter,stalker" for spawn_wave).
+@export var action_arg := ""
+## Marker the action's units are sent to ("" = the player's Foundry).
+@export var action_target := ""

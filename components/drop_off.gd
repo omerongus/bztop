@@ -7,6 +7,9 @@ extends Node2D
 ## Group of every DropOff (see nearest()).
 const GROUP := "drop_off"
 
+## Emitted after scrap was unloaded here (amount > 0), with the cargo it came from.
+signal accepted(amount: int, cargo: CargoComponent)
+
 ## Units closer than this (px) unload.
 @export var radius := 110.0
 ## Off = accepts nothing (e.g. a packed Foundry).
@@ -57,4 +60,6 @@ func accept(cargo: CargoComponent) -> int:
 		return 0
 	var amount := cargo.unload()
 	economy.deposit(team(), amount)
+	if amount > 0:
+		accepted.emit(amount, cargo)
 	return amount

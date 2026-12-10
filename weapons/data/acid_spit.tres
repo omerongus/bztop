@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://data/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Acid Spit"
+damage = 16.0
+fire_interval = 1.1
+ammo_cost = 0.0
+spread_deg = 2.0
+projectile_speed = 420.0
+projectile_range = 340.0
+projectile_color = Color(0.7, 0.9, 0.25, 1)
+projectile_width = 4.0
+impact_radius = 18.0
+armor_multiplier = 0.6

@@ -1,0 +1,21 @@
+{
+ "name": "Stalker (Brood light)",
+ "headings": 32,
+ "art_pixel": 1.8,
+ "layers": {
+  "hull": {
+   "frame": 52,
+   "columns": 8,
+   "headings": 32,
+   "fans": [],
+   "headlights": [],
+   "ground_glow": []
+  },
+  "top": {
+   "frame": 40,
+   "columns": 8,
+   "headings": 32,
+   "muzzle_x": 31.4
+  }
+ }
+}

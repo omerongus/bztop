@@ -1,0 +1,21 @@
+{
+ "name": "Spawning Pit (Brood spawner)",
+ "headings": 1,
+ "art_pixel": 1.8,
+ "layers": {
+  "hull": {
+   "frame": 96,
+   "columns": 1,
+   "headings": 1,
+   "fans": [
+    [
+     -30,
+     -32,
+     14
+    ]
+   ],
+   "headlights": [],
+   "ground_glow": []
+  }
+ }
+}
