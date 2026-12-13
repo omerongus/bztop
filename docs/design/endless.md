@@ -126,6 +126,12 @@ ship PR A):
   generator pass before PR B.
 - Done: scrap fields stay at least 500 px from every Maw. The home field
   was already within 450–650 px of the entry.
+- Done: the free starting Harvester's wreck leaves no scrap either (its
+  cargo still drops).
+- **Scrap balance** (unattended run, seed 1, bank plus map): it starts at
+  360 (60 banked, 300 in fields) and ends at about 424 after 10 Brood
+  kills. That is +65 over the run, all from Brood wrecks at 40%. Before
+  the fixes, the same run made about +400.
 - Two reviewers misread the respawn change. The player's tank still
   respawns free in endless; only its wreck leaves no scrap.
 - Kept as ideas: a named set-piece wave every 5th wave; a bonus for

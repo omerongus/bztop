@@ -82,4 +82,6 @@ func test_free_units_leave_little_scrap() -> void:
 	var sector := (load(RunState.SECTOR_SCENE) as PackedScene).instantiate()
 	assert_eq((sector.get_node("Spawns/PlayerSpawn") as Respawner).wreck_salvage, 0.0,
 		"the free respawned tank leaves no scrap")
+	assert_eq((sector.get_node("Spawns/BlueHarvester") as Respawner).wreck_salvage, 0.0,
+		"the free starting Harvester leaves no scrap (its cargo still drops)")
 	sector.free()

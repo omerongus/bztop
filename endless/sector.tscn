@@ -52,6 +52,7 @@ unit_scene = ExtResource("7_harvester")
 controller_kind = 2
 ai_profile = ExtResource("8_ai")
 respawn = false
+wreck_salvage = 0.0
 
 [node name="Markers" type="Node2D" parent="."]
 
