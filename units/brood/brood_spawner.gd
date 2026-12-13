@@ -128,7 +128,7 @@ func _birth() -> void:
 	var building := get_parent() as Unit
 	if building == null or building.health.is_dead:
 		return
-	fed.assign(fed.filter(func(u: Unit) -> bool: return is_instance_valid(u) and not u.health.is_dead))
+	fed.assign(fed.filter(func(u) -> bool: return is_instance_valid(u) and not (u as Unit).health.is_dead))
 	var count := mini(food / maxi(scrap_per_skitter, 1), fed_cap - fed.size())
 	if count <= 0:
 		return
@@ -155,7 +155,7 @@ func hatch(key: String, count: int) -> Array[Unit]:
 
 ## Drops the units this spawner made that are gone or dead.
 func _prune() -> void:
-	spawned.assign(spawned.filter(func(u: Unit) -> bool: return is_instance_valid(u) and not u.health.is_dead))
+	spawned.assign(spawned.filter(func(u) -> bool: return is_instance_valid(u) and not (u as Unit).health.is_dead))
 
 
 ## The target of a new unit: the target marker, else the player's Foundry.

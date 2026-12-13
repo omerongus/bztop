@@ -12,6 +12,9 @@ signal changed
 		area = value
 		changed.emit()
 
+## Seed of the height field's noise (generated sectors pass their own).
+@export var noise_seed := 7
+
 
 ## Group of the map's Ground.
 const GROUP := "ground"
@@ -44,7 +47,7 @@ func heights() -> Heightfield:
 	if _heights == null:
 		var features := get_tree().get_nodes_in_group(HeightFeature.GROUP).filter(
 			func(node): return owner == null or node.owner == owner)
-		_heights = Heightfield.build(area, features)
+		_heights = Heightfield.build(area, features, noise_seed)
 	return _heights
 
 

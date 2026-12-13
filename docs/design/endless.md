@@ -1,0 +1,87 @@
+# ENDLESS: the endless siege (design)
+
+Status: PR A (solo, one generated sector) in progress, Dec 2026. PR B (move
+on) and PR C (online co-op) follow.
+
+## Decided (owner, 2026-12-12)
+- **Shape: siege, then move on.** Brood waves besiege you on a sector that
+  is generated from a seed. After a quota of waves an exit (Lift Point)
+  opens. You can **stay**, for harder waves and more upgrade picks while the
+  fields run dry, or **move on**: pack the Foundry, defend a lift-off, and
+  arrive at a fresh generated sector with what you brought.
+- **Enemy: the Brood only** for now. A human commander can come later.
+- **Co-op: online, shared base.** It uses the WebRTC copy-paste codes. Both
+  players are Blue, with one Foundry and one scrap bank. Each has their own
+  tank, and both command and build.
+- **Run-only.** Nothing carries over between runs except the best run
+  (waves wiped out, then sector reached).
+
+## Rules that keep it BZTOP
+- **Scrap stays scarce** (see the factions doc). Each sector holds 60
+  pieces (300 scrap), about one side's share of The Crossing. Waves are
+  priced in scrap value, and their wrecks drop exactly that, so the income
+  from a wave is at most its cost, and only if you kill it and haul the
+  wrecks home. No upgrade adds income. The salvage rule keeps its default.
+- Moving on is the pacing tool: fresh fields cost you your structures
+  (towers, silos, depot, tech center stay behind) and a defended lift-off.
+- Gorgers still eat scrap and feed the pits, so the Brood compete for the
+  fields.
+- **No Hive Core** in endless sectors. It is a Foundry variant, and killing
+  it would end the run as a "victory".
+
+## PR A: one sector (built)
+- `SectorLayout` generates the sector from a seed: 3600×2400 px, the entry
+  on a random edge, the exit on the opposite one, a Maw on each other edge,
+  2 pits, 4 Expand markers, 5 scrap fields (one near the entry), up to 14
+  landforms, 4 rubble/swamp patches and up to 2 lakes.
+  - **Soundness by construction:** straight corridors from the entry to
+    the exit, every Maw and every pit are kept clear of steep landforms and
+    lakes. The ground within 120 px of fields, pits and Expand markers
+    stays open.
+  - **Soundness checked:** the real `Heightfield` is built and sampled
+    along the corridors, in the clear discs at the entry and exit, and round
+    the key points. The landform nearest a blocked point is dropped until
+    none is blocked. The height field blocks pockets cut off from the main
+    open ground, so open key points are connected.
+  - **Tested** over 30 seeds: everything open and inside the map, the
+    scrap budget exact, and the Foundry footprint at the entry flat enough
+    to deploy.
+  - First version (9 landforms, corridors to every field too) left the
+    maps flat in the middle, with every ridge pushed to the edges. Dropping
+    the field corridors and trying 14 landforms gave more relief. Steep
+    ridges still sit mostly near the edges.
+- `SectorBuilder` fills `endless/sector.tscn` before the scene enters the
+  tree, so the height field and the navmesh see everything.
+- `SiegeDirector` runs the waves:
+  - the first after 75 s, then every 55 s;
+  - each Maw announced 12 s ahead on the tacmap;
+  - the budget is 60 + 30 per wave + 60 per sector, × 0.7 / 1.0 / 1.35 by
+    difficulty;
+  - units unlock by wave: Skitter 1, Stalker 3, Brute 7;
+  - at most 45 wave units alive;
+  - Gorgers from wave 3, 2 at most.
+
+  Pits send small waves of their own (2 every 70 s, at most 4 alive), and a
+  new pit grows every 150 s.
+- `RunState` (static) holds the run: seed, depth, waves sent and wiped out,
+  and kills. The best run is saved in `settings.cfg`.
+- UI: ENDLESS page in the main menu; WAVE / NEXT / SECTOR in the top bar;
+  OVERRUN screen; NEW RUN in the pause menu.
+
+## PR B: move on (planned)
+- The Lift Point opens after 5 waves in a sector. Drive the **packed**
+  Foundry into its ring to start a ~20 s lift-off with a surge wave. At zero,
+  every Blue mobile unit in the ring comes along, with its health. The next
+  sector is generated at depth + 1.
+- Upgrades: after every 3rd wave wiped out, pick 1 of 3 (combat or utility
+  only, never income). Waves past the quota raise the pick's tier.
+
+## PR C: online co-op (planned)
+- `NetSession` mode VERSUS / COOP. In co-op the guest is Blue. The sector is
+  sent as (run seed, depth), and the guest builds the same ground. Upgrade
+  picks are decided by the host.
+
+## Open ideas
+- More enemies (a Red commander in deeper sectors).
+- Meta-unlocks.
+- Sector modifiers (night, storms, rich but swampy).

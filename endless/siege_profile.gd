@@ -1,0 +1,59 @@
+@tool
+class_name SiegeProfile
+extends Resource
+## Tuning of the endless siege (SiegeDirector): when Brood waves come, how
+## big they grow, what they hold, and how the Spawning Pits behave. Waves are
+## priced in scrap value (UnitStats.scrap_value), which is also what their
+## wrecks drop, so a wave's loot is at most its budget: income stays tied to
+## fighting and scrap stays scarce.
+
+## Seconds before wave 1 (time to deploy the Foundry and get a Harvester out).
+@export var first_delay := 75.0
+## Seconds between waves.
+@export var interval := 55.0
+## Seconds before a wave when its Maw is announced (alert and minimap ping).
+@export var warning_time := 12.0
+## Scrap value of wave 1.
+@export var base_budget := 60
+## Scrap value added per wave.
+@export var budget_per_wave := 30
+## Scrap value added per sector already crossed.
+@export var budget_per_sector := 60
+## Budget factor per difficulty level (index GameRules.difficulty(): easy, normal, hard).
+@export var difficulty_scale := PackedFloat32Array([0.7, 1.0, 1.35])
+## Brood unit keys (Brood.SCENES) waves can hold...
+@export var unit_keys := PackedStringArray(["skitter", "stalker", "brute"])
+## ...and the wave each one first appears in (same order).
+@export var unlock_waves := PackedInt32Array([1, 3, 7])
+## Most wave units alive at once; a wave's units beyond it are not sent.
+@export var max_alive := 45
+## From this wave on, the pits keep Gorgers out eating scrap.
+@export var gorger_wave := 3
+## Most Gorgers alive at once.
+@export var gorgers_max := 2
+## Spawning Pits: seconds between their own small waves, units per wave, most
+## alive, and seconds before their first wave.
+@export var pit_interval := 70.0
+@export var pit_wave_size := 2
+@export var pit_cap := 4
+@export var pit_first_delay := 120.0
+## Seconds between new pits growing at the Expand markers (BroodExpansion).
+@export var expansion_interval := 150.0
+
+
+## Scrap value of wave `wave` (1 = first) at run depth `depth` and difficulty
+## level `difficulty`.
+func budget(wave: int, depth: int, difficulty: int) -> int:
+	var scale := 1.0
+	if not difficulty_scale.is_empty():
+		scale = difficulty_scale[clampi(difficulty, 0, difficulty_scale.size() - 1)]
+	return roundi((base_budget + budget_per_wave * (wave - 1) + budget_per_sector * depth) * scale)
+
+
+## Unit keys a wave numbered `wave` may hold.
+func unlocked(wave: int) -> PackedStringArray:
+	var result := PackedStringArray()
+	for i in unit_keys.size():
+		if i < unlock_waves.size() and wave >= unlock_waves[i]:
+			result.append(unit_keys[i])
+	return result
