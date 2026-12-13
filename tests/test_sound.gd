@@ -54,3 +54,14 @@ func test_loops_have_no_seam_click() -> void:
 	for i in range(1, 2000):
 		typical = maxf(typical, absf(samples[i] - samples[i - 1]))
 	assert_true(seam <= typical * 1.5, "seam jump %f vs typical step %f" % [seam, typical])
+
+
+## The SFX bus must come from the project's default bus layout. Web builds
+## lose all output of the Master bus once a bus is added at runtime (see
+## kb/gotchas/web-build-no-sound.md), so AudioDirector must find it already there.
+func test_sfx_bus_is_declared_in_the_default_layout() -> void:
+	var layout := load("res://default_bus_layout.tres") as AudioBusLayout
+	assert_true(layout != null, "default bus layout loads")
+	assert_eq(layout.get("bus/1/name"), &"SFX")
+	assert_eq(layout.get("bus/1/send"), &"Master")
+	assert_true(AudioServer.get_bus_index(AudioDirector.BUS) != -1, "SFX bus exists at run time")
