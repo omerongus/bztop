@@ -130,6 +130,8 @@ A salvage army's field console, built in code and restyled in one place: `HudThe
   - Every sector is `endless/sector.tscn`. Its first child, `SectorBuilder`, fills the scene in `_enter_tree()` from `SectorLayout.generate(seed, depth)`, before anything else enters. It sets the ground size and `Ground.noise_seed`, and adds the relief, terrain, walls, scrap fields, Brood pits and the markers: `Entry`, `Exit`, `Maw*` where waves come in, and `Expand*` where new pits grow. Generated nodes are owned by the scene root, because `Ground` only reads its own scene's `HeightFeature`s.
   - `SectorLayout` is pure and deterministic. It first lays a wall of ridges across the sector with one or two gaps (the chokepoints): the entry, the home fields and the flank Maw are on the base side; the front Maws, pits, Expand markers and the exit beyond it. Corridors run from the entry through each gap's throat to the targets beyond, and from the entry to the flank Maw; it keeps them clear of steep landforms and lakes, keeps the ground round the fields, pits and Expand markers open, then builds the real `Heightfield` and drops landforms (other landforms before wall pieces) until no checked point is blocked. Open key points are connected, because the height field blocks cut-off pockets.
   - `SiegeDirector` sends the waves (tuning in `SiegeProfile`, `data/endless/siege_normal.tres`). Waves are priced in scrap value, which their wrecks drop, so income stays tied to fighting. It also arms the pits, sends Gorgers and runs a `BroodExpansion`.
+  - `LiftPoint` (at the `Exit` marker) opens after `sector_quota` waves. A packed Foundry in its ring starts a lift-off; at zero `RunState.pack_up()` stores the Blue mobile units in the ring (scene, health) and the bank, and `next_sector()` reloads `sector.tscn` one depth deeper. `SectorBuilder._arrive()` spawns them at the new entry. Its ring is drawn by `LiftPointVisual`.
+  - Every `upgrade_every` waves wiped out, `RunState` owes a pick: `UpgradePanel` offers 3 `RunUpgrade`s (`data/endless/upgrades/`), and `UpgradeApplier` fits the picks to every Blue unit, building and Respawner, present and future, through multipliers on `WeaponComponent`, `Unit`, `ProductionQueue` and `Respawner`.
   - There is no Hive Core in endless sectors, so the run ends only when Blue loses its last Foundry: `RunOverScreen` (OVERRUN) shows the run, and `GameOverScreen` stands aside.
 - **The Brood** (`units/brood/`): a scripted, static enemy with no commander.
   - Units: Skitter, Stalker, Brute and Gorger. Their stats are in `data/units/`, their weapons are `bite`, `acid_spit` and `scythes`, and their AI profiles are `brood_melee` and `brood_spitter`.
@@ -177,14 +179,14 @@ A salvage army's field console, built in code and restyled in one place: `HudThe
 - The tutorial.
 - Online 1v1 (experimental).
 - Campaign 1, *First Contact*, against the Brood.
-- Endless siege, solo: one generated sector per run.
+- Endless siege, solo: generated sectors with chokepoints, a Lift Point to move on with what fits in its ring, and run upgrades.
 
 **Next:**
 - Final Brood art.
 - The second human faction and its campaign (see [`design/factions.md`](design/factions.md)).
 - An internet playtest of online 1v1.
 - A skirmish setup screen.
-- Endless: moving on to the next sector with upgrades (PR B), then online co-op (PR C).
+- Endless: online co-op with a shared Blue base (PR C).
 
 ## Online 1v1 (experimental)
 
