@@ -88,6 +88,24 @@ func _physics_process(delta: float) -> void:
 		_run_lift(tree, delta)
 
 
+## Seconds the current lift-off was given (0 when not lifting).
+func lift_total() -> float:
+	return _lift_total
+
+
+## Online co-op guest: copies the host's Lift Point (see NetSync.receive_run).
+## While lifting, the guest's Lift Point uses the nearest Blue Foundry as the
+## lifting one, so LiftPointVisual draws the countdown over it too.
+func mirror(p_open: bool, p_countdown: float, p_total: float) -> void:
+	is_open = p_open
+	countdown = p_countdown
+	_lift_total = p_total
+	if countdown < 0.0:
+		_foundry = null
+	elif not is_instance_valid(_foundry):
+		_foundry = Foundry.nearest(get_tree(), Team.Id.BLUE, global_position)
+
+
 ## Opens the Lift Point and tells the player where it is, seen from the
 ## player's nearest Foundry.
 func _open(tree: SceneTree) -> void:
@@ -95,7 +113,7 @@ func _open(tree: SceneTree) -> void:
 	opened.emit()
 	var foundry := Foundry.nearest(tree, Visibility.player_team(tree), global_position)
 	var compass := AlertMonitor.compass(global_position - foundry.global_position) if foundry else "exit"
-	EventBus.alert_raised.emit("Lift Point open (%s): drive your packed Foundry into the ring to move on. Structures stay behind." % compass, global_position, false)
+	NetSync.alert_team(tree, "Lift Point open (%s): drive your packed Foundry into the ring to move on. Structures stay behind." % compass, global_position, false)
 
 
 ## Starts a lift-off when a packed Foundry of the player is in the ring: the
@@ -110,7 +128,7 @@ func _try_start(tree: SceneTree, siege: SiegeDirector) -> void:
 	_warned = false
 	lift_started.emit()
 	siege.surge()
-	EventBus.alert_raised.emit("Lift-off in %d s: keep the packed Foundry in the ring. Units outside it stay behind." % ceili(countdown), global_position, true)
+	NetSync.alert_team(tree, "Lift-off in %d s: keep the packed Foundry in the ring. Units outside it stay behind." % ceili(countdown), global_position, true)
 
 
 ## The first packed Foundry of the player inside the ring, or null.
@@ -131,13 +149,13 @@ func _run_lift(tree: SceneTree, delta: float) -> void:
 	if not _foundry_in_ring():
 		countdown = -1.0
 		lift_aborted.emit()
-		EventBus.alert_raised.emit("Lift-off aborted: the Foundry left the ring.", global_position, true)
+		NetSync.alert_team(tree, "Lift-off aborted: the Foundry left the ring.", global_position, true)
 		return
 	countdown -= delta
 	var health := _foundry.health
 	if not _warned and health.current < health.max_health * LOW_HULL:
 		_warned = true
-		EventBus.alert_raised.emit("Foundry hull under %d%%: it is the whole run!" % roundi(LOW_HULL * 100.0), _foundry.global_position, true)
+		NetSync.alert_team(tree, "Foundry hull under %d%%: it is the whole run!" % roundi(LOW_HULL * 100.0), _foundry.global_position, true)
 	if countdown > 0.0:
 		return
 	countdown = 0.0

@@ -1,7 +1,7 @@
 class_name MainMenu
 extends Control
 ## The start screen, a field terminal: the stencilled title; on the left the
-## orders (Play, briefing, campaign, endless, tutorial, online 1v1, settings, map, Quit); on the right the
+## orders (Play, briefing, campaign, endless (solo or online co-op), tutorial, online 1v1, settings, map, Quit); on the right the
 ## screen they open: the briefing (turning wireframe and match summary), the
 ## campaign, the endless siege, the training missions or the settings (SettingsPanel). Built in code with the
 ## HUD theme.
@@ -20,6 +20,8 @@ const TYPING_TIME := 0.9
 enum Page { BRIEFING, TRAINING, SETTINGS, CAMPAIGN, ENDLESS }
 
 var _map_button: Button
+## The online lobby (1v1 from the orders, co-op from the endless page).
+var _online: OnlinePanel
 var _header: HudHeader
 ## Right-hand pages, indexed by Page.
 var _pages: Array[Control] = []
@@ -57,6 +59,7 @@ func _ready() -> void:
 	var orders := _panel(row, ORDERS_SIZE)
 	row.move_child(orders.get_parent(), 0)
 	var online_panel := OnlinePanel.new()
+	_online = online_panel
 	add_child(online_panel)
 
 	orders.add_child(HudHeader.new("ORDERS"))
@@ -183,6 +186,8 @@ func _endless_page() -> Control:
 	page.add_child(HudTheme.label(best, false, HudTheme.ACCENT))
 	var start := MenuPanel.add_button(page, "> START SOLO RUN", func(): RunState.start(get_tree()))
 	start.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var coop := MenuPanel.add_button(page, "> CO-OP ONLINE  (shared base)", func(): _online.open(true))
+	coop.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var tank := WireframeTank.new()
 	tank.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(tank)

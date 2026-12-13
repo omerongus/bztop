@@ -123,10 +123,28 @@ on) and PR C (online co-op) follow.
   - Trade-off cards (`RunUpgrade.is_trade_off`) are tinted amber.
   - Not built: waves past the quota raising the pick's tier.
 
-## PR C: online co-op (planned)
-- `NetSession` mode VERSUS / COOP. In co-op the guest is Blue. The sector is
-  sent as (run seed, depth), and the guest builds the same ground. Upgrade
-  picks are decided by the host.
+## PR C: online co-op (built)
+- Menu: ENDLESS > CO-OP ONLINE opens the lobby (same copy-paste codes as
+  1v1); the host's START RUN starts it for both.
+- Both players are Blue: one Foundry, one bank, one base. Each has a tank;
+  both can select, order and build with every Blue unit and building. The
+  guest's tank respawns free at `GuestPlayerSpawn` beside the host's and
+  leaves no wreck scrap.
+- `NetSession.mode` (VERSUS / COOP) is set by the host's load RPC, never by
+  the guest's menu. `_load_sector` sends the run seed and depth; the guest
+  mirrors the run (`RunState.follow`) before its scene loads, so both build
+  the same ground. Every sector change goes through it, so both move on
+  together.
+- The host runs the siege, the Lift Point and the picks. It sends the run's
+  state 4 times a second (waves, next-wave timer, Lift Point, offer,
+  upgrades), so the guest's top bar, ring, "LIFT n" and pick panel follow.
+- Run alerts (waves, Lift Point, upgrades) reach both players
+  (`NetSync.alert_team`). Either player picks the upgrade; the first pick
+  wins, the other is dropped.
+- Checked on Xvfb with two games: same sector seed, both tanks Blue, a
+  forced lift-off takes both to sector 2, the guest's Alt+1 (pressed twice)
+  fits one upgrade on both, a guest build order reaches the shared Foundry.
+  1v1 still makes the guest Red.
 
 ## Open ideas
 - **A reward for staying past the quota** (all four personas, PR B review).

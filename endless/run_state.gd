@@ -75,6 +75,21 @@ static func follow(p_seed: int, p_depth: int, p_waves_sent: int,
 	current.carried_scrap = -1
 
 
+## Online co-op guest: copies the host's run counters, offer and upgrades
+## (see NetSync.receive_run). Emits upgrades_changed when the picks differ, so
+## the guest's UpgradeApplier fits them to its copies.
+func mirror(p_waves_sent: int, p_waves_cleared: int, p_sector_waves: int,
+		p_kills: int, p_offer: Array, p_upgrades: Array) -> void:
+	waves_sent = p_waves_sent
+	waves_cleared = p_waves_cleared
+	sector_waves = p_sector_waves
+	kills = p_kills
+	offer.assign(p_offer)
+	if p_upgrades.size() != upgrades.size():
+		upgrades.assign(p_upgrades)
+		upgrades_changed.emit()
+
+
 ## Seed of the current sector: the same run seed and depth give the same sector.
 func sector_seed() -> int:
 	return hash([run_seed, depth]) & 0x7fffffff

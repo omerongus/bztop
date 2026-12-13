@@ -9,7 +9,7 @@ Open the project in Godot 4.7 and press F5. The main scene is the main menu (`ui
 - **PLAY**: a skirmish against the Red AI commander. Pick the map first: **Shattered Basin** (`world/map_02.tscn`, large) or **The Crossing** (`world/map_01.tscn`, small).
 - **BRIEFING**: what the game is about.
 - **CAMPAIGN**: *First Contact*, four missions against the Brood.
-- **ENDLESS**: the endless siege, solo for now. A generated sector, Brood waves that never stop growing, and your best run saved. The design is in [`design/endless.md`](design/endless.md).
+- **ENDLESS**: the endless siege, solo or online co-op (both players Blue, one shared base). A generated sector, Brood waves that never stop growing, and your best run saved. The design is in [`design/endless.md`](design/endless.md).
 - **TUTORIAL**: four training missions.
 - **ONLINE 1v1**: peer to peer, experimental.
 - **SETTINGS**.
@@ -132,6 +132,7 @@ A salvage army's field console, built in code and restyled in one place: `HudThe
   - `SiegeDirector` sends the waves (tuning in `SiegeProfile`, `data/endless/siege_normal.tres`). Waves are priced in scrap value, which their wrecks drop, so income stays tied to fighting. It also arms the pits, sends Gorgers and runs a `BroodExpansion`.
   - `LiftPoint` (at the `Exit` marker) opens after `sector_quota` waves. A packed Foundry in its ring starts a lift-off; at zero `RunState.pack_up()` stores the Blue mobile units in the ring (scene, health) and the bank, and `next_sector()` reloads `sector.tscn` one depth deeper. `SectorBuilder._arrive()` spawns them at the new entry. Its ring is drawn by `LiftPointVisual`.
   - Every `upgrade_every` waves wiped out, `RunState` owes a pick: `UpgradePanel` offers 3 `RunUpgrade`s (`data/endless/upgrades/`), and `UpgradeApplier` fits the picks to every Blue unit, building and Respawner, present and future, through multipliers on `WeaponComponent`, `Unit`, `ProductionQueue` and `Respawner`.
+  - Online co-op: `NetSession.mode` COOP makes the guest Blue (`guest_team()`). `NetSession._load_sector` loads each sector on both games from the run seed and depth (the guest mirrors the run with `RunState.follow`); the host sends the run state 4 times a second (`NetSync._run_data` / `receive_run`), and run alerts go to both (`NetSync.alert_team`). Test helper: `--net-host=DIR --net-endless=SEED`.
   - There is no Hive Core in endless sectors, so the run ends only when Blue loses its last Foundry: `RunOverScreen` (OVERRUN) shows the run, and `GameOverScreen` stands aside.
 - **The Brood** (`units/brood/`): a scripted, static enemy with no commander.
   - Units: Skitter, Stalker, Brute and Gorger. Their stats are in `data/units/`, their weapons are `bite`, `acid_spit` and `scythes`, and their AI profiles are `brood_melee` and `brood_spitter`.
@@ -179,14 +180,14 @@ A salvage army's field console, built in code and restyled in one place: `HudThe
 - The tutorial.
 - Online 1v1 (experimental).
 - Campaign 1, *First Contact*, against the Brood.
-- Endless siege, solo: generated sectors with chokepoints, a Lift Point to move on with what fits in its ring, and run upgrades.
+- Endless siege, solo or online co-op: generated sectors with chokepoints, a Lift Point to move on with what fits in its ring, and run upgrades.
 
 **Next:**
 - Final Brood art.
 - The second human faction and its campaign (see [`design/factions.md`](design/factions.md)).
 - An internet playtest of online 1v1.
 - A skirmish setup screen.
-- Endless: online co-op with a shared Blue base (PR C).
+- Endless: a reward for staying past the quota and more varied upgrades (owner's call, see the design doc).
 
 ## Online 1v1 (experimental)
 
@@ -209,8 +210,9 @@ cancel, rally point) go to the host (`NetSync.send_order` / `send_base`), which
 sends back the build queues and the match stats.
 
 Testing two games on one machine: launch one with
-`godot --path . -- --net-host=DIR [--net-start=res://world/map_02.tscn]` and
-another with `godot --path . -- --net-join=DIR`; they swap codes through files
-in DIR, and each writes what it sees to DIR/sync_host.txt / sync_guest.txt
-(see `net/net_autoconnect.gd`). Running both under `Xvfb :99` with
+`godot --path . -- --net-host=DIR [--net-start=res://world/map_02.tscn]`
+(or `--net-endless=SEED` for an endless co-op run) and another with
+`godot --path . -- --net-join=DIR`; they swap codes through files in DIR, and
+each writes what it sees to DIR/sync_host.txt / sync_guest.txt (and the run to
+run_host.txt / run_guest.txt; see `net/net_autoconnect.gd`). Running both under `Xvfb :99` with
 `--rendering-driver opengl3` keeps them off your desktop.

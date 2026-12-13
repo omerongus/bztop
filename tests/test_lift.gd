@@ -67,3 +67,25 @@ func test_carries_rule() -> void:
 		"the player's own tank is not carried")
 	assert_false(RunState.carries_values(true, true, false, false, 221.0, 220.0),
 		"a unit outside the ring stays")
+
+
+func test_mirror_copies_the_run() -> void:
+	var saved := RunState.current
+	var run := RunState.new()
+	RunState.current = run
+	var a: String = RunUpgrade.POOL[0]
+	var b: String = RunUpgrade.POOL[1]
+	var c: String = RunUpgrade.POOL[2]
+	var calls := [0]
+	run.upgrades_changed.connect(func() -> void: calls[0] += 1)
+	run.mirror(10, 8, 2, 33, [a, b, c], [a])
+	assert_eq(run.waves_sent, 10, "the host's waves sent")
+	assert_eq(run.waves_cleared, 8, "the host's waves cleared")
+	assert_eq(run.sector_waves, 2, "the host's sector waves")
+	assert_eq(run.kills, 33, "the host's kills")
+	assert_eq(run.offer, [a, b, c], "the host's offer")
+	assert_eq(run.upgrades, [a], "the host's upgrades")
+	assert_eq(calls[0], 1, "the picks changed: one signal")
+	run.mirror(10, 8, 2, 33, [a, b, c], [a])
+	assert_eq(calls[0], 1, "the same picks: no new signal")
+	RunState.current = saved

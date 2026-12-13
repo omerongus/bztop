@@ -136,6 +136,13 @@ func surge() -> void:
 	send_wave()
 
 
+## Online co-op guest: copies the host's wave number and countdown (the host
+## runs the siege; see NetSync.receive_run).
+func mirror(p_wave: int, p_countdown: float) -> void:
+	wave = p_wave
+	countdown = p_countdown
+
+
 ## Chooses the next wave's Maws and units and announces them: where from (as
 ## seen from the Foundry) and what is coming.
 func _plan_wave(scale := 1.0) -> void:
@@ -157,7 +164,7 @@ func _plan_wave(scale := 1.0) -> void:
 	for maw in _next_maws:
 		var foundry := Foundry.nearest(get_tree(), Visibility.player_team(get_tree()), maw)
 		from.append(AlertMonitor.compass(maw - foundry.global_position) if foundry else "edge")
-	EventBus.alert_raised.emit("Brood wave %d from the %s: %s." % [number, " and the ".join(from),
+	NetSync.alert_team(get_tree(), "Brood wave %d from the %s: %s." % [number, " and the ".join(from),
 		describe(_next_keys, _names)], _next_maws[0], true)
 
 
@@ -257,11 +264,11 @@ func _clear(number: int) -> void:
 			and run.waves_cleared % profile.upgrade_every == 0
 		if picks_due:
 			run.owe_pick()
-			EventBus.alert_raised.emit(
+			NetSync.alert_team(get_tree(),
 				"Upgrade ready: pick one (top of the screen, Alt+1/2/3).",
 				Vector2.INF, false)
 	wave_cleared.emit(number)
-	EventBus.alert_raised.emit("Wave %d wiped out." % number, Vector2.INF, false)
+	NetSync.alert_team(get_tree(), "Wave %d wiped out." % number, Vector2.INF, false)
 
 
 ## A Gorger from a random living pit, while fewer than gorgers_max are out.

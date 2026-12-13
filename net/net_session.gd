@@ -322,6 +322,13 @@ func net_snapshot(units: PackedFloat32Array, scrap: PackedInt32Array, you: Array
 		sync.receive_snapshot(units, scrap, you)
 
 
+@rpc("authority", "unreliable_ordered")
+func net_run(data: Array) -> void:
+	var sync := NetSync.of(get_tree())
+	if sync:
+		sync.receive_run(data)
+
+
 @rpc("authority", "unreliable")
 func net_shot(data: Array) -> void:
 	var sync := NetSync.of(get_tree())
@@ -385,3 +392,10 @@ func net_base(id: int, op: StringName, arg) -> void:
 	var sync := NetSync.of(get_tree())
 	if sync and multiplayer.is_server():
 		sync.receive_base(id, op, arg)
+
+
+@rpc("any_peer", "reliable")
+func net_pick(path: String) -> void:
+	var sync := NetSync.of(get_tree())
+	if sync and multiplayer.is_server():
+		sync.receive_pick(path)

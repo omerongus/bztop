@@ -2,8 +2,8 @@ class_name UpgradePanel
 extends CanvasLayer
 ## The run upgrade pick (ENDLESS): while a pick is owed, the three upgrades on
 ## offer sit under the top bar, styled like the HUD. Click one, or press
-## Alt+1, Alt+2 or Alt+3. The game does not pause. Guests see nothing for now
-## (online picks come with co-op).
+## Alt+1, Alt+2 or Alt+3. The game does not pause. An online guest sees the
+## host's offer and sends its pick to the host (NetSync.send_pick).
 
 ## Keys that pick the upgrade at the same index of the offer.
 const PICK_KEYS := [KEY_1, KEY_2, KEY_3]
@@ -18,6 +18,10 @@ var _panel: PanelContainer
 var _row: HBoxContainer
 ## The offer the cards show now (rebuilt whenever the offer changes).
 var _shown: Array[String] = []
+## Online guest: how many upgrades the run had when it sent its pick (-1 =
+## none sent). The offer stays hidden until the host's run has one more, so a
+## second press can't pick twice.
+var _picked_at := -1
 
 
 ## Builds the panel, hidden until a pick is owed.
@@ -60,10 +64,11 @@ func _process(_delta: float) -> void:
 	_rebuild()
 
 
-## The offer the player can pick from now: none for guests or outside a run.
+## The offer the player can pick from now: none outside a run. An online guest
+## sees the host's offer (see NetSync.receive_run).
 func _current_offer() -> Array[String]:
 	var run := RunState.current
-	if run == null or NetSession.is_guest(get_tree()):
+	if run == null or run.upgrades.size() == _picked_at:
 		return []
 	return run.offer
 
@@ -100,17 +105,24 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 ## Fits the upgrade at `index` of the offer and tells the player. The alert
-## points at their tank when they have one.
+## points at their tank when they have one. An online guest sends the pick to
+## the host instead (NetSync.send_pick).
 func _pick(index: int) -> void:
+	if NetSession.is_guest(get_tree()):
+		var sync := NetSync.of(get_tree())
+		if sync and index >= 0 and index < _shown.size():
+			sync.send_pick(_shown[index])
+			_picked_at = RunState.current.upgrades.size() if RunState.current else -1
+		return
 	var run := RunState.current
-	if run == null or NetSession.is_guest(get_tree()):
+	if run == null:
 		return
 	var upgrade := run.pick(index)
 	if upgrade == null:
 		return
 	var tank := get_tree().get_first_node_in_group(Unit.PLAYER_GROUP) as Unit
 	var at := tank.global_position if tank else Vector2.INF
-	EventBus.alert_raised.emit("%s fitted." % upgrade.display_name, at, false)
+	NetSync.alert_team(get_tree(), "%s fitted." % upgrade.display_name, at, false)
 
 
 ## Scales the panel with the HUD (Hud.ui_scale), as Hud._apply_scale does.
