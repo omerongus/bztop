@@ -4,7 +4,7 @@
 
 <p align="center"><b>Drive the tank. Command the army. Fight for every piece of scrap.</b></p>
 
-<p align="center"><i>Early build: play it from source with Godot 4.7, in three steps (<a href="#play-it">below</a>). No packaged release yet.</i></p>
+<p align="center"><i>Early build: <a href="https://omerongus.github.io/bztop/">play it in your browser</a>, or from source with Godot 4.7 (<a href="#play-it">below</a>).</i></p>
 
 BZTOP takes the idea of *Battlezone* (1998), one pilot in one hovertank who is also the commander, and plays it from the top. It is a hovertank action-strategy game. You fight at the front with your own guns while your Foundry builds, your Harvesters haul scrap home and your squads wait for orders. There is no separate strategy screen: you command from the driver's seat. And when you want the old view back, one key puts you in the cockpit.
 
@@ -75,4 +75,12 @@ The full list of controls is in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#contro
 - [docs/design/](docs/design/): the campaign and faction design documents.
 - `tools/`: the map, art and logo generators (`tools/make_logo.py` draws the logo above).
 
-Fonts: IBM Plex Mono and IBM Plex Sans Condensed (SIL Open Font License).
+## License
+
+BZTOP's code and art are free software under the
+[GNU General Public License](LICENSE), version 3 or later.
+
+Third-party parts keep their own licenses: the game is built with
+[Godot](https://godotengine.org/license) (MIT); the fonts are IBM Plex Mono
+and IBM Plex Sans Condensed ([SIL Open Font License](assets/fonts/OFL.txt));
+the add-ons carry their licenses in `addons/`.
