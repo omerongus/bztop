@@ -20,28 +20,13 @@ const GROUP := "lift_point"
 ## Ring radius (px) round the Lift Point: the Foundry must be inside it to
 ## start a lift-off, and every unit carried must be inside it at zero.
 const RADIUS := 220.0
-## Drawing layer (z index): over the fog, so the ring stays readable.
-const LAYER := 5
-## Alpha of the dashed ring while the Lift Point is closed (0..1).
-const CLOSED_ALPHA := 0.35
-## Width (px) of the dashed ring while closed, and while open or lifting.
-const CLOSED_WIDTH := 2.0
-const RING_WIDTH := 3.0
-## Width (px) of the lift-off progress arc.
-const PROGRESS_WIDTH := 6.0
-## Segments of the dashed ring; every other one is drawn.
-const DASHES := 48
-## Line segments drawn per dash and for the whole progress arc.
-const DASH_POINTS := 4
-const ARC_POINTS := 64
-
 ## Seconds left to lift-off; below 0 the Lift Point is not lifting.
 var countdown := -1.0
 ## Whether the Lift Point is open (it stays open once it is).
 var is_open := false
 ## The Foundry that started the lift-off (valid while lifting).
 var _foundry: Foundry
-## Seconds the current lift-off was given (SiegeProfile.lift_time), for the arc.
+## Seconds the current lift-off was given (SiegeProfile.lift_time).
 var _lift_total := 0.0
 ## Whether the lift-off has run (it runs once per sector).
 var _done := false
@@ -63,9 +48,16 @@ static func lift_label(lift: LiftPoint) -> String:
 	return "LIFT-OFF %d s" % ceili(lift.countdown)
 
 
+## Share of the lift-off done (0..1); 0 when not lifting.
+func progress() -> float:
+	if countdown < 0.0 or _lift_total <= 0.0:
+		return 0.0
+	return clampf(1.0 - countdown / _lift_total, 0.0, 1.0)
+
+
 func _ready() -> void:
 	add_to_group(GROUP)
-	z_index = LAYER
+	WorldView.attach(self, WorldView.KIND_LIFT_POINT)
 
 
 func _physics_process(delta: float) -> void:
@@ -91,7 +83,6 @@ func _physics_process(delta: float) -> void:
 ## player's nearest Foundry.
 func _open(tree: SceneTree) -> void:
 	is_open = true
-	queue_redraw()
 	opened.emit()
 	var foundry := Foundry.nearest(tree, Visibility.player_team(tree), global_position)
 	var compass := AlertMonitor.compass(global_position - foundry.global_position) if foundry else "exit"
@@ -110,7 +101,6 @@ func _try_start(tree: SceneTree, siege: SiegeDirector) -> void:
 	lift_started.emit()
 	siege.surge()
 	EventBus.alert_raised.emit("Lift-off in %d s: hold the ring!" % ceili(countdown), global_position, true)
-	queue_redraw()
 
 
 ## The first packed Foundry of the player inside the ring, or null.
@@ -132,10 +122,8 @@ func _run_lift(tree: SceneTree, delta: float) -> void:
 		countdown = -1.0
 		lift_aborted.emit()
 		EventBus.alert_raised.emit("Lift-off aborted: the Foundry left the ring.", global_position, true)
-		queue_redraw()
 		return
 	countdown -= delta
-	queue_redraw()
 	if countdown > 0.0:
 		return
 	countdown = 0.0
@@ -150,29 +138,3 @@ func _foundry_in_ring() -> bool:
 	return is_instance_valid(_foundry) and not _foundry.health.is_dead \
 		and _foundry.mode == MobileBuilding.Mode.PACKED \
 		and _foundry.global_position.distance_to(global_position) <= RADIUS
-
-
-func _draw() -> void:
-	var color := HudTheme.DIM_COLOR
-	color.a = CLOSED_ALPHA
-	var width := CLOSED_WIDTH
-	if is_open:
-		color = HudTheme.ACCENT
-		width = RING_WIDTH
-	if countdown >= 0.0:
-		color = HudTheme.PHOSPHOR
-		width = RING_WIDTH
-	_dashed_ring(color, width)
-	if countdown >= 0.0 and _lift_total > 0.0:
-		var progress := 1.0 - countdown / _lift_total
-		if progress > 0.0:
-			draw_arc(Vector2.ZERO, RADIUS, -PI * 0.5, -PI * 0.5 + TAU * progress,
-				ARC_POINTS, HudTheme.PHOSPHOR, PROGRESS_WIDTH)
-
-
-## The ring drawn as dashes: every other one of DASHES segments.
-func _dashed_ring(color: Color, width: float) -> void:
-	for i in DASHES:
-		if i % 2 == 0:
-			draw_arc(Vector2.ZERO, RADIUS, TAU * i / DASHES, TAU * (i + 1) / DASHES,
-				DASH_POINTS, color, width)

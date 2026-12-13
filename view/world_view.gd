@@ -46,6 +46,7 @@ const KIND_GROUND := &"ground"
 const KIND_COMMAND_OVERLAY := &"command_overlay"
 const KIND_DEBUG_OVERLAY := &"debug_overlay"
 const KIND_MINE := &"mine"
+const KIND_LIFT_POINT := &"lift_point"
 ## Effect kinds (see effect()).
 const EFFECT_EXPLOSION := &"explosion"
 
