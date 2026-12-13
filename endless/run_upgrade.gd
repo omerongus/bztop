@@ -30,6 +30,21 @@ enum Stat {
 ## name are left as they are (factor 1.0).
 @export var effects: Dictionary = {}
 
+## Whether a factor of `stat` above 1 helps the player (HULL, SPEED, VISION,
+## BUILD) rather than hurts (RELOAD, RESPAWN: those are delays).
+static func higher_is_better(stat: Stat) -> bool:
+	return stat != Stat.RELOAD and stat != Stat.RESPAWN
+
+
+## Whether this upgrade also makes something worse (a trade-off card).
+func is_trade_off() -> bool:
+	for stat in effects:
+		var factor: float = effects[stat]
+		if (factor < 1.0) == higher_is_better(stat) and factor != 1.0:
+			return true
+	return false
+
+
 ## Resource paths of every upgrade (listed here, not read from the folder, so
 ## it works in exported builds).
 const POOL: Array[String] = [

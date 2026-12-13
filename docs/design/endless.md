@@ -103,6 +103,9 @@ on) and PR C (online co-op) follow.
     (Gun Tower, Silo, Depot, Tech Center) stay behind. The player's own tank
     is not carried.
   - The run goes one sector deeper; waves keep their global number.
+  - Feedback: "LIFT n" over the lifting Foundry, a green ring with a
+    progress arc, the alert names the abort rule, and a second alert fires
+    once when the Foundry drops under 40% hull (`LiftPoint.LOW_HULL`).
 - **Upgrades: built.**
   - After every `upgrade_every` (3) waves wiped out in the run, one pick is
     owed: three different upgrades are offered and the player picks one
@@ -117,6 +120,7 @@ on) and PR C (online co-op) follow.
     speed, -10% hull), Hot Barrels (reload 25% faster, -15% sight).
   - Offers are deterministic: run seed, waves cleared and picks made.
   - Guests see no pick panel yet (online picks come with PR C).
+  - Trade-off cards (`RunUpgrade.is_trade_off`) are tinted amber.
   - Not built: waves past the quota raising the pick's tier.
 
 ## PR C: online co-op (planned)
@@ -125,9 +129,26 @@ on) and PR C (online co-op) follow.
   picks are decided by the host.
 
 ## Open ideas
+- **A reward for staying past the quota** (all four personas, PR B review).
+  Today leaving is strictly safer. Proposals: a scrap cache at the Lift
+  Point for each extra wave (adds income: against scarcity unless it is
+  paid for in Brood), a score multiplier per extra wave, or a better pick
+  (rarer card or a 4th choice). Owner's call.
+- **Upgrade variety** (3 of 4): fewer flat percentages, more build-defining
+  picks (e.g. Gun Towers fire +1 shot, Harvesters carry +5), a skip, and a
+  HUD line with the stacked totals ("hull +30%").
+- Plain 1/2/3 for picks when no build menu is open, and a timer bar.
 - More enemies (a Red commander in deeper sectors).
 - Meta-unlocks.
 - Sector modifiers (night, storms, rich but swampy).
+
+## Persona review, PR B
+BZ98 fan 7.5, StarCraft 2 7, pro RTS 7, pro FPS 7; all ship.
+- Applied: the lift-off countdown over the Foundry, the abort rule in the
+  alert, the low-hull alert during a lift-off, trade-off cards tinted.
+- Checked, no change needed: a wave wiped out during a lift-off still
+  counts toward the next pick; one offer never repeats a card.
+- Left open (above): the reward for staying, upgrade variety.
 
 ## Persona review, PR A
 **Round 1** (BZ98 fan 6.5, StarCraft 2 6, pro RTS 6, pro FPS 5.5; three

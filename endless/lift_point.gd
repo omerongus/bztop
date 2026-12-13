@@ -20,6 +20,8 @@ const GROUP := "lift_point"
 ## Ring radius (px) round the Lift Point: the Foundry must be inside it to
 ## start a lift-off, and every unit carried must be inside it at zero.
 const RADIUS := 220.0
+## Share of its hull (0..1) under which a lifting Foundry raises an alert.
+const LOW_HULL := 0.4
 ## Seconds left to lift-off; below 0 the Lift Point is not lifting.
 var countdown := -1.0
 ## Whether the Lift Point is open (it stays open once it is).
@@ -28,6 +30,8 @@ var is_open := false
 var _foundry: Foundry
 ## Seconds the current lift-off was given (SiegeProfile.lift_time).
 var _lift_total := 0.0
+## Whether the low-hull warning was given during this lift-off.
+var _warned := false
 ## Whether the lift-off has run (it runs once per sector).
 var _done := false
 
@@ -46,6 +50,11 @@ static func lift_label(lift: LiftPoint) -> String:
 	if lift.countdown < 0.0:
 		return "LIFT OPEN"
 	return "LIFT-OFF %d s" % ceili(lift.countdown)
+
+
+## The Foundry lifting off, or null when there is no lift-off.
+func lifting_foundry() -> Foundry:
+	return _foundry if countdown >= 0.0 and is_instance_valid(_foundry) else null
 
 
 ## Share of the lift-off done (0..1); 0 when not lifting.
@@ -98,9 +107,10 @@ func _try_start(tree: SceneTree, siege: SiegeDirector) -> void:
 	_foundry = foundry
 	_lift_total = siege.profile.lift_time
 	countdown = _lift_total
+	_warned = false
 	lift_started.emit()
 	siege.surge()
-	EventBus.alert_raised.emit("Lift-off in %d s: hold the ring!" % ceili(countdown), global_position, true)
+	EventBus.alert_raised.emit("Lift-off in %d s: keep the packed Foundry in the ring. Units outside it stay behind." % ceili(countdown), global_position, true)
 
 
 ## The first packed Foundry of the player inside the ring, or null.
@@ -124,6 +134,10 @@ func _run_lift(tree: SceneTree, delta: float) -> void:
 		EventBus.alert_raised.emit("Lift-off aborted: the Foundry left the ring.", global_position, true)
 		return
 	countdown -= delta
+	var health := _foundry.health
+	if not _warned and health.current < health.max_health * LOW_HULL:
+		_warned = true
+		EventBus.alert_raised.emit("Foundry hull under %d%%: it is the whole run!" % roundi(LOW_HULL * 100.0), _foundry.global_position, true)
 	if countdown > 0.0:
 		return
 	countdown = 0.0

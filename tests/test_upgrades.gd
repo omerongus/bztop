@@ -72,3 +72,12 @@ func test_factor_stacks() -> void:
 func test_profile_upgrade_every() -> void:
 	var profile := load(SiegeDirector.DEFAULT_PROFILE) as SiegeProfile
 	assert_eq(profile.upgrade_every, 3, "one pick every 3 waves cleared")
+
+
+func test_trade_off_cards() -> void:
+	var trade_offs := []
+	for upgrade in RunUpgrade.load_pool():
+		if upgrade.is_trade_off():
+			trade_offs.append(upgrade.display_name)
+	trade_offs.sort()
+	assert_eq(trade_offs, ["Hot Barrels", "Stripped Armour"], "only the cards with a cost are trade-offs")

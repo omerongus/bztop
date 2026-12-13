@@ -81,6 +81,8 @@ func _rebuild() -> void:
 		card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		card.custom_minimum_size.x = CARD_WIDTH
 		card.add_theme_font_size_override("font_size", HudTheme.SMALL_FONT_SIZE)
+		if upgrade.is_trade_off():
+			card.add_theme_color_override("font_color", HudTheme.ACCENT)
 		card.pressed.connect(_pick.bind(i))
 		_row.add_child(card)
 
