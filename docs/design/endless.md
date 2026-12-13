@@ -68,6 +68,28 @@ on) and PR C (online co-op) follow.
 - UI: ENDLESS page in the main menu; WAVE / NEXT / SECTOR in the top bar;
   OVERRUN screen; NEW RUN in the pause menu.
 
+## Chokepoints (generator pass)
+- A **wall** of ridge pieces (110–140 px radius, 200–260 px high, so their
+  flanks are cliffs) crosses each sector at 50–60% of the way from the entry
+  to the far edge. It runs past both side edges.
+- It has **one or two gaps** (two in 65% of sectors), each 280–340 px wide.
+  Corridors cross a gap straight along the entry's normal, 160 px each way.
+  Two gaps need at least 150 px of wall between them, or the sector keeps one.
+- A wall stretch ends 0.9 of a radius from its gap, at the cliff edge, so the
+  gap is open for about its drawn width.
+- **Sides.** The front (the two front Maws, the exit, every pit and Expand
+  marker) lies beyond the wall, and pits and markers sit at least 200 px past
+  it. The front is reached only through the gaps. The base side holds the
+  entry, the home field, a safe second field and the flank Maw.
+- **Flank.** The flank Maw (`maws[2]`) sits on the base side, at least 300 px
+  behind the wall and 1200 px from the entry. `SiegeDirector` sends waves
+  from it only from `split_wave` on: the flank opens with the split waves.
+- **Throats.** No non-wall landform or lake comes within 150 px of a gap's
+  throat. `_repair()` drops wall pieces only after every other landform.
+- Tests: one or two gaps; at least 95% of the lines across the wall (outside
+  the gaps) blocked; each gap open on its throat and 150–420 px wide; the side
+  rules. All over the same 30 seeds as the soundness test.
+
 ## PR B: move on (planned)
 - The Lift Point opens after 5 waves in a sector. Drive the **packed**
   Foundry into its ring to start a ~20 s lift-off with a surge wave. At zero,

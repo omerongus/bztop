@@ -26,6 +26,9 @@ const CHECK_INTERVAL := 0.5
 const DEFAULT_PROFILE := "res://data/endless/siege_normal.tres"
 ## Share of a split wave that comes from its first Maw.
 const SPLIT_SHARE := 0.6
+## Name of the flank Maw marker (layout index 2, on the base side of the
+## wall). It opens with the split waves: earlier waves come from the front.
+const FLANK_MAW := "Maw3"
 
 ## Tuning of this siege.
 @export var profile: SiegeProfile
@@ -129,13 +132,14 @@ func send_wave() -> Array[Unit]:
 func _plan_wave() -> void:
 	var number := wave + 1
 	var run := RunState.current
-	_next_maws = [_pick_maw()]
-	if number >= profile.split_wave:
-		var second := _pick_maw()
+	var split := number >= profile.split_wave
+	_next_maws = [_pick_maw(split)]
+	if split:
+		var second := _pick_maw(true)
 		for i in 8:
 			if second != _next_maws[0]:
 				break
-			second = _pick_maw()
+			second = _pick_maw(true)
 		if second != _next_maws[0]:
 			_next_maws.append(second)
 	var budget := profile.budget(number, run.depth if run else 0, GameRules.difficulty())
@@ -207,14 +211,16 @@ func _costs_for(number: int) -> Dictionary:
 	return result
 
 
-## A random Maw marker of the sector (the map centre if it has none).
-func _pick_maw() -> Vector2:
+## A random Maw marker of the sector (the map centre if it has none). The
+## flank Maw (FLANK_MAW) is left out unless `flank_open`, from the split waves.
+func _pick_maw(flank_open: bool) -> Vector2:
 	var scene_root := get_tree().current_scene
 	var markers := scene_root.get_node_or_null("Markers") if scene_root else null
 	var maws: Array[Vector2] = []
 	if markers:
 		for child in markers.get_children():
-			if String(child.name).begins_with(MAW_PREFIX):
+			var marker_name := String(child.name)
+			if marker_name.begins_with(MAW_PREFIX) and (flank_open or marker_name != FLANK_MAW):
 				maws.append((child as Node2D).global_position)
 	if maws.is_empty():
 		return Vector2.ZERO
