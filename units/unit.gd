@@ -55,6 +55,11 @@ var controller: Controller
 ## Team this unit passes for, or -1: a vehicle stolen from that team keeps
 ## its colours, and that team's AI leaves it alone until it attacks (reveal()).
 var disguise_team := -1
+## Share of its value (UnitStats.scrap_value) this unit's wreck leaves, on top
+## of the salvage rule; carried cargo always drops whole. ENDLESS lowers it
+## for the Brood, who cost nothing (SiegeProfile.brood_salvage), and for the
+## player's free respawned tank (Respawner.wreck_salvage).
+var salvage_factor := 1.0
 ## Ground under the unit (null = open ground); updated every physics frame.
 var terrain: TerrainType
 ## Online guest: where the host last put this unit (INF = not yet), and its
@@ -263,7 +268,7 @@ func _on_died() -> void:
 ## Leaves scrap where the unit died: its value times the salvage rule, plus
 ## any carried cargo, in pieces of up to WRECK_PIECE_VALUE.
 func _drop_wreck_scrap() -> void:
-	var total := GameRules.wreck_scrap(stats.scrap_value, GameRules.salvage_multiplier(), cargo.unload() if cargo else 0)
+	var total := GameRules.wreck_scrap(stats.scrap_value, GameRules.salvage_multiplier() * salvage_factor, cargo.unload() if cargo else 0)
 	while total > 0:
 		var piece := mini(total, WRECK_PIECE_VALUE)
 		total -= piece

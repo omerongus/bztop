@@ -23,9 +23,11 @@ func test_budget_grows_with_waves_and_sectors() -> void:
 func test_units_unlock_by_wave() -> void:
 	var profile := load(SiegeDirector.DEFAULT_PROFILE) as SiegeProfile
 	assert_eq(profile.unlocked(1), PackedStringArray(["skitter"]))
-	assert_true(profile.unlocked(3).has("stalker"), "Stalkers from wave 3")
-	assert_false(profile.unlocked(6).has("brute"), "no Brutes before wave 7")
-	assert_true(profile.unlocked(7).has("brute"), "Brutes from wave 7")
+	assert_false(profile.unlocked(3).has("stalker"), "no Stalkers before wave 4")
+	assert_true(profile.unlocked(4).has("stalker"), "Stalkers from wave 4")
+	assert_false(profile.unlocked(7).has("brute"), "no Brutes before wave 8")
+	assert_true(profile.unlocked(8).has("brute"), "Brutes from wave 8")
+	assert_true(profile.gorger_wave > profile.unlock_waves[1], "Gorgers come after the Stalkers, one new threat at a time")
 	for key in profile.unit_keys:
 		assert_true(Brood.SCENES.has(key), "%s is a Brood unit" % key)
 
@@ -61,3 +63,23 @@ func test_best_run() -> void:
 	assert_true(RunState.is_better(5, 3, 5, 2), "same waves, deeper wins")
 	assert_false(RunState.is_better(5, 2, 5, 2), "a tie is not a new best")
 	assert_false(RunState.is_better(4, 9, 5, 1), "fewer waves lose")
+
+
+func test_wave_warning_names_the_units() -> void:
+	var keys := PackedStringArray(["skitter", "skitter", "stalker", "skitter"])
+	var names := {"skitter": "Skitter", "stalker": "Stalker"}
+	assert_eq(SiegeDirector.describe(keys, names), "3 Skitters, 1 Stalker")
+	assert_eq(SiegeDirector.describe(PackedStringArray(["brute"]), {}), "1 Brute")
+	assert_eq(SiegeDirector.describe(PackedStringArray(), names), "nothing")
+
+
+## Scrap scarcity: what nobody paid for must not turn into much scrap.
+func test_free_units_leave_little_scrap() -> void:
+	var profile := load(SiegeDirector.DEFAULT_PROFILE) as SiegeProfile
+	assert_true(profile.brood_salvage < 1.0, "Brood wrecks leave less than their value")
+	assert_eq(GameRules.wreck_scrap(50, 1.0 * profile.brood_salvage, 0), roundi(50 * profile.brood_salvage))
+	assert_eq(GameRules.wreck_scrap(50, 0.0, 15), 15, "cargo always drops whole")
+	var sector := (load(RunState.SECTOR_SCENE) as PackedScene).instantiate()
+	assert_eq((sector.get_node("Spawns/PlayerSpawn") as Respawner).wreck_salvage, 0.0,
+		"the free respawned tank leaves no scrap")
+	sector.free()

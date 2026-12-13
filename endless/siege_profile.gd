@@ -3,16 +3,15 @@ class_name SiegeProfile
 extends Resource
 ## Tuning of the endless siege (SiegeDirector): when Brood waves come, how
 ## big they grow, what they hold, and how the Spawning Pits behave. Waves are
-## priced in scrap value (UnitStats.scrap_value), which is also what their
-## wrecks drop, so a wave's loot is at most its budget: income stays tied to
-## fighting and scrap stays scarce.
+## priced in scrap value (UnitStats.scrap_value); their wrecks leave only
+## brood_salvage of it, so fighting pays a little and scrap stays scarce.
 
 ## Seconds before wave 1 (time to deploy the Foundry and get a Harvester out).
 @export var first_delay := 75.0
 ## Seconds between waves.
 @export var interval := 55.0
 ## Seconds before a wave when its Maw is announced (alert and minimap ping).
-@export var warning_time := 12.0
+@export var warning_time := 20.0
 ## Scrap value of wave 1.
 @export var base_budget := 60
 ## Scrap value added per wave.
@@ -24,11 +23,17 @@ extends Resource
 ## Brood unit keys (Brood.SCENES) waves can hold...
 @export var unit_keys := PackedStringArray(["skitter", "stalker", "brute"])
 ## ...and the wave each one first appears in (same order).
-@export var unlock_waves := PackedInt32Array([1, 3, 7])
+@export var unlock_waves := PackedInt32Array([1, 4, 8])
 ## Most wave units alive at once; a wave's units beyond it are not sent.
-@export var max_alive := 45
+@export var max_alive := 30
+## From this wave on, a wave comes from two Maws at once (SPLIT_SHARE of it
+## from the first, the rest from the second).
+@export var split_wave := 6
+## Share of their value the Brood's wrecks leave. They cost nothing, so whole
+## wrecks would be free income; Gorger cargo (eaten scrap) still drops whole.
+@export_range(0.0, 1.0, 0.05) var brood_salvage := 0.4
 ## From this wave on, the pits keep Gorgers out eating scrap.
-@export var gorger_wave := 3
+@export var gorger_wave := 5
 ## Most Gorgers alive at once.
 @export var gorgers_max := 2
 ## Spawning Pits: seconds between their own small waves, units per wave, most

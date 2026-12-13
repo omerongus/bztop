@@ -5,6 +5,7 @@ extends Node
 ## before each one, counts the waves wiped out, arms the Spawning Pits, keeps
 ## Gorgers out eating scrap and lets new pits grow (BroodExpansion). The host
 ## runs it; online guests only show it. Tuning: SiegeProfile.
+## Wrecks of the Brood leave only SiegeProfile.brood_salvage of their value.
 
 ## Emitted when wave `number` is sent from `maw`.
 signal wave_started(number: int, maw: Vector2)
@@ -23,6 +24,8 @@ const GORGER_DISTANCE := 55.0
 const CHECK_INTERVAL := 0.5
 ## Profile used when none is set.
 const DEFAULT_PROFILE := "res://data/endless/siege_normal.tres"
+## Share of a split wave that comes from its first Maw.
+const SPLIT_SHARE := 0.6
 
 ## Tuning of this siege.
 @export var profile: SiegeProfile
@@ -35,8 +38,12 @@ var countdown := 0.0
 var _waves := {}
 ## Gorgers sent by this director that may still be alive.
 var _gorgers: Array[Unit] = []
-## Maw of the next wave once announced (Vector2.INF before).
-var _next_maw := Vector2.INF
+## Maws of the next wave once announced (empty before).
+var _next_maws: Array[Vector2] = []
+## Units of the next wave once announced.
+var _next_keys := PackedStringArray()
+## Display name of each Brood unit key (cache).
+var _names := {}
 ## Scrap value of each Brood unit key (cache).
 var _costs := {}
 ## Seconds until the next check of the waves (_check_waves()).
@@ -61,7 +68,7 @@ func _ready() -> void:
 	var expansion := BroodExpansion.new()
 	expansion.interval = profile.expansion_interval
 	add_child(expansion)
-	EventBus.unit_spawned.connect(_arm_pit)
+	EventBus.unit_spawned.connect(_adopt_brood)
 	EventBus.unit_destroyed.connect(_on_unit_destroyed)
 	_arm_existing_pits.call_deferred()
 
@@ -77,40 +84,86 @@ func _physics_process(delta: float) -> void:
 		_check_timer = CHECK_INTERVAL
 		_check_waves()
 	countdown -= delta
-	if not _next_maw.is_finite() and countdown <= profile.warning_time:
-		_next_maw = _pick_maw()
-		EventBus.alert_raised.emit("Brood wave %d incoming. Contact on the tacmap." % (wave + 1), _next_maw, true)
+	if _next_maws.is_empty() and countdown <= profile.warning_time:
+		_plan_wave()
 	if countdown <= 0.0:
 		send_wave()
 
 
-## Sends the next wave now; returns its units.
+## Sends the next wave now (planning it first if it was not announced);
+## returns its units.
 func send_wave() -> Array[Unit]:
+	if _next_maws.is_empty():
+		_plan_wave()
 	wave += 1
 	var run := RunState.current
 	if run:
 		run.waves_sent = wave
-	var maw := _next_maw if _next_maw.is_finite() else _pick_maw()
-	_next_maw = Vector2.INF
+	var maws := _next_maws
+	var keys := _next_keys
+	_next_maws = []
+	_next_keys = PackedStringArray()
 	countdown = profile.interval
-	var budget := profile.budget(wave, run.depth if run else 0, GameRules.difficulty())
-	var keys := compose(budget, _costs_for(wave), _rng)
 	var room := maxi(profile.max_alive - _alive_count(), 0)
-	var target := Brood.default_target(get_tree(), maw)
+	keys = keys.slice(0, room)
+	var first_share := ceili(keys.size() * SPLIT_SHARE) if maws.size() > 1 else keys.size()
 	var made: Array[Unit] = []
-	for key in keys.slice(0, room):
+	for i in keys.size():
+		var maw: Vector2 = maws[0] if i < first_share else maws[1]
 		var spot := maw + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf() * SPAWN_SPREAD
-		var unit := Brood.spawn(get_tree(), key, Terrain.open_spot(get_tree(), spot))
+		var unit := Brood.spawn(get_tree(), keys[i], Terrain.open_spot(get_tree(), spot))
 		if unit:
-			Brood.send(unit, target)
+			Brood.send(unit, Brood.default_target(get_tree(), maw))
 			made.append(unit)
 	_waves[wave] = made
 	if wave >= profile.gorger_wave:
 		_send_gorger()
-	wave_started.emit(wave, maw)
+	wave_started.emit(wave, maws[0])
 	if made.is_empty():
 		_clear(wave)
 	return made
+
+
+## Chooses the next wave's Maws and units and announces them: where from (as
+## seen from the Foundry) and what is coming.
+func _plan_wave() -> void:
+	var number := wave + 1
+	var run := RunState.current
+	_next_maws = [_pick_maw()]
+	if number >= profile.split_wave:
+		var second := _pick_maw()
+		for i in 8:
+			if second != _next_maws[0]:
+				break
+			second = _pick_maw()
+		if second != _next_maws[0]:
+			_next_maws.append(second)
+	var budget := profile.budget(number, run.depth if run else 0, GameRules.difficulty())
+	_next_keys = compose(budget, _costs_for(number), _rng)
+	var from := PackedStringArray()
+	for maw in _next_maws:
+		var foundry := Foundry.nearest(get_tree(), Visibility.player_team(get_tree()), maw)
+		from.append(AlertMonitor.compass(maw - foundry.global_position) if foundry else "edge")
+	EventBus.alert_raised.emit("Brood wave %d from the %s: %s." % [number, " and the ".join(from),
+		describe(_next_keys, _names)], _next_maws[0], true)
+
+
+## What a wave holds, for the warning: "3 Skitters, 1 Stalker" (keys in the
+## order they first appear; `names` maps a key to its display name, else the
+## key is capitalized).
+static func describe(keys: PackedStringArray, names: Dictionary) -> String:
+	var order: Array[String] = []
+	var counts := {}
+	for key in keys:
+		if not counts.has(key):
+			order.append(key)
+			counts[key] = 0
+		counts[key] += 1
+	var parts := PackedStringArray()
+	for key in order:
+		var unit_name: String = names.get(key, key.capitalize())
+		parts.append("%d %s%s" % [counts[key], unit_name, "s" if counts[key] > 1 else ""])
+	return ", ".join(parts) if not parts.is_empty() else "nothing"
 
 
 ## Units for a wave: random picks among `costs` (Brood key -> scrap value,
@@ -149,6 +202,7 @@ func _costs_for(number: int) -> Dictionary:
 		if not _costs.has(key):
 			var stats := load("res://data/units/%s.tres" % key) as UnitStats
 			_costs[key] = stats.scrap_value if stats else 0
+			_names[key] = stats.display_name if stats else key.capitalize()
 		result[key] = _costs[key]
 	return result
 
@@ -220,10 +274,20 @@ func _arm_pit(node: Node) -> void:
 	spawner.wake()
 
 
-## Arms the pits the sector starts with.
+## Adopts the Brood the sector starts with (pits).
 func _arm_existing_pits() -> void:
 	for node in get_tree().get_nodes_in_group(Unit.ALL_GROUP):
-		_arm_pit(node)
+		_adopt_brood(node)
+
+
+## Every Brood unit of the sector: its wreck leaves only brood_salvage of its
+## value, and a pit gets its spawner armed.
+func _adopt_brood(node: Node) -> void:
+	var unit := node as Unit
+	if unit == null or unit.team != Brood.TEAM:
+		return
+	unit.salvage_factor = profile.brood_salvage
+	_arm_pit(unit)
 
 
 ## Counts the Brood destroyed in the run.

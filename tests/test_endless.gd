@@ -67,3 +67,20 @@ func test_lakes_and_soft_ground_stay_off_the_entry_and_corridors() -> void:
 					for i in 21:
 						var p: Vector2 = segment[0].lerp(segment[1], i / 20.0)
 						assert_false(Geometry2D.is_point_in_polygon(p - zone.position, zone.polygon), "seed %d: lake off corridor" % s)
+
+
+func test_maws_make_a_front() -> void:
+	for s in SEEDS:
+		var layout := SectorLayout.generate(4000 + s)
+		var front := layout.maws.slice(0, 2)
+		for maw: Vector2 in front:
+			assert_true(maw.distance_to(layout.exit) >= SectorLayout.MIN_MAW_EXIT_DISTANCE, "seed %d: maw off the exit" % s)
+		# Inward normal of the entry's edge: the front Maws are on the far edge.
+		var inward := Vector2(0, -signf(layout.entry.y))
+		if is_equal_approx(absf(layout.entry.x), SectorLayout.HALF_SIZE.x - SectorLayout.EDGE_INSET):
+			inward = Vector2(-signf(layout.entry.x), 0)
+		for maw: Vector2 in front:
+			assert_gt((maw - layout.entry).dot(inward), 1500.0, "seed %d: front maw across from the entry" % s)
+		for i in layout.maws.size():
+			for j in range(i + 1, layout.maws.size()):
+				assert_true(layout.maws[i].distance_to(layout.maws[j]) >= SectorLayout.MAW_SPACING, "seed %d: maws apart" % s)

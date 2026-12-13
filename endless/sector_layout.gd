@@ -32,7 +32,7 @@ const HOME_FIELD_PIECES := 12
 const FIELD_COUNT := 5
 ## Spawning Pits at the start.
 const PIT_COUNT := 2
-## Maws: one on each edge but the entry's.
+## Maws: two on the edge across from the entry (the front), one flank.
 const MAW_COUNT := 3
 ## Markers where new pits may grow (BroodExpansion).
 const EXPAND_COUNT := 4
@@ -47,6 +47,9 @@ const LAKE_COUNT := 2
 ## Least distance (px) from the entry to a pit, a Maw, an Expand marker.
 const MIN_PIT_DISTANCE := 1300.0
 const MIN_MAW_DISTANCE := 1500.0
+## Least distance (px) from a Maw to the exit, and between two Maws.
+const MIN_MAW_EXIT_DISTANCE := 500.0
+const MAW_SPACING := 600.0
 const MIN_EXPAND_DISTANCE := 1000.0
 ## Least distance (px) between two pits, and between Expand markers and pits.
 const PIT_SPACING := 600.0
@@ -264,16 +267,45 @@ func _pick(rng: RandomNumberGenerator, inset: float, rule: Callable, fallback :=
 	return point if fallback else Vector2.INF
 
 
+## Two Maws on the edge across from the entry and a flank Maw on one of the
+## side edges, all far from the entry, the exit and each other.
 func _place_maws(rng: RandomNumberGenerator, entry_side: int) -> void:
-	for side in 4:
-		if side == entry_side:
-			continue
-		var point := Vector2.ZERO
-		for i in PLACE_TRIES:
-			point = edge_point(side, rng.randf_range(-0.8, 0.8), MAW_INSET)
-			if point.distance_to(entry) >= MIN_MAW_DISTANCE:
-				break
-		maws.append(point)
+	var front := opposite(entry_side)
+	var sides := [0, 1, 2, 3].filter(func(s: int) -> bool: return s != entry_side and s != front)
+	var flank: int = sides[rng.randi_range(0, sides.size() - 1)]
+	# The two front Maws are chosen together (one alone can leave no room for the other).
+	var best_pair: Array[Vector2] = []
+	var best_slack := -INF
+	for i in PLACE_TRIES * 2:
+		var a := edge_point(front, rng.randf_range(-0.9, 0.9), MAW_INSET)
+		var b := edge_point(front, rng.randf_range(-0.9, 0.9), MAW_INSET)
+		var slack := minf(minf(_maw_slack(a), _maw_slack(b)), a.distance_to(b) - MAW_SPACING)
+		if slack > best_slack:
+			best_pair = [a, b]
+			best_slack = slack
+		if slack >= 0.0:
+			break
+	maws.append_array(best_pair)
+	var best := Vector2.ZERO
+	best_slack = -INF
+	for i in PLACE_TRIES:
+		var point := edge_point(flank, rng.randf_range(-0.9, 0.9), MAW_INSET)
+		var slack := _maw_slack(point)
+		if slack > best_slack:
+			best = point
+			best_slack = slack
+		if slack >= 0.0:
+			break
+	maws.append(best)
+
+
+## How far (px) a Maw at `point` is beyond its nearest limit (entry, exit,
+## other Maws); negative when it breaks one.
+func _maw_slack(point: Vector2) -> float:
+	var slack := minf(point.distance_to(entry) - MIN_MAW_DISTANCE, point.distance_to(exit) - MIN_MAW_EXIT_DISTANCE)
+	for maw in maws:
+		slack = minf(slack, point.distance_to(maw) - MAW_SPACING)
+	return slack
 
 
 func _place_pits(rng: RandomNumberGenerator) -> void:

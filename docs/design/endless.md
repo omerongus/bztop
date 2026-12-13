@@ -85,3 +85,35 @@ on) and PR C (online co-op) follow.
 - More enemies (a Red commander in deeper sectors).
 - Meta-unlocks.
 - Sector modifiers (night, storms, rich but swampy).
+
+## Persona review, PR A
+**Round 1** (BZ98 fan 6.5, StarCraft 2 6, pro RTS 6, pro FPS 5.5; three
+said ship after fixes, the FPS player said don't ship as is):
+- **Scrap leak (3 of 4).** In an unattended run, scrap on the map climbed
+  from 300 to 720. Two sources added scrap nobody had paid for:
+  - Brood wrecks at full value. The Brood cost nothing, so that was new
+    income.
+  - The player's free respawned tank, which dropped 50 per death.
+
+  Fixed: Brood wrecks leave `brood_salvage` = 40% of their value (Gorger
+  cargo still drops whole, since it is eaten scrap). In endless, the
+  respawned tank leaves nothing (`Respawner.wreck_salvage` = 0).
+  *Open for the owner:* skirmish has the same free-respawn wreck (50 scrap
+  per player death) and is unchanged.
+- **Two new threats in one wave.** Stalkers and Gorgers both came at wave
+  3. Now: Stalker at wave 4, Gorgers at 5, Brute at 8.
+- **Warnings.** They now come 20 s ahead (was 12 s) and say the direction
+  from your Foundry and what is coming ("from the north-east: 3 Skitters,
+  1 Stalker").
+- **No front.** Two Maws now sit on the edge across from the entry, with
+  one flank Maw. From wave 6, waves split 60/40 between two Maws. At most
+  30 wave units are alive (was 45), so fights stay readable.
+- **Not done yet:** generated chokepoints (ridge or lake gaps 150–250 px
+  wide between the entry and the middle) and steep relief biased toward
+  the interior. That is the next generator iteration.
+- **Rejected:** pacing advice that contradicted itself (first wave at 45,
+  50 or 110 s); it stays at 75 s. Also rejected: making the replacement
+  tank free or invulnerable, which would extend the pilot loop the owner
+  turned down.
+- **Ideas for PR B:** a lift-off surge at 1.5× the wave budget, upgrade
+  trade-offs (+damage / −hull), staying past the quota should pay more.
