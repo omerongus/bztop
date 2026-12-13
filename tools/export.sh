@@ -48,11 +48,13 @@ rm -f .godot/extension_list.cfg
 export_preset "Web" build/web/index.html
 
 for target in linux windows web; do
+	cp LICENSE "build/$target/LICENSE.txt"
 	cp assets/fonts/OFL.txt "build/$target/FONT-LICENSE.txt"
 	(cd "build/$target" && zip -qr "../../dist/BZTOP-$target.zip" .)
 done
 # The macOS export is already a zip: add the licences next to the app.
 cp build/macos/BZTOP-macos.zip dist/
+cp LICENSE build/macos/LICENSE.txt
 cp assets/fonts/OFL.txt build/macos/FONT-LICENSE.txt
-(cd build/macos && zip -qr ../../dist/BZTOP-macos.zip licenses FONT-LICENSE.txt)
+(cd build/macos && zip -qr ../../dist/BZTOP-macos.zip licenses *LICENSE.txt)
 ls -l dist
