@@ -7,6 +7,8 @@ extends CanvasLayer
 
 ## Keys that pick the upgrade at the same index of the offer.
 const PICK_KEYS := [KEY_1, KEY_2, KEY_3]
+## Group of the visible card panel: alerts (AlertFeed) stay below it.
+const GROUP := "upgrade_panel"
 ## Width (px, unscaled) of each upgrade card.
 const CARD_WIDTH := 140.0
 
@@ -43,6 +45,7 @@ func _ready() -> void:
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_panel.grow_vertical = Control.GROW_DIRECTION_END
 	_root.add_child(_panel)
+	_panel.add_to_group(GROUP)
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(column)

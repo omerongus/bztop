@@ -108,7 +108,8 @@ func send_wave() -> Array[Unit]:
 	_next_maws = []
 	_next_keys = PackedStringArray()
 	countdown = profile.interval
-	var room := maxi(profile.max_alive - _alive_count(), 0)
+	var cap := profile.max_alive + (profile.coop_alive_bonus if _coop() else 0)
+	var room := maxi(cap - _alive_count(), 0)
 	keys = keys.slice(0, room)
 	var first_share := ceili(keys.size() * SPLIT_SHARE) if maws.size() > 1 else keys.size()
 	var made: Array[Unit] = []
@@ -158,7 +159,8 @@ func _plan_wave(scale := 1.0) -> void:
 			second = _pick_maw(true)
 		if second != _next_maws[0]:
 			_next_maws.append(second)
-	var budget := int(profile.budget(number, run.depth if run else 0, GameRules.difficulty()) * scale)
+	var players := profile.coop_scale if _coop() else 1.0
+	var budget := int(profile.budget(number, run.depth if run else 0, GameRules.difficulty()) * scale * players)
 	_next_keys = compose(budget, _costs_for(number), _rng)
 	var from := PackedStringArray()
 	for maw in _next_maws:
@@ -324,3 +326,9 @@ func _on_unit_destroyed(unit: Node) -> void:
 	var run := RunState.current
 	if run and unit.get("team") == Brood.TEAM:
 		run.kills += 1
+
+
+## Whether this is an online co-op run (two players: bigger waves).
+func _coop() -> bool:
+	var session := NetSession.of(get_tree())
+	return NetSession.is_online(get_tree()) and session.mode == NetSession.Mode.COOP

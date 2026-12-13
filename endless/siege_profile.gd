@@ -50,6 +50,10 @@ extends Resource
 @export var lift_time := 20.0
 ## Budget factor of the surge wave a lift-off brings (times the wave's budget).
 @export var surge_scale := 1.5
+## Online co-op (two players, one shared base): wave budget factor, and extra
+## wave units alive at once. Scrap is not scaled: the bank stays scarce.
+@export var coop_scale := 1.5
+@export var coop_alive_bonus := 10
 ## Waves cleared in a run per upgrade pick owed (1 of 3 is offered each time).
 @export var upgrade_every := 3
 

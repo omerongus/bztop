@@ -32,6 +32,8 @@ func test_profile_has_lift_rules() -> void:
 	assert_eq(profile.sector_quota, 5, "waves to clear before the Lift Point opens")
 	assert_eq(profile.lift_time, 20.0, "lift-off countdown (s)")
 	assert_eq(profile.surge_scale, 1.5, "surge wave budget factor")
+	assert_eq(profile.coop_scale, 1.5, "co-op wave budget factor (two players)")
+	assert_eq(profile.coop_alive_bonus, 10, "co-op extra wave units alive")
 
 
 func test_follow_mirrors_the_host() -> void:

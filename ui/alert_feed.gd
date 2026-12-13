@@ -46,11 +46,13 @@ func _on_alert(text: String, _position: Vector2, urgent: bool) -> void:
 
 
 func _process(delta: float) -> void:
-	# Stay below the tutorial panel, so alerts never cover the instructions.
-	var tips := get_tree().get_first_node_in_group(TutorialPanel.GROUP) as Control
+	# Stay below the tutorial panel and the upgrade cards, so alerts never
+	# cover the instructions or a pick.
 	var top := 44.0
-	if tips and tips.is_visible_in_tree():
-		top = maxf(top, tips.get_global_rect().end.y + 6.0)
+	for group in [TutorialPanel.GROUP, UpgradePanel.GROUP]:
+		var panel := get_tree().get_first_node_in_group(group) as Control
+		if panel and panel.is_visible_in_tree():
+			top = maxf(top, panel.get_global_rect().end.y + 6.0)
 	_holder.offset_top = top
 	for label in _box.get_children():
 		var age: float = label.get_meta("age") + delta

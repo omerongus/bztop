@@ -145,6 +145,8 @@ on) and PR C (online co-op) follow.
   forced lift-off takes both to sector 2, the guest's Alt+1 (pressed twice)
   fits one upgrade on both, a guest build order reaches the shared Foundry.
   1v1 still makes the guest Red.
+- Two players get bigger waves: budget x `coop_scale` (1.5) and
+  `coop_alive_bonus` (10) more wave units alive. Scrap is not scaled.
 
 ## Open ideas
 - **A reward for staying past the quota** (all four personas, PR B review).
@@ -159,6 +161,23 @@ on) and PR C (online co-op) follow.
 - More enemies (a Red commander in deeper sectors).
 - Meta-unlocks.
 - Sector modifiers (night, storms, rich but swampy).
+
+## Persona review, PR C
+BZ98 fan 7, StarCraft 2 6.5, pro FPS 6.5 (ship as a beta), pro RTS 6 (ship
+as a beta).
+- Applied: waves scaled for two players (all four: x1.5-1.6, not x2, scrap
+  unscaled); alerts drop below the upgrade cards (3 of 4 saw the overlap).
+- Left open for the owner:
+  - Partner awareness (3 of 4): a name tag and a distinct tacmap blip on
+    the other player's tank, a "partner down, respawn in n s" alert, a ping
+    hotkey.
+  - Shared control (3 of 4): show who gave an order or queued a build, or a
+    short lock so two clicks don't fight.
+  - Picks (all four): "first pick wins" is a race; alternate the pick, or
+    show who picked and allow a veto.
+  - Lift-off: warn when the other pilot is outside the ring (their tank
+    respawns anyway, but they lose position).
+  - A "co-op beta" label in the menu.
 
 ## Persona review, PR B
 BZ98 fan 7.5, StarCraft 2 7, pro RTS 7, pro FPS 7; all ship.
