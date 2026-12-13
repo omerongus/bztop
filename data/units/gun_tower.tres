@@ -18,6 +18,7 @@ max_health = 450.0
 max_ammo = 400.0
 ammo_regen = 8.0
 vision_radius = 650.0
+role = 1
 scrap_value = 55
 hull_shape = 2
 top_part = 0

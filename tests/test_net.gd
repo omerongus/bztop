@@ -95,3 +95,17 @@ func test_orders_naming_unknown_units_are_dropped() -> void:
 	assert_eq(sync._make_order([NetSync.OrderKind.ATTACK, 12345]), null)
 	assert_eq(sync._make_order([NetSync.OrderKind.BUILD, "user://evil.tres", Vector2.ZERO]), null)
 	sync.free()
+
+
+# Regression: in co-op both players are Blue; each Respawner must follow only
+# its own player, or one death respawned a tank for both of them.
+func test_coop_respawners_follow_only_their_own_player() -> void:
+	var host := track(Respawner.new()) as Respawner
+	host.controller_kind = UnitFactory.ControllerKind.PLAYER
+	var guest := track(Respawner.new()) as Respawner
+	guest.controller_kind = UnitFactory.ControllerKind.REMOTE
+	assert_true(host.is_my_pilot(Team.Id.BLUE, true))
+	assert_false(host.is_my_pilot(Team.Id.BLUE, false), "the guest's pilot")
+	assert_true(guest.is_my_pilot(Team.Id.BLUE, false))
+	assert_false(guest.is_my_pilot(Team.Id.BLUE, true), "the host's pilot")
+	assert_false(host.is_my_pilot(Team.Id.RED, true), "another team")

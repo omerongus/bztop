@@ -61,8 +61,18 @@ func _watch(body: Unit) -> void:
 ## The player got out of (or into) a vehicle: the player is alive as long as
 ## their current body is, so a respawn only follows the pilot's death.
 func _on_player_body_changed(body: Node) -> void:
-	if body is Unit and (body as Unit).team == team:
-		_watch(body)
+	var unit_body := body as Unit
+	var player := unit_body.controller as PlayerController if unit_body else null
+	if player and is_my_pilot(unit_body.team, player.is_local()):
+		_watch(unit_body)
+
+
+## Whether a body driven by a player of `body_team` is the pilot this
+## Respawner keeps alive. `local`: this machine's player drives it (else the
+## online guest). In co-op both players are Blue, so the team alone would
+## make each Respawner follow the other player too (and respawn twice).
+func is_my_pilot(body_team: Team.Id, local: bool) -> bool:
+	return body_team == team and local == (controller_kind == UnitFactory.ControllerKind.PLAYER)
 
 
 func _on_unit_destroyed(_unit: Unit) -> void:

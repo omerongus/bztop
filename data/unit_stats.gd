@@ -54,6 +54,15 @@ extends Resource
 ## how a team gets scrap once the fields run dry.
 @export var scrap_value := 20
 
+## What a unit is for, as the HUD files it (SelectionPanel's class buttons
+## select a whole class at once). BASE: buildings, no class button.
+enum Role { ATTACK, DEFENSE, CONSTRUCTION, BASE }
+
+@export_group("Command")
+## ATTACK: combat units. DEFENSE: units that guard a spot (Sentry, Gun
+## Tower). CONSTRUCTION: workers (Harvester, Constructor). BASE: buildings.
+@export var role := Role.ATTACK
+
 ## Hull silhouette, independent of how it is drawn (every view mode reads it).
 enum HullShape { WEDGE, BOX, PAD, PERSON }
 ## What sits on top of the hull.

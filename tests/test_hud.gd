@@ -183,3 +183,32 @@ func test_bottom_panel_stays_pinned() -> void:
 		"as tall as its content")
 	root.free()
 
+
+
+func test_roster_groups_types_by_class() -> void:
+	var light := load("res://data/units/light_tank.tres") as UnitStats
+	var heavy := load("res://data/units/heavy_tank.tres") as UnitStats
+	var sentry := load("res://data/units/sentry.tres") as UnitStats
+	var harvester := load("res://data/units/harvester.tres") as UnitStats
+	var foundry := load("res://data/units/foundry.tres") as UnitStats
+	var sections := SelectionPanel.roster_sections(
+		{harvester: 2, light: 3, foundry: 1, heavy: 1, sentry: 4})
+	assert_eq(sections.map(func(s): return s.role), [UnitStats.Role.ATTACK,
+		UnitStats.Role.DEFENSE, UnitStats.Role.CONSTRUCTION, UnitStats.Role.BASE])
+	assert_eq(sections[0].count, 4, "3 light + 1 heavy")
+	assert_eq(sections[0].types, [heavy, light], "types sorted by name")
+	assert_eq(sections[1].types, [sentry])
+	assert_eq(sections[2].count, 2)
+
+
+func test_roster_skips_empty_classes() -> void:
+	var light := load("res://data/units/light_tank.tres") as UnitStats
+	var sections := SelectionPanel.roster_sections({light: 2})
+	assert_eq(sections.size(), 1)
+	assert_eq(sections[0].role, UnitStats.Role.ATTACK)
+
+
+func test_chip_room_is_shared_between_classes() -> void:
+	assert_eq(SelectionPanel.chip_quota([6, 1, 2], 4), [2, 1, 1])
+	assert_eq(SelectionPanel.chip_quota([6, 1, 2], 20), [6, 1, 2], "all fit")
+	assert_eq(SelectionPanel.chip_quota([3, 2], 0), [0, 0])
