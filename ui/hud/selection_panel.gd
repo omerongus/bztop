@@ -165,7 +165,10 @@ func _fit_footer() -> void:
 	var width := minf(_max_width, ceilf(font.get_string_size(_footer.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x))
 	if not is_equal_approx(_footer.custom_minimum_size.x, width):
 		_footer.custom_minimum_size.x = width
-		reset_size()
+		var bottom := offset_bottom
+		reset_size()  # keeps the top edge: put the bottom back (the bar sits on the screen's bottom edge)
+		offset_top += bottom - offset_bottom
+		offset_bottom = bottom
 
 
 ## Rebuilds the per-type chips when the army changes. At most `max_chips`
