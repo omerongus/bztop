@@ -1,9 +1,12 @@
 class_name TopBar
 extends PanelContainer
-## Thin bar across the top: scrap, scrap left on the map, match time, unit count, game speed, and in ENDLESS the wave, the next wave's countdown, the sector and the Lift Point.
+## Thin bar across the top: scrap (only while there is no production building:
+## the BuildPanel shows it then), scrap left on the map, match time, unit count, game speed, and in ENDLESS the wave, the next wave's countdown, the sector and the Lift Point.
 
 ## Team scrap.
 var _scrap: Label
+## Divider after the scrap (hidden with it).
+var _scrap_divider: Label
 ## Scrap still lying on the map (fields and wrecks).
 var _field: Label
 ## Match clock.
@@ -37,10 +40,11 @@ func _ready() -> void:
 	_speed = HudTheme.label("", false, HudTheme.WARNING)
 	_siege = HudTheme.label("", false, HudTheme.WARNING)
 	var help := HudTheme.label("L  LOG    ?  CONTROLS", true, HudTheme.DIM_COLOR)
+	_scrap_divider = _divider()
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for child in [_scrap, _divider(), _field, _divider(), _units, _siege, spacer, _speed, help, _divider(), _time]:
+	for child in [_scrap, _scrap_divider, _field, _divider(), _units, _siege, spacer, _speed, help, _divider(), _time]:
 		row.add_child(child)
 
 
@@ -54,6 +58,8 @@ func _process(_delta: float) -> void:
 	var team := Hud.player_team(tree)
 	var economy := Economy.of(tree)
 	_scrap.text = "SCRAP  %d" % economy.get_scrap(team) if economy else ""
+	_scrap.visible = MobileBuilding.of_team_all(tree, team).is_empty()
+	_scrap_divider.visible = _scrap.visible
 	var on_map := ScrapPickup.total_on_map(tree)
 	_field.text = "ON MAP  %d" % on_map
 	_field.add_theme_color_override("font_color", HudTheme.WARNING if on_map < 100 else HudTheme.DIM_COLOR)

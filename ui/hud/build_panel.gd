@@ -1,7 +1,8 @@
 class_name BuildPanel
 extends PanelContainer
 ## Top-right panel for the player's production buildings (Foundry, Factory):
-## a tab per building (Tab cycles; selecting one of them alone switches to
+## the team's scrap first (what every button below spends; a gain or a spend
+## shows beside it for a moment), a tab per building (Tab cycles; selecting one of them alone switches to
 ## it), its health, one compact button per buildable (hotkey, name, cost;
 ## build time in the tooltip; disabled when unaffordable, locked by the tech
 ## tree or the queue is full) and the queue (click an order to cancel it with
@@ -12,9 +13,21 @@ extends PanelContainer
 
 ## Seconds a feedback message stays visible.
 const MESSAGE_TIME := 1.5
+## Font size of the scrap readout.
+const SCRAP_FONT_SIZE := 16
+## Seconds a scrap change ("+20") stays beside the readout.
+const SCRAP_DELTA_TIME := 1.5
 ## Width (px) of the cost label at the right of each build button.
 const COST_WIDTH := 30.0
 
+## The team's scrap.
+var _scrap: Label
+## The last scrap change, shown beside the readout for a moment.
+var _scrap_delta: Label
+## Scrap last frame (-1: not read yet).
+var _last_scrap := -1
+## Seconds left for the scrap change.
+var _scrap_delta_timer := 0.0
 ## Building health.
 var _health := StatBar.new("FOUNDRY", Color(0.4, 0.9, 0.5))
 ## One tab button per player building (hidden while there is only one).
@@ -63,6 +76,15 @@ func _ready() -> void:
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(column)
 	column.add_child(HudHeader.new("PRODUCTION"))
+	var scrap_row := HBoxContainer.new()
+	scrap_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(scrap_row)
+	_scrap = HudTheme.label("", false, HudTheme.ACCENT)
+	_scrap.add_theme_font_size_override("font_size", SCRAP_FONT_SIZE)
+	scrap_row.add_child(_scrap)
+	_scrap_delta = HudTheme.label("", true)
+	_scrap_delta.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	scrap_row.add_child(_scrap_delta)
 	_tabs = HBoxContainer.new()
 	_tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_tabs)
@@ -150,6 +172,7 @@ func _process(delta: float) -> void:
 	_status.text = status_text(foundry)
 	_status.visible = _status.text != ""
 	var economy := Economy.of(get_tree())
+	_update_scrap(economy.get_scrap(foundry.team) if economy else 0, delta)
 	var full := foundry.production.items.size() >= foundry.production.max_size
 	for i in _buttons.size():
 		var item := foundry.buildables[i]
@@ -170,6 +193,19 @@ func _process(delta: float) -> void:
 	if _queue_row.get_child_count() > 0 and foundry.production.current():
 		var first := _queue_row.get_child(0) as Button
 		first.text = "%s %d%%" % [foundry.production.current().display_name, roundi(foundry.production.current_ratio() * 100.0)]
+
+
+## Shows `scrap` and, for a moment after it changes, by how much.
+func _update_scrap(scrap: int, delta: float) -> void:
+	_scrap.text = "SCRAP  %d" % scrap
+	if _last_scrap >= 0 and scrap != _last_scrap:
+		var change := scrap - _last_scrap
+		_scrap_delta.text = "  %+d" % change
+		_scrap_delta.add_theme_color_override("font_color", HudTheme.PHOSPHOR if change > 0 else HudTheme.WARNING)
+		_scrap_delta_timer = SCRAP_DELTA_TIME
+	_last_scrap = scrap
+	_scrap_delta_timer -= delta
+	_scrap_delta.visible = _scrap_delta_timer > 0.0
 
 
 ## Shows the structures of the selected Constructor(s), if any.

@@ -1,8 +1,10 @@
 class_name SelectionPanel
 extends PanelContainer
 ## Bottom-centre panel for commanding, three lines at most:
-## - army roster: one chip per unit type you own (icon and count); click to
-##   select all of that type anywhere on the map (Shift adds) - remote selection,
+## - army roster, by class: a button per class (ATTACK, DEFENSE, BUILD; see
+##   UnitStats.Role) that selects the whole class, then one chip per unit
+##   type of that class (icon and count) that selects that type; anywhere on
+##   the map (Shift adds) - remote selection. Buildings get chips only,
 ## - control groups F1–F8 (only the used ones; click to recall, Ctrl+click
 ##   on any to assign),
 ## - the selected units as one tile per unit, or per type when there are too
@@ -14,6 +16,22 @@ extends PanelContainer
 const TILE_GAP := 3.0
 ## Width (px) of one roster chip, its gap included (the chip is ~40 px).
 const CHIP_WIDTH := 44.0
+## Width (px) one class button takes in the roster, its gap included.
+const CLASS_WIDTH := 80.0
+## Gap (px) before each roster section after the first.
+const SECTION_GAP := 6
+## Class buttons' labels; a role missing here (BASE) gets none.
+const ROLE_LABELS := {
+	UnitStats.Role.ATTACK: "ATTACK",
+	UnitStats.Role.DEFENSE: "DEFENSE",
+	UnitStats.Role.CONSTRUCTION: "BUILD",
+}
+## Class buttons' tooltips.
+const ROLE_TIPS := {
+	UnitStats.Role.ATTACK: "Attack units",
+	UnitStats.Role.DEFENSE: "Defense: Sentries, Gun Towers",
+	UnitStats.Role.CONSTRUCTION: "Construction: Harvesters, Constructors",
+}
 ## Width (px) of the roster chip icons.
 const CHIP_ICON_WIDTH := 20
 ## Narrowest and widest hint line (px).
@@ -141,7 +159,7 @@ func _process(_delta: float) -> void:
 	_update_roster(selection, floori(_max_width / CHIP_WIDTH) - groups_shown)
 	var count := selection.get_selected().size()
 	if count == 0:
-		_footer.text = "Q select near you · click a type · Ctrl+drag · E order"
+		_footer.text = "Q select near you · click a class or type · Ctrl+drag · E order"
 	else:
 		var more := ""
 		if count == 1:
@@ -171,8 +189,45 @@ func _fit_footer() -> void:
 		offset_bottom = bottom
 
 
-## Rebuilds the per-type chips when the army changes. At most `max_chips`
-## chips: when there are more types, the rest are summed into a "+N" label.
+## Splits the army into the roster's sections: one per role that has units,
+## in Role order, each {role, count, types} with its types sorted by name.
+## `counts`: UnitStats -> how many units of that type. Pure: needs no tree.
+static func roster_sections(counts: Dictionary) -> Array:
+	var sections: Array = []
+	for role in UnitStats.Role.values():
+		var types: Array = counts.keys().filter(func(t: UnitStats): return t.role == role)
+		if types.is_empty():
+			continue
+		types.sort_custom(func(a: UnitStats, b: UnitStats): return a.display_name < b.display_name)
+		var total := 0
+		for stats in types:
+			total += counts[stats]
+		sections.append({role = role, count = total, types = types})
+	return sections
+
+
+## How many type chips each section gets out of `room`: one each in turn,
+## so every class shows some of its types. `sizes`: types per section.
+## Pure: needs no tree.
+static func chip_quota(sizes: Array, room: int) -> Array:
+	var quota: Array = sizes.map(func(_n): return 0)
+	var left := room
+	var given := true
+	while left > 0 and given:
+		given = false
+		for i in sizes.size():
+			if left > 0 and quota[i] < sizes[i]:
+				quota[i] += 1
+				left -= 1
+				given = true
+	return quota
+
+
+## Rebuilds the roster when the army changes: per section, its class button
+## then its type chips. The row has room for `max_chips` chips, shared out
+## by chip_quota(); class buttons always show (they select every unit of
+## the class), and types that don't fit are summed into a "+N" label after
+## their section.
 func _update_roster(selection: SelectionManager, max_chips: int) -> void:
 	var counts := {}  # UnitStats -> count
 	var samples := {}  # UnitStats -> one unit of that type
@@ -181,40 +236,76 @@ func _update_roster(selection: SelectionManager, max_chips: int) -> void:
 		if unit:
 			counts[unit.stats] = counts.get(unit.stats, 0) + 1
 			samples[unit.stats] = unit
-	var types := counts.keys()
-	types.sort_custom(func(a: UnitStats, b: UnitStats): return a.display_name < b.display_name)
-	var room := maxi(max_chips, 0)
-	var shown := types.size() if types.size() <= room else maxi(room - 1, 0)
-	var key := "%s#%d" % ["|".join(types.map(func(t: UnitStats): return "%s:%d" % [t.display_name, counts[t]])), shown]
+	var sections := roster_sections(counts)
+	var buttons := sections.filter(func(s): return ROLE_LABELS.has(s.role)).size()
+	var room := maxi(max_chips - ceili(buttons * CLASS_WIDTH / CHIP_WIDTH), 0)
+	var key := "%d#" % room
+	for section in sections:
+		key += "|".join(section.types.map(func(t: UnitStats): return "%s:%d" % [t.display_name, counts[t]])) + "/"
 	if key == _roster_key:
 		return
 	_roster_key = key
 	for child in _roster.get_children():
+		_roster.remove_child(child)  # gone now, not at the end of the frame
 		child.queue_free()
-	for stats in types.slice(0, shown):
-		var chip := HudTheme.button("%d" % counts[stats])
-		chip.add_theme_font_size_override("font_size", HudTheme.SMALL_FONT_SIZE)
-		chip.tooltip_text = "%s ×%d · click: select all (Shift adds)" % [stats.display_name, counts[stats]]
-		var icon := SpriteCatalog.unit_icon(SpriteCatalog.key_of(samples[stats]))
-		if icon:
-			chip.icon = icon
-			chip.expand_icon = false
-			chip.add_theme_constant_override("icon_max_width", CHIP_ICON_WIDTH)
-		else:
-			chip.text = "%s %d" % [stats.short_name, counts[stats]]
-		chip.pressed.connect(_select_type.bind(stats))
-		_roster.add_child(chip)
-	var hidden := 0
-	for stats in types.slice(shown):
-		hidden += counts[stats]
-	if hidden > 0:
-		_roster.add_child(HudTheme.label("+%d" % hidden, true, HudTheme.DIM_COLOR))
+	var quota := chip_quota(sections.map(func(s): return s.types.size()), room)
+	for index in sections.size():
+		var section: Dictionary = sections[index]
+		if _roster.get_child_count() > 0:
+			var gap := Control.new()
+			gap.custom_minimum_size = Vector2(SECTION_GAP, 0)
+			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_roster.add_child(gap)
+		if ROLE_LABELS.has(section.role):
+			_roster.add_child(_class_button(section.role, section.count))
+		var hidden := 0
+		for i in section.types.size():
+			var stats: UnitStats = section.types[i]
+			if i < quota[index]:
+				_roster.add_child(_type_chip(stats, counts[stats], samples[stats]))
+			else:
+				hidden += counts[stats]
+		if hidden > 0:
+			_roster.add_child(HudTheme.label("+%d" % hidden, true, HudTheme.DIM_COLOR))
+
+
+## The button that selects every unit of class `role` (`count` of them).
+func _class_button(role: UnitStats.Role, count: int) -> Button:
+	var button := HudTheme.button("%s %d" % [ROLE_LABELS[role], count])
+	button.add_theme_font_size_override("font_size", HudTheme.SMALL_FONT_SIZE)
+	button.add_theme_color_override("font_color", HudTheme.ACCENT)
+	button.tooltip_text = "%s ×%d · click: select all (Shift adds)" % [ROLE_TIPS[role], count]
+	button.pressed.connect(_select_role.bind(role))
+	return button
+
+
+## The chip that selects every unit of type `stats` (`count` of them;
+## `sample` is one of them, for the icon).
+func _type_chip(stats: UnitStats, count: int, sample: Unit) -> Button:
+	var chip := HudTheme.button("%d" % count)
+	chip.add_theme_font_size_override("font_size", HudTheme.SMALL_FONT_SIZE)
+	chip.tooltip_text = "%s ×%d · click: select all (Shift adds)" % [stats.display_name, count]
+	var icon := SpriteCatalog.unit_icon(SpriteCatalog.key_of(sample))
+	if icon:
+		chip.icon = icon
+		chip.expand_icon = false
+		chip.add_theme_constant_override("icon_max_width", CHIP_ICON_WIDTH)
+	else:
+		chip.text = "%s %d" % [stats.short_name, count]
+	chip.pressed.connect(_select_type.bind(stats))
+	return chip
 
 
 func _select_type(stats: UnitStats) -> void:
 	var selection := SelectionManager.of(get_tree())
 	if selection:
 		selection.select_where(func(n): return (n as Unit).stats == stats, Input.is_key_pressed(KEY_SHIFT))
+
+
+func _select_role(role: UnitStats.Role) -> void:
+	var selection := SelectionManager.of(get_tree())
+	if selection:
+		selection.select_where(func(n): return (n as Unit).stats.role == role, Input.is_key_pressed(KEY_SHIFT))
 
 
 ## Rebuilds the tiles for the selection, as many per row as the width allows.
