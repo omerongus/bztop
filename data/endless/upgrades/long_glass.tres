@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="RunUpgrade" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://endless/run_upgrade.gd" id="1_upgrade"]
+
+[resource]
+script = ExtResource("1_upgrade")
+display_name = "Long Glass"
+description = "+15% sight."
+effects = {
+3: 1.15
+}

@@ -103,9 +103,21 @@ on) and PR C (online co-op) follow.
     (Gun Tower, Silo, Depot, Tech Center) stay behind. The player's own tank
     is not carried.
   - The run goes one sector deeper; waves keep their global number.
-- **Upgrades (planned):** after every 3rd wave wiped out, pick 1 of 3
-  (combat or utility only, never income). Waves past the quota raise the
-  pick's tier.
+- **Upgrades: built.**
+  - After every `upgrade_every` (3) waves wiped out in the run, one pick is
+    owed: three different upgrades are offered and the player picks one
+    (click, or Alt+1/2/3). The game does not pause.
+  - Upgrades last the whole run (all sectors) and apply to every Blue unit and
+    building, present and future (UpgradeApplier). None gives scrap income;
+    some are trade-offs.
+  - The list (`RunUpgrade.POOL`, `data/endless/upgrades/`): Hardened Plating
+    (+15% hull), Quick Breech (reload 15% faster), Overdrive (+10% top speed),
+    Long Glass (+15% sight), Field Engineers (Foundry and Factory build 25%
+    faster), Fast Drop (tank respawns 40% sooner), Stripped Armour (+15% top
+    speed, -10% hull), Hot Barrels (reload 25% faster, -15% sight).
+  - Offers are deterministic: run seed, waves cleared and picks made.
+  - Guests see no pick panel yet (online picks come with PR C).
+  - Not built: waves past the quota raising the pick's tier.
 
 ## PR C: online co-op (planned)
 - `NetSession` mode VERSUS / COOP. In co-op the guest is Blue. The sector is

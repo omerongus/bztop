@@ -71,6 +71,7 @@ func _ready() -> void:
 	var expansion := BroodExpansion.new()
 	expansion.interval = profile.expansion_interval
 	add_child(expansion)
+	add_child(UpgradeApplier.new())
 	EventBus.unit_spawned.connect(_adopt_brood)
 	EventBus.unit_destroyed.connect(_on_unit_destroyed)
 	_arm_existing_pits.call_deferred()
@@ -252,6 +253,13 @@ func _clear(number: int) -> void:
 	if run:
 		run.waves_cleared += 1
 		run.sector_waves += 1
+		var picks_due := profile.upgrade_every > 0 \
+			and run.waves_cleared % profile.upgrade_every == 0
+		if picks_due:
+			run.owe_pick()
+			EventBus.alert_raised.emit(
+				"Upgrade ready: pick one (top of the screen, Alt+1/2/3).",
+				Vector2.INF, false)
 	wave_cleared.emit(number)
 	EventBus.alert_raised.emit("Wave %d wiped out." % number, Vector2.INF, false)
 

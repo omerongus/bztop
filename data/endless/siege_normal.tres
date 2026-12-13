@@ -7,3 +7,4 @@ script = ExtResource("1_profile")
 sector_quota = 5
 lift_time = 20.0
 surge_scale = 1.5
+upgrade_every = 3

@@ -50,6 +50,8 @@ extends Resource
 @export var lift_time := 20.0
 ## Budget factor of the surge wave a lift-off brings (times the wave's budget).
 @export var surge_scale := 1.5
+## Waves cleared in a run per upgrade pick owed (1 of 3 is offered each time).
+@export var upgrade_every := 3
 
 
 ## Scrap value of wave `wave` (1 = first) at run depth `depth` and difficulty

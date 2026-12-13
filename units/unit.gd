@@ -60,6 +60,10 @@ var disguise_team := -1
 ## for the Brood, who cost nothing (SiegeProfile.brood_salvage), and for the
 ## player's free respawned tank (Respawner.wreck_salvage).
 var salvage_factor := 1.0
+## Top speed factor from run upgrades (ENDLESS); 1.0 = none.
+var speed_bonus := 1.0
+## Sight radius factor from run upgrades (ENDLESS); 1.0 = none.
+var vision_multiplier := 1.0
 ## Ground under the unit (null = open ground); updated every physics frame.
 var terrain: TerrainType
 ## Online guest: where the host last put this unit (INF = not yet), and its
@@ -211,7 +215,8 @@ func _run_over_pilots() -> void:
 func _apply_terrain() -> void:
 	terrain = Terrain.at(get_tree(), global_position)
 	motor.speed_multiplier = Terrain.speed_multiplier(terrain) \
-		* Terrain.slope_speed(Terrain.heights(get_tree()), global_position, velocity)
+		* Terrain.slope_speed(Terrain.heights(get_tree()), global_position, velocity) \
+		* speed_bonus
 	for weapon in [primary, secondary]:
 		if weapon:
 			weapon.extra_spread_deg = Terrain.spread_penalty_deg(terrain)

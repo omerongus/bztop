@@ -25,6 +25,9 @@ var cooldown := 0.0
 var extra_spread_deg := 0.0
 ## Range multiplier for shots (terrain the unit stands on).
 var range_multiplier := 1.0
+## Fire interval factor from run upgrades (ENDLESS): below 1 fires sooner.
+## Applies to every shot fired or switched to after it is set.
+var interval_multiplier := 1.0
 ## Seconds until the wound-up shot leaves (0 = nothing winding up).
 var _windup_left := 0.0
 ## The shot waiting to leave: who fired it, at what, and from where it was aimed.
@@ -44,7 +47,7 @@ func try_fire(ammo: AmmoComponent, team: Team.Id, shooter: Node2D, target_point 
 		return false
 	if ammo:
 		ammo.try_consume(data.ammo_cost)
-	cooldown = data.fire_interval
+	cooldown = data.fire_interval * interval_multiplier
 	if data.windup > 0.0:
 		_pending_team = team
 		_pending_shooter = shooter
@@ -123,6 +126,6 @@ func cycle() -> WeaponData:
 	options.append_array(alternatives)
 	var index := options.find(data)
 	data = options[(index + 1) % options.size()]
-	cooldown = data.fire_interval * 0.5
+	cooldown = data.fire_interval * 0.5 * interval_multiplier
 	_windup_left = 0.0  # switching cancels a wind-up
 	return data

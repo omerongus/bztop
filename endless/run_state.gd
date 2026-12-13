@@ -4,11 +4,16 @@ extends RefCounted
 ## survives the scene changes between sectors. A sector scene run on its own
 ## (no run) uses defaults (see SectorBuilder.DEV_SEED).
 
+## Emitted when the upgrades picked change (see pick()).
+signal upgrades_changed
+
 ## The sector scene every sector of a run is built in.
 const SECTOR_SCENE := "res://endless/sector.tscn"
 ## Project setting keys of the best run (saved by SettingsStore).
 const BEST_WAVES_SETTING := "gameplay/endless/best_waves"
 const BEST_SECTOR_SETTING := "gameplay/endless/best_sector"
+## Upgrades on offer at a time (one is picked).
+const OFFER_SIZE := 3
 
 ## The run being played, or null.
 static var current: RunState
@@ -31,6 +36,12 @@ var carried: Array[Dictionary] = []
 ## Bank brought from the last sector; -1 = none (the sector's starting scrap
 ## applies).
 var carried_scrap := -1
+## Paths of the upgrades picked in the run, in order (see RunUpgrade).
+var upgrades: Array[String] = []
+## Paths of the three upgrades on offer now; empty when no pick is owed.
+var offer: Array[String] = []
+## Upgrade picks owed to the player and not made yet.
+var picks_owed := 0
 
 
 ## Starts a new run (a random seed when `p_seed` < 0) and loads its first sector.
@@ -110,6 +121,57 @@ func pack_up(tree: SceneTree, team: Team.Id, at: Vector2, radius: float) -> void
 		if unit.cargo != null:
 			total += unit.cargo.amount
 	carried_scrap = total
+
+
+## Owes the player one upgrade pick. The offer is rolled now when none is up.
+func owe_pick() -> void:
+	picks_owed += 1
+	if offer.is_empty():
+		offer = make_offer()
+
+
+## The OFFER_SIZE distinct upgrades for the next pick: a shuffle of
+## RunUpgrade.POOL seeded by the run, the waves cleared and the picks made, so
+## the same run state always gives the same offer.
+func make_offer() -> Array[String]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, waves_cleared, upgrades.size()])
+	var pool: Array[String] = []
+	pool.assign(RunUpgrade.POOL)
+	for i in range(pool.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var swap := pool[i]
+		pool[i] = pool[j]
+		pool[j] = swap
+	var result: Array[String] = []
+	for i in OFFER_SIZE:
+		result.append(pool[i])
+	return result
+
+
+## Fits the upgrade at `index` of the offer and returns it. Returns null when
+## there is no such choice. Rolls the next offer while picks are still owed.
+func pick(index: int) -> RunUpgrade:
+	if index < 0 or index >= offer.size():
+		return null
+	var path := offer[index]
+	upgrades.append(path)
+	picks_owed -= 1
+	if picks_owed > 0:
+		offer = make_offer()
+	else:
+		offer = []
+	upgrades_changed.emit()
+	return load(path) as RunUpgrade
+
+
+## Product of the factors `stat` has over every upgrade picked (1.0 = none).
+func factor(stat: RunUpgrade.Stat) -> float:
+	var result := 1.0
+	for path in upgrades:
+		var upgrade := load(path) as RunUpgrade
+		result *= upgrade.effects.get(stat, 1.0)
+	return result
 
 
 ## One sector deeper; the sector's waves are counted from zero again. Waves

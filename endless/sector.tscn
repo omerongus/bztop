@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://endless/sector_builder.gd" id="1_builder"]
 [ext_resource type="Script" path="res://world/ground.gd" id="2_ground"]
@@ -12,6 +12,7 @@
 [ext_resource type="Resource" path="res://data/endless/siege_normal.tres" id="10_profile"]
 [ext_resource type="PackedScene" path="res://world/match_systems.tscn" id="11_systems"]
 [ext_resource type="Script" path="res://ui/run_over_screen.gd" id="12_run_over"]
+[ext_resource type="Script" path="res://ui/upgrade_panel.gd" id="13_upgrade"]
 
 [node name="Sector" type="Node2D"]
 
@@ -64,3 +65,6 @@ profile = ExtResource("10_profile")
 
 [node name="RunOverScreen" type="CanvasLayer" parent="."]
 script = ExtResource("12_run_over")
+
+[node name="UpgradePanel" type="CanvasLayer" parent="."]
+script = ExtResource("13_upgrade")

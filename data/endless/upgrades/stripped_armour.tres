@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RunUpgrade" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://endless/run_upgrade.gd" id="1_upgrade"]
+
+[resource]
+script = ExtResource("1_upgrade")
+display_name = "Stripped Armour"
+description = "+15% top speed, -10% hull."
+effects = {
+2: 1.15,
+0: 0.9
+}
