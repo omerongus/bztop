@@ -90,13 +90,22 @@ on) and PR C (online co-op) follow.
   the gaps) blocked; each gap open on its throat and 150–420 px wide; the side
   rules. All over the same 30 seeds as the soundness test.
 
-## PR B: move on (planned)
-- The Lift Point opens after 5 waves in a sector. Drive the **packed**
-  Foundry into its ring to start a ~20 s lift-off with a surge wave. At zero,
-  every Blue mobile unit in the ring comes along, with its health. The next
-  sector is generated at depth + 1.
-- Upgrades: after every 3rd wave wiped out, pick 1 of 3 (combat or utility
-  only, never income). Waves past the quota raise the pick's tier.
+## PR B: move on
+- **Lift Point and carry-over: built.**
+  - It opens after `sector_quota` (5) waves cleared in the sector, and stays
+    open.
+  - A packed Foundry driven into its 220 px ring starts a `lift_time` (20 s)
+    countdown and a surge wave (`surge_scale` 1.5 x the wave's budget). The
+    Foundry leaving the ring, deploying or dying aborts it.
+  - At zero, every live Blue mobile unit in the ring (max_speed > 0, not on
+    foot, not a player's or remote pilot's body) comes along, with its health
+    ratio. Cargo goes into the bank, which carries over. Static structures
+    (Gun Tower, Silo, Depot, Tech Center) stay behind. The player's own tank
+    is not carried.
+  - The run goes one sector deeper; waves keep their global number.
+- **Upgrades (planned):** after every 3rd wave wiped out, pick 1 of 3
+  (combat or utility only, never income). Waves past the quota raise the
+  pick's tier.
 
 ## PR C: online co-op (planned)
 - `NetSession` mode VERSUS / COOP. In co-op the guest is Blue. The sector is

@@ -44,6 +44,12 @@ extends Resource
 @export var pit_first_delay := 120.0
 ## Seconds between new pits growing at the Expand markers (BroodExpansion).
 @export var expansion_interval := 150.0
+## Waves cleared in a sector before its Lift Point opens (it stays open).
+@export var sector_quota := 5
+## Seconds of lift-off countdown once a packed Foundry is in the Lift Point ring.
+@export var lift_time := 20.0
+## Budget factor of the surge wave a lift-off brings (times the wave's budget).
+@export var surge_scale := 1.5
 
 
 ## Scrap value of wave `wave` (1 = first) at run depth `depth` and difficulty

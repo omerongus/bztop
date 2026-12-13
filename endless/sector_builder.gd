@@ -22,9 +22,22 @@ const HARVESTER_OFFSET := 170.0
 ## Foundry exit and rally offsets (px), pointed toward the map centre.
 const FOUNDRY_EXIT := 110.0
 const FOUNDRY_RALLY := 240.0
+## Carried units arrive this far (px) inward from the entry, spread this far
+## apart (px) across it, alternating sides.
+const ARRIVAL_DISTANCE := 260.0
+const ARRIVAL_SPREAD := 70.0
+## AI profile of the carried units that arrive driven by the AI.
+const ARRIVAL_PROFILE := "res://data/ai/default_ai.tres"
 
 ## The sector built (null until the scene enters the tree).
 var layout: SectorLayout
+## Carried units still to place on arrival (see _arrive()).
+var _arriving: Array[Dictionary] = []
+## Health ratio the carried Foundry arrives with, or -1 when none came.
+var _foundry_health := -1.0
+## The entry, and the direction from it toward the map centre.
+var _entry := Vector2.ZERO
+var _inward := Vector2.ZERO
 
 
 func _enter_tree() -> void:
@@ -33,6 +46,56 @@ func _enter_tree() -> void:
 	var run := RunState.current
 	layout = SectorLayout.generate(run.sector_seed() if run else DEV_SEED, run.depth if run else 0)
 	SectorBuilder.build(get_parent(), layout)
+	if run and run.depth > 0 and not run.carried.is_empty():
+		_prepare_arrival(get_parent(), run)
+
+
+func _ready() -> void:
+	var run := RunState.current
+	if run and run.depth > 0:
+		_arrive.call_deferred()
+
+
+## Before the sector's units enter the tree: the free starting Harvester gives
+## way to the carried units, and the carried Foundry (the one the scene places)
+## takes the health it came with, once it has its health component.
+func _prepare_arrival(root: Node, run: RunState) -> void:
+	(root.get_node("Spawns/BlueHarvester") as Respawner).enabled = false
+	var foundry_scene := (root.get_node("Nav/Bases/BlueFoundry") as Foundry).scene_file_path
+	for entry: Dictionary in run.carried:
+		if _foundry_health < 0.0 and entry.scene == foundry_scene:
+			_foundry_health = entry.health
+		else:
+			_arriving.append(entry)
+	_entry = layout.entry
+	_inward = (-layout.entry).normalized()
+
+
+## Places the carried units, sets the carried Foundry's health and the carried
+## bank, then clears the run's carry (deferred from _ready()).
+func _arrive() -> void:
+	var tree := get_tree()
+	var foundry := get_parent().get_node("Nav/Bases/BlueFoundry") as Foundry
+	if _foundry_health >= 0.0:
+		foundry.health.current = foundry.health.max_health * _foundry_health
+	for k in _arriving.size():
+		var entry := _arriving[k]
+		var side := (k + 1) / 2 * ARRIVAL_SPREAD * (1.0 if k % 2 == 0 else -1.0)
+		var spot := Terrain.open_spot(tree, _entry + _inward * ARRIVAL_DISTANCE
+			+ _inward.orthogonal() * side)
+		var scene := load(entry.scene) as PackedScene
+		var unit := UnitFactory.spawn(scene, Team.Id.BLUE, spot, SpawnLayers.units(tree),
+			UnitFactory.ControllerKind.AI, load(ARRIVAL_PROFILE) as AIProfile)
+		unit.health.current = unit.health.max_health * entry.health
+	var run := RunState.current
+	if run and run.carried_scrap >= 0:
+		var economy := Economy.of(tree)
+		if economy:
+			economy.set_scrap(Team.Id.BLUE, run.carried_scrap)
+	_arriving.clear()
+	if run:
+		run.carried.clear()
+		run.carried_scrap = -1
 
 
 ## Fills the sector scene `root` (see endless/sector.tscn) with `layout`.
@@ -78,6 +141,10 @@ static func build(root: Node, layout: SectorLayout) -> void:
 		_add_marker(root, markers, "Maw%d" % (k + 1), layout.maws[k])
 	for k in layout.expands.size():
 		_add_marker(root, markers, "Expand%d" % (k + 1), layout.expands[k])
+	var lift := LiftPoint.new()
+	lift.name = "LiftPoint"
+	lift.position = layout.exit
+	_adopt(root, markers, lift)  # not the root: it is busy adding its children
 	var pit_scene := load(PIT_SCENE) as PackedScene
 	for k in layout.pits.size():
 		var pit := pit_scene.instantiate() as Unit

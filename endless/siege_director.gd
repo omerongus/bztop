@@ -127,9 +127,17 @@ func send_wave() -> Array[Unit]:
 	return made
 
 
+## The Brood's answer to a lift-off: a wave now, its budget x surge_scale.
+func surge() -> void:
+	_next_maws = []
+	_next_keys = PackedStringArray()
+	_plan_wave(profile.surge_scale)
+	send_wave()
+
+
 ## Chooses the next wave's Maws and units and announces them: where from (as
 ## seen from the Foundry) and what is coming.
-func _plan_wave() -> void:
+func _plan_wave(scale := 1.0) -> void:
 	var number := wave + 1
 	var run := RunState.current
 	var split := number >= profile.split_wave
@@ -142,7 +150,7 @@ func _plan_wave() -> void:
 			second = _pick_maw(true)
 		if second != _next_maws[0]:
 			_next_maws.append(second)
-	var budget := profile.budget(number, run.depth if run else 0, GameRules.difficulty())
+	var budget := int(profile.budget(number, run.depth if run else 0, GameRules.difficulty()) * scale)
 	_next_keys = compose(budget, _costs_for(number), _rng)
 	var from := PackedStringArray()
 	for maw in _next_maws:

@@ -25,6 +25,12 @@ var waves_cleared := 0
 var sector_waves := 0
 ## Brood units destroyed in the run.
 var kills := 0
+## Units brought from the last sector: {scene: String (scene_file_path),
+## health: float (ratio)}. SectorBuilder places them on arrival.
+var carried: Array[Dictionary] = []
+## Bank brought from the last sector; -1 = none (the sector's starting scrap
+## applies).
+var carried_scrap := -1
 
 
 ## Starts a new run (a random seed when `p_seed` < 0) and loads its first sector.
@@ -69,3 +75,52 @@ func record_best() -> bool:
 	ProjectSettings.set_setting(BEST_SECTOR_SETTING, sector_number())
 	SettingsStore.save()
 	return true
+
+
+## Whether a lift-off at `at` carries `unit` (within `radius` px): a live Blue
+## mobile vehicle, not on foot, and not a pilot's body (the player's or a
+## remote pilot's). Static structures (max_speed 0) stay behind.
+static func carries(unit: Unit, team: Team.Id, at: Vector2, radius: float) -> bool:
+	if not is_instance_valid(unit) or unit.health.is_dead:
+		return false
+	var player := unit.is_in_group(Unit.PLAYER_GROUP) or unit.controller is NetPlayerController
+	return carries_values(unit.team == team, unit.stats.max_speed > 0.0,
+		unit.stats.on_foot, player, unit.global_position.distance_to(at), radius)
+
+
+## The rule of carries() on plain values: on the team, mobile, not on foot,
+## not a pilot's body, and `distance` px (at most `radius`) from the Lift Point.
+static func carries_values(team_ok: bool, mobile: bool, on_foot: bool,
+		player: bool, distance: float, radius: float) -> bool:
+	return team_ok and mobile and not on_foot and not player and distance <= radius
+
+
+## Takes the units of `team` inside the ring (`radius` px round `at`) to the
+## next sector: `carried` lists them with their health ratio, and
+## `carried_scrap` becomes their cargo plus the team's bank.
+func pack_up(tree: SceneTree, team: Team.Id, at: Vector2, radius: float) -> void:
+	carried.clear()
+	var economy := Economy.of(tree)
+	var total := economy.get_scrap(team) if economy else 0
+	for node in tree.get_nodes_in_group(Unit.ALL_GROUP):
+		var unit := node as Unit
+		if not carries(unit, team, at, radius) or unit.scene_file_path.is_empty():
+			continue
+		carried.append({"scene": unit.scene_file_path, "health": unit.health.ratio()})
+		if unit.cargo != null:
+			total += unit.cargo.amount
+	carried_scrap = total
+
+
+## One sector deeper; the sector's waves are counted from zero again. Waves
+## keep their global number (RunState.waves_sent).
+func advance() -> void:
+	depth += 1
+	sector_waves = 0
+
+
+## Moves the run on to the next sector. Call it deferred (never mid-physics):
+## the scene is replaced.
+func next_sector(tree: SceneTree) -> void:
+	advance()
+	tree.change_scene_to_file(SECTOR_SCENE)
