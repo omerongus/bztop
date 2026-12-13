@@ -83,11 +83,21 @@ func _layout() -> void:
 	_selection.set_max_width(right - left)
 	_selection.offset_left = centred_x(_selection.size.x, width, left, right)
 	_selection.offset_right = _selection.offset_left
+	pin_bottom(_selection, MARGIN)
 	var build_left := _build.get_rect().position.x if _build.visible else width
 	var log_right := _log.get_rect().end.x + MARGIN if _log.visible else MARGIN
 	_tips.set_max_width(build_left - log_right - 2.0 * MARGIN)
 	_tips.offset_left = centred_x(_tips.size.x, width, log_right, build_left - MARGIN)
 	_tips.offset_right = _tips.offset_left
+
+
+## Keeps `control` (anchored to the bottom edge) sitting `margin` px above
+## it, as tall as its content. Its own reset_size() keeps the top edge and
+## moves the bottom up when it shrinks; without this, every shrink and grow
+## would leave the panel a little higher up the screen.
+static func pin_bottom(control: Control, margin: float) -> void:
+	control.offset_bottom = -margin
+	control.offset_top = -margin - control.get_combined_minimum_size().y
 
 
 ## Left edge for a panel `size` wide: centred on the screen, pushed into

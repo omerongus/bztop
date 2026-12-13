@@ -157,3 +157,29 @@ func test_columns_fit_the_width() -> void:
 
 func test_scale_steps_go_small() -> void:
 	assert_true(Hud.SCALES.min() <= 0.6)
+
+
+## Regression: the unit bar crept up the screen every time its hint line
+## shrank and grew again (reset_size keeps the top edge).
+func test_bottom_panel_stays_pinned() -> void:
+	var root := Control.new()
+	root.size = Vector2(800, 600)
+	var panel := PanelContainer.new()
+	root.add_child(panel)
+	panel.anchor_top = 1.0
+	panel.anchor_bottom = 1.0
+	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var line := Label.new()
+	line.custom_minimum_size = Vector2(100, 40)
+	panel.add_child(line)
+	Hud.pin_bottom(panel, 8.0)
+	for i in 3:
+		line.custom_minimum_size.y = 20.0  # shrinks...
+		panel.reset_size()
+		line.custom_minimum_size.y = 40.0  # ...and grows again
+		Hud.pin_bottom(panel, 8.0)
+	assert_eq(panel.offset_bottom, -8.0, "the bottom edge stays at the margin")
+	assert_eq(panel.offset_top, -8.0 - panel.get_combined_minimum_size().y,
+		"as tall as its content")
+	root.free()
+
