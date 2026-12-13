@@ -40,6 +40,8 @@ func test_sectors_are_sound() -> void:
 			assert_true(pit.distance_to(layout.entry) >= SectorLayout.MIN_PIT_DISTANCE, "seed %d: pit far from entry" % s)
 		for maw: Vector2 in layout.maws:
 			assert_true(maw.distance_to(layout.entry) >= SectorLayout.MIN_MAW_DISTANCE, "seed %d: maw far from entry" % s)
+			for f: Dictionary in layout.fields:
+				assert_true(maw.distance_to(f.position) >= SectorLayout.MIN_FIELD_MAW_DISTANCE, "seed %d: field away from maws" % s)
 
 
 func test_entry_is_flat_enough_to_deploy() -> void:

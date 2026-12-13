@@ -117,3 +117,17 @@ said ship after fixes, the FPS player said don't ship as is):
   turned down.
 - **Ideas for PR B:** a lift-off surge at 1.5× the wave budget, upgrade
   trade-offs (+damage / −hull), staying past the quota should pay more.
+
+**Round 2** (BZ98 fan 7.5, StarCraft 2 7.5, pro RTS 7, pro FPS 6.5; all:
+ship PR A):
+- All four agree the next step is **generated chokepoints**: one or two
+  lanes 150–300 px wide, with cliffs or lakes either side, between the
+  Maws and the base, plus steep relief in the interior. To be done as a
+  generator pass before PR B.
+- Done: scrap fields stay at least 500 px from every Maw. The home field
+  was already within 450–650 px of the entry.
+- Two reviewers misread the respawn change. The player's tank still
+  respawns free in endless; only its wreck leaves no scrap.
+- Kept as ideas: a named set-piece wave every 5th wave; a bonus for
+  clearing a wave before the next warning; the lift-off timer extending
+  while Brood are near the ring (PR B).

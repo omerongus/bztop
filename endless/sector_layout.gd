@@ -59,6 +59,8 @@ const HOME_FIELD_DISTANCE := Vector2(450, 650)
 ## Least distance (px) from the entry to the other fields, and between fields.
 const MIN_FIELD_DISTANCE := 700.0
 const FIELD_SPACING := 450.0
+## Least distance (px) from a field to a Maw (Harvesters are not fed to waves).
+const MIN_FIELD_MAW_DISTANCE := 500.0
 ## A hill is steep (kept off the corridors) above this height / radius.
 const STEEP_RATIO := 0.35
 ## Random points tried for one placement.
@@ -321,7 +323,7 @@ func _place_pits(rng: RandomNumberGenerator) -> void:
 func _place_fields(rng: RandomNumberGenerator) -> void:
 	var near_entry := func(p: Vector2) -> bool:
 		var d := p.distance_to(entry)
-		return d >= HOME_FIELD_DISTANCE.x and d <= HOME_FIELD_DISTANCE.y
+		return d >= HOME_FIELD_DISTANCE.x and d <= HOME_FIELD_DISTANCE.y and _far_from_maws(p)
 	var home := _pick(rng, 250.0, near_entry)
 	fields.append({position = home, pieces = HOME_FIELD_PIECES, radius = _field_radius(HOME_FIELD_PIECES)})
 	var rest := SCRAP_PIECES - HOME_FIELD_PIECES
@@ -335,9 +337,18 @@ func _place_fields(rng: RandomNumberGenerator) -> void:
 			for q: Vector2 in pits:
 				if p.distance_to(q) < 300.0:
 					return false
-			return p.distance_to(entry) >= MIN_FIELD_DISTANCE and p.distance_to(exit) >= CLEAR_RADIUS
+			return p.distance_to(entry) >= MIN_FIELD_DISTANCE and p.distance_to(exit) >= CLEAR_RADIUS \
+				and _far_from_maws(p)
 		var point := _pick(rng, 250.0, rule)
 		fields.append({position = point, pieces = pieces, radius = _field_radius(pieces)})
+
+
+## Whether `point` is at least MIN_FIELD_MAW_DISTANCE from every Maw.
+func _far_from_maws(point: Vector2) -> bool:
+	for maw in maws:
+		if point.distance_to(maw) < MIN_FIELD_MAW_DISTANCE:
+			return false
+	return true
 
 
 ## Scatter radius (px) of a field of `pieces`.
