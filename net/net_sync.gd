@@ -6,9 +6,11 @@ extends Node
 ## Host: tells the guest about every unit, scrap piece and mine when it
 ## appears and disappears (net_spawn / net_remove), sends their state
 ## SNAPSHOT_RATE times a second (net_snapshot), and passes on shots, effects,
-## camera shakes and the guest's alerts. The Red player's tank spawns at the
-## map's RED_SPAWN, driven by the guest's input (NetPlayerController). Red's
-## AI commander is removed. The host waits, paused, for the guest's map.
+## camera shakes and the guest's alerts. The guest's tank spawns at the map's
+## guest spawn (see _guest_spawn), driven by the guest's input
+## (NetPlayerController). In a versus match Red's AI commander is removed; in
+## co-op Red is the Brood and keeps its AI. The host waits, paused, for the
+## guest's map.
 ## Guest: drops what the map spawns by itself and builds copies instead.
 ## Copies don't simulate (see NetSession.is_guest() in Unit, Projectile,
 ## Mine...): they glide to the host's state. Your own body gets a
@@ -18,12 +20,18 @@ extends Node
 const GROUP := "net_sync"
 ## Snapshots per second.
 const SNAPSHOT_RATE := 20.0
+## Run messages per second, online co-op only (see _run_data).
+const RUN_RATE := 4.0
+## Values in a run message (see _run_data and receive_run).
+const RUN_VALUES := 11
 ## Values per unit in a snapshot: id, x, y, hull turn, turret turn, health,
 ## team, disguise team, crewed (0/1), cargo, building mode, mode progress,
 ## takes orders (0/1).
 const STRIDE := 13
-## Map node of the Red player's Respawner (disabled offline).
-const RED_SPAWN := "Spawns/RedPlayerSpawn"
+## Map node of the guest's Respawner in a versus match (disabled offline).
+const VERSUS_GUEST_SPAWN := "Spawns/RedPlayerSpawn"
+## Map node of the guest's Respawner in co-op (disabled offline).
+const COOP_GUEST_SPAWN := "Spawns/GuestPlayerSpawn"
 ## Seconds the "other player left" alert shows before the main menu.
 const LEAVE_DELAY := 3.0
 ## What a net_spawn creates.
@@ -39,6 +47,8 @@ var _host := false
 var _guest_ready := false
 ## Host: seconds to the next snapshot.
 var _timer := 0.0
+## Host, co-op: seconds to the next run message.
+var _run_timer := 0.0
 ## Host: next id to give a node.
 var _next_id := 1
 ## Host: ids the guest has a copy of (id -> node).
@@ -65,12 +75,14 @@ func _ready() -> void:
 func _setup_map() -> void:
 	var scene := get_tree().current_scene
 	for commander in scene.find_children("*", "CommanderAI", true, false):
-		if not _host or (commander as CommanderAI).team == Team.Id.RED:
-			commander.queue_free()  # Red is a human now; the guest runs no AI
+		# In a versus match Red is a human; the guest runs no AI at all.
+		if not _host or (_session.mode == NetSession.Mode.VERSUS
+				and (commander as CommanderAI).team == Team.Id.RED):
+			commander.queue_free()
 	if _host:
-		var red_spawn := scene.get_node_or_null(RED_SPAWN) as Respawner
-		if red_spawn:
-			red_spawn.spawn()
+		var guest_spawn := _guest_spawn()
+		if guest_spawn:
+			guest_spawn.spawn()
 		EventBus.unit_destroyed.connect(_on_unit_destroyed)
 		EventBus.camera_shake_requested.connect(_on_shake)
 		get_tree().paused = true  # until the guest's map is loaded
@@ -84,9 +96,23 @@ func _setup_map() -> void:
 		_session.net_ready.rpc_id(NetSession.HOST_ID)
 
 
+## The map node of the guest's Respawner for the match's mode, or null.
+func _guest_spawn() -> Respawner:
+	var path := VERSUS_GUEST_SPAWN if _session.mode == NetSession.Mode.VERSUS \
+		else COOP_GUEST_SPAWN
+	return get_tree().current_scene.get_node_or_null(path) as Respawner
+
+
 func _physics_process(delta: float) -> void:
 	if not _host or not _guest_ready:
 		return
+	if _session.mode == NetSession.Mode.COOP:
+		_run_timer -= delta
+		if _run_timer <= 0.0:
+			_run_timer = 1.0 / RUN_RATE
+			var data := _run_data()
+			if not data.is_empty():
+				_session.net_run.rpc(data)
 	_timer -= delta
 	if _timer > 0.0:
 		return
@@ -129,6 +155,16 @@ func receive_action(action: StringName) -> void:
 	var pilot := _remote_pilot()
 	if pilot and PlayerController.ACTIONS.has(action):
 		(pilot.controller as PlayerController).act(action)
+
+
+## Shows an alert about the shared run (waves, Lift Point, upgrades) to this
+## player and, on the host of an online co-op match, to the guest too. Not for
+## an alert about one player's own tank.
+static func alert_team(tree: SceneTree, text: String, at: Vector2, urgent: bool) -> void:
+	EventBus.alert_raised.emit(text, at, urgent)
+	var sync := of(tree)
+	if sync and sync._session and sync._session.mode == NetSession.Mode.COOP:
+		sync.tell_guest(text, at, urgent)
 
 
 ## Passes a WorldView effect on to the guest.
@@ -201,6 +237,21 @@ func _send_snapshot() -> void:
 	_session.net_snapshot.rpc(units, _scores(), _you())
 
 
+## The run's state for the guest (co-op only, see receive_run): [waves sent,
+## waves cleared, sector waves, kills, siege wave, siege countdown (s), lift
+## open, lift countdown (s), lift total (s), offer, upgrades], or [] when a
+## part of the run is missing.
+func _run_data() -> Array:
+	var run := RunState.current
+	var siege := SiegeDirector.of(get_tree())
+	var lift := LiftPoint.of(get_tree())
+	if run == null or siege == null or lift == null:
+		return []
+	return [run.waves_sent, run.waves_cleared, run.sector_waves, run.kills,
+		siege.wave, siege.countdown, lift.is_open, lift.countdown,
+		lift.lift_total(), run.offer, run.upgrades]
+
+
 ## Scrap and match stats: [0, scrap Blue, scrap Red, built Blue, built Red,
 ## lost Blue, lost Red, gathered Blue, gathered Red, spent Blue, spent Red].
 func _scores() -> PackedInt32Array:
@@ -247,7 +298,7 @@ func _unit_state(id: int, unit: Unit) -> PackedFloat32Array:
 func _you() -> Array:
 	var pilot := _remote_pilot()
 	if pilot == null:
-		var respawner := get_tree().current_scene.get_node_or_null(RED_SPAWN) as Respawner
+		var respawner := _guest_spawn()
 		return [-1, 0.0, 0.0, 0.0, "", respawner.time_left() if respawner else 0.0, _base()]
 	return [_id_of(pilot), pilot.ammo.current if pilot.ammo else 0.0,
 		pilot.primary.cooldown if pilot.primary else 0.0,
@@ -258,7 +309,7 @@ func _you() -> Array:
 ## The guest's buildings: [[id, queued item paths, progress, rally offset], ...].
 func _base() -> Array:
 	var result := []
-	for building in MobileBuilding.of_team_all(get_tree(), Team.Id.RED):
+	for building in MobileBuilding.of_team_all(get_tree(), _session.guest_team()):
 		var paths := PackedStringArray()
 		for item in building.production.items:
 			paths.append(item.resource_path)
@@ -300,13 +351,28 @@ func receive_base(id: int, op: StringName, arg: Variant) -> void:
 				building.set_rally_point(arg)
 
 
+## Host: the guest picked upgrade `path` from the offer. A pick the host has
+## already made (the offer moved on) is dropped.
+func receive_pick(path: String) -> void:
+	var run := RunState.current
+	if run == null:
+		return
+	var index := run.offer.find(path)
+	if index < 0:
+		return
+	var upgrade := run.pick(index)
+	if upgrade != null:
+		alert_team(get_tree(), "%s fitted (partner's pick)." % upgrade.display_name,
+			Vector2.INF, false)
+
+
 ## The guest's unit with net id `id`, or null (gone, or not the guest's).
 func _guest_unit(id: int) -> Unit:
 	var node = _sent.get(id)
 	if not is_instance_valid(node) or not node is Unit:
 		return null
 	var unit := node as Unit
-	return unit if unit.team == Team.Id.RED and not unit.is_queued_for_deletion() else null
+	return unit if unit.team == _session.guest_team() and not unit.is_queued_for_deletion() else null
 
 
 ## The Order described by `data` (see _order_data), or null.
@@ -358,6 +424,12 @@ func send_order(unit: Unit, order: Order) -> void:
 func send_base(building: MobileBuilding, op: StringName, arg: Variant) -> void:
 	if _session.state == NetSession.State.CONNECTED:
 		_session.net_base.rpc_id(NetSession.HOST_ID, _net_id(building), op, arg)
+
+
+## Guest: asks the host to fit upgrade `path` of the offer (see receive_pick).
+func send_pick(path: String) -> void:
+	if _session.state == NetSession.State.CONNECTED:
+		_session.net_pick.rpc_id(NetSession.HOST_ID, path)
 
 
 ## The host's id of a copy, or -1.
@@ -450,6 +522,19 @@ func receive_snapshot(units: PackedFloat32Array, scrap: PackedInt32Array, you: A
 		unit.net_commandable = units[i + 12] > 0.5
 	_apply_scores(scrap)
 	_apply_you(you)
+
+
+## Guest: copies the host's run (see _run_data) into the run, the siege and
+## the Lift Point. A message that doesn't fit is ignored.
+func receive_run(data: Array) -> void:
+	var run := RunState.current
+	var siege := SiegeDirector.of(get_tree())
+	var lift := LiftPoint.of(get_tree())
+	if data.size() != RUN_VALUES or run == null or siege == null or lift == null:
+		return
+	run.mirror(data[0], data[1], data[2], data[3], data[9], data[10])
+	siege.mirror(data[4], data[5])
+	lift.mirror(data[6], data[7], data[8])
 
 
 ## Scrap and match stats from the host (see _scores).

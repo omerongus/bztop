@@ -1,6 +1,6 @@
 class_name TopBar
 extends PanelContainer
-## Thin bar across the top: scrap, scrap left on the map, match time, unit count, game speed.
+## Thin bar across the top: scrap, scrap left on the map, match time, unit count, game speed, and in ENDLESS the wave, the next wave's countdown, the sector and the Lift Point.
 
 ## Team scrap.
 var _scrap: Label
@@ -10,6 +10,8 @@ var _field: Label
 var _time: Label
 ## Own unit count.
 var _units: Label
+## ENDLESS: wave, next wave countdown and sector (empty otherwise).
+var _siege: Label
 ## Game speed (shown only when not x1).
 var _speed: Label
 
@@ -33,11 +35,12 @@ func _ready() -> void:
 	_time = HudTheme.label()
 	_units = HudTheme.label()
 	_speed = HudTheme.label("", false, HudTheme.WARNING)
+	_siege = HudTheme.label("", false, HudTheme.WARNING)
 	var help := HudTheme.label("L  LOG    ?  CONTROLS", true, HudTheme.DIM_COLOR)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for child in [_scrap, _divider(), _field, _divider(), _units, spacer, _speed, help, _divider(), _time]:
+	for child in [_scrap, _divider(), _field, _divider(), _units, _siege, spacer, _speed, help, _divider(), _time]:
 		row.add_child(child)
 
 
@@ -63,3 +66,14 @@ func _process(_delta: float) -> void:
 	var elapsed := int(match_controller.elapsed) if match_controller else 0
 	_time.text = "%d:%02d" % [elapsed / 60, elapsed % 60]
 	_speed.text = "SPEED x%d" % int(Engine.time_scale) if Engine.time_scale != 1.0 else ""
+	var siege := SiegeDirector.of(tree)
+	if siege == null:
+		_siege.text = ""
+		return
+	var run := RunState.current
+	var next := ceili(maxf(siege.countdown, 0.0))
+	_siege.text = "  //  WAVE %d  ·  NEXT %d:%02d  ·  SECTOR %d" % [siege.wave, next / 60, next % 60,
+		run.sector_number() if run else 1]
+	var lift := LiftPoint.lift_label(LiftPoint.of(tree))
+	if lift != "":
+		_siege.text += "  ·  " + lift

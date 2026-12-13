@@ -44,6 +44,7 @@ Snipe an enemy driver through the hatch and the tank is yours, disguised in the 
 
 - **Skirmish** against the AI commander on two maps, with three difficulties and your own rules: friendly fire, fog of war and how much scrap wrecks leave.
 - **Campaign** *First Contact*: four missions against the Brood.
+- **Endless** (new): hold a generated sector against Brood waves that never stop growing. Scrap is finite, so you live off the wrecks. How far can you get?
 - **Tutorial**: four short missions, from driving to stealing a tank.
 - **Online 1v1** (experimental): peer to peer with no game server. You connect by swapping codes in any chat app.
 - **Your colours**: pick your team's paint, and every sprite is recoloured live.

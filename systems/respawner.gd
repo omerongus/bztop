@@ -18,6 +18,9 @@ extends Marker2D
 @export var enabled := true
 ## Respawn after death. Off = a one-off starting unit.
 @export var respawn := true
+## Share of the spawned unit's value its wreck leaves (Unit.salvage_factor).
+## ENDLESS sets 0 for the player's tank: a free respawn must not become scrap.
+@export_range(0.0, 1.0, 0.05) var wreck_salvage := 1.0
 
 ## Group of the Respawner that spawns the player's tank (the HUD reads its countdown).
 const PLAYER_GROUP := "player_respawner"
@@ -40,8 +43,10 @@ func _ready() -> void:
 func spawn() -> void:
 	if NetSession.is_guest(get_tree()):
 		return  # online, the host spawns everything (NetSync)
-	_watch(UnitFactory.spawn(unit_scene, team, global_position, SpawnLayers.units(get_tree()),
-		controller_kind, ai_profile))
+	var body := UnitFactory.spawn(unit_scene, team, global_position, SpawnLayers.units(get_tree()),
+		controller_kind, ai_profile)
+	body.salvage_factor = wreck_salvage
+	_watch(body)
 
 
 ## Tracks `body` as the unit kept alive (replacing the previous one).

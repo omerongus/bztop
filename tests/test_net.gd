@@ -51,7 +51,7 @@ func test_only_this_machines_player_is_local() -> void:
 func test_online_maps_have_a_red_player_spawn() -> void:
 	for path in ["res://world/map_01.tscn", "res://world/map_02.tscn"]:
 		var scene := (load(path) as PackedScene).instantiate()
-		var spawn := scene.get_node_or_null(NetSync.RED_SPAWN) as Respawner
+		var spawn := scene.get_node_or_null(NetSync.VERSUS_GUEST_SPAWN) as Respawner
 		assert_true(spawn != null, path)
 		if spawn:
 			assert_eq(spawn.controller_kind, UnitFactory.ControllerKind.REMOTE, path)
@@ -62,6 +62,14 @@ func test_online_maps_have_a_red_player_spawn() -> void:
 
 func test_offline_is_not_the_guest() -> void:
 	assert_false(NetSession.is_guest(null))
+
+
+func test_guest_team_by_mode() -> void:
+	var session := NetSession.new()
+	assert_eq(session.guest_team(), Team.Id.RED, "versus: the guest plays Red")
+	session.mode = NetSession.Mode.COOP
+	assert_eq(session.guest_team(), Team.Id.BLUE, "co-op: the guest plays Blue")
+	session.free()
 
 
 func test_orders_survive_the_trip_to_the_host() -> void:

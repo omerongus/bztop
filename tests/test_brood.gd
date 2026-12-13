@@ -60,3 +60,17 @@ func test_spawner_feeds() -> void:
 	assert_eq(BroodSpawner.FOOD_MAX, 180, "most scrap a pit stores")
 	assert_true(spawner.has_method("hatch"), "a fed spawner hatches Skitters")
 	spawner.free()
+
+
+## Pruning drops freed units. Regression note: the lambdas were typed
+## `u: Unit`, which logs "Cannot convert argument 1 from Object to Object"
+## on a freed unit (seen in ENDLESS runs). Godot only logs that error, so
+## this test checks the result; the logged error shows in the editor log.
+func test_prune_drops_freed_units() -> void:
+	var spawner := BroodSpawner.new()
+	var unit := Brood.scene("skitter").instantiate() as Unit
+	spawner.spawned.append(unit)
+	unit.free()
+	spawner._prune()
+	assert_eq(spawner.spawned.size(), 0, "a freed unit is dropped without an error")
+	spawner.free()

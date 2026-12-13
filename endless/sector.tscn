@@ -1,0 +1,77 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://endless/sector_builder.gd" id="1_builder"]
+[ext_resource type="Script" path="res://world/ground.gd" id="2_ground"]
+[ext_resource type="Script" path="res://world/nav_region.gd" id="3_nav"]
+[ext_resource type="PackedScene" path="res://buildings/foundry.tscn" id="4_foundry"]
+[ext_resource type="Script" path="res://systems/respawner.gd" id="5_respawner"]
+[ext_resource type="PackedScene" path="res://units/tank.tscn" id="6_tank"]
+[ext_resource type="PackedScene" path="res://units/harvester.tscn" id="7_harvester"]
+[ext_resource type="Resource" path="res://data/ai/default_ai.tres" id="8_ai"]
+[ext_resource type="Script" path="res://endless/siege_director.gd" id="9_director"]
+[ext_resource type="Resource" path="res://data/endless/siege_normal.tres" id="10_profile"]
+[ext_resource type="PackedScene" path="res://world/match_systems.tscn" id="11_systems"]
+[ext_resource type="Script" path="res://ui/run_over_screen.gd" id="12_run_over"]
+[ext_resource type="Script" path="res://ui/upgrade_panel.gd" id="13_upgrade"]
+
+[node name="Sector" type="Node2D"]
+
+[node name="SectorBuilder" type="Node" parent="."]
+script = ExtResource("1_builder")
+
+[node name="Ground" type="Node2D" parent="."]
+script = ExtResource("2_ground")
+
+[node name="Heights" type="Node2D" parent="."]
+
+[node name="Terrain" type="Node2D" parent="."]
+
+[node name="Nav" type="NavigationRegion2D" parent="."]
+script = ExtResource("3_nav")
+
+[node name="Walls" type="Node2D" parent="Nav"]
+
+[node name="Terrain" type="Node2D" parent="Nav"]
+
+[node name="Bases" type="Node2D" parent="Nav"]
+
+[node name="BlueFoundry" parent="Nav/Bases" instance=ExtResource("4_foundry")]
+
+[node name="Scrap" type="Node2D" parent="."]
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="PlayerSpawn" type="Marker2D" parent="Spawns"]
+script = ExtResource("5_respawner")
+unit_scene = ExtResource("6_tank")
+controller_kind = 1
+wreck_salvage = 0.0
+
+[node name="GuestPlayerSpawn" type="Marker2D" parent="Spawns"]
+script = ExtResource("5_respawner")
+unit_scene = ExtResource("6_tank")
+controller_kind = 3
+enabled = false
+wreck_salvage = 0.0
+
+[node name="BlueHarvester" type="Marker2D" parent="Spawns"]
+script = ExtResource("5_respawner")
+unit_scene = ExtResource("7_harvester")
+controller_kind = 2
+ai_profile = ExtResource("8_ai")
+respawn = false
+wreck_salvage = 0.0
+
+[node name="Markers" type="Node2D" parent="."]
+
+[node name="SiegeDirector" type="Node" parent="."]
+script = ExtResource("9_director")
+profile = ExtResource("10_profile")
+
+[node name="MatchSystems" parent="." instance=ExtResource("11_systems")]
+
+[node name="RunOverScreen" type="CanvasLayer" parent="."]
+script = ExtResource("12_run_over")
+
+[node name="UpgradePanel" type="CanvasLayer" parent="."]
+script = ExtResource("13_upgrade")

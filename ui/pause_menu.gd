@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Pause menu (P, or Esc when nothing is selected): resume, restart, switch
+## Pause menu (P, or Esc when nothing is selected): resume, restart (a new run in ENDLESS), switch
 ## map (not online), the settings (SettingsPanel: difficulty, match rules, sound, UI
 ## scale), the controls card, main menu, quit. Pauses the whole scene tree
 ## while open (online it doesn't: the match goes on).
@@ -18,8 +18,11 @@ func _ready() -> void:
 	_box = MenuPanel.build(self, "PAUSED")
 	MenuPanel.add_button(_box, "Resume", _close)
 	if not NetSession.is_online(get_tree()):  # online, the match can't restart or switch map
-		MenuPanel.add_button(_box, "Restart", _restart)
-		_map_button = MenuPanel.add_button(_box, "", _switch_map)
+		if SiegeDirector.of(get_tree()) != null:  # an endless run restarts as a new run
+			MenuPanel.add_button(_box, "New run", func(): RunState.start(get_tree()))
+		else:
+			MenuPanel.add_button(_box, "Restart", _restart)
+			_map_button = MenuPanel.add_button(_box, "", _switch_map)
 	_settings = SettingsPanel.new()
 	_settings.match_difficulty = GameRules.difficulty()
 	_box.add_child(_settings)

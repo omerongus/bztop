@@ -22,6 +22,8 @@ var items: Array[BuildableData] = []
 var progress := 0.0
 ## While true nothing is built (e.g. the Foundry is packed); orders still queue.
 var paused := false
+## Build speed factor (ENDLESS run upgrades): above 1 builds faster.
+var speed := 1.0
 
 
 ## Why the last enqueue() failed: "", "full", "scrap", "locked" (see TechTree) or "invalid".
@@ -75,10 +77,12 @@ func current_ratio() -> float:
 	return clampf(progress / item.build_time, 0.0, 1.0) if item and item.build_time > 0.0 else 0.0
 
 
+## Advances the order in production by `delta` seconds (scaled by `speed`)
+## and emits item_finished when it completes.
 func tick(delta: float) -> void:
 	if paused or items.is_empty():
 		return
-	progress += delta
+	progress += delta * speed
 	if progress >= items[0].build_time:
 		var done: BuildableData = items.pop_front()
 		progress = 0.0

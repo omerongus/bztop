@@ -49,8 +49,9 @@ func _physics_process(_delta: float) -> void:
 				or unit.global_position.distance_to(global_position) > radius:
 			continue
 		var amount := accept(unit.cargo)
-		if amount > 0 and unit.is_in_group(Unit.PLAYER_GROUP):
-			EventBus.alert_raised.emit("+%d scrap delivered" % amount, Vector2.INF, false)
+		if amount > 0 and unit.controller is PlayerController:
+			# the pilot hears it, here or on the online guest's machine
+			PlayerController.tell(unit, "+%d scrap delivered" % amount, Vector2.INF, false)
 
 
 ## Credits `cargo` to the bank. Returns the amount unloaded.

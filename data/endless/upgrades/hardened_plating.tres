@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="RunUpgrade" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://endless/run_upgrade.gd" id="1_upgrade"]
+
+[resource]
+script = ExtResource("1_upgrade")
+display_name = "Hardened Plating"
+description = "+15% hull for every unit and building."
+effects = {
+0: 1.15
+}

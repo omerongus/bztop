@@ -107,7 +107,8 @@ func refresh(team: Team.Id) -> void:
 		var unit := node as Unit
 		if unit and unit.team == team and unit.stats:
 			g.reveal(unit.global_position, unit.stats.vision_radius * Terrain.sight_multiplier(unit.terrain)
-				* Terrain.sight_bonus(Terrain.height_at(get_tree(), unit.global_position)))
+				* Terrain.sight_bonus(Terrain.height_at(get_tree(), unit.global_position))
+				* unit.vision_multiplier)
 	updated.emit(team)
 
 

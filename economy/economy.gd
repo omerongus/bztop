@@ -54,6 +54,12 @@ func deposit(team: Team.Id, amount: int) -> void:
 		gathered[team] = gathered.get(team, 0) + amount
 
 
+## Sets a team's scrap to `value` (at least 0), for the bank carried over
+## from the last sector (RunState.carried_scrap). Not counted as gathered.
+func set_scrap(team: Team.Id, value: int) -> void:
+	_store(team, maxi(value, 0))
+
+
 func _store(team: Team.Id, value: int) -> void:
 	_scrap[team] = value
 	scrap_changed.emit(team, value)

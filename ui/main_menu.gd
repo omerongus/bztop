@@ -1,9 +1,9 @@
 class_name MainMenu
 extends Control
 ## The start screen, a field terminal: the stencilled title; on the left the
-## orders (Play, briefing, campaign, tutorial, online 1v1, settings, map, Quit); on the right the
+## orders (Play, briefing, campaign, endless (solo or online co-op), tutorial, online 1v1, settings, map, Quit); on the right the
 ## screen they open: the briefing (turning wireframe and match summary), the
-## campaign, the training missions or the settings (SettingsPanel). Built in code with the
+## campaign, the endless siege, the training missions or the settings (SettingsPanel). Built in code with the
 ## HUD theme.
 
 ## This menu's scene (the project's main scene; menus return here).
@@ -17,9 +17,11 @@ const SCREEN_SIZE := Vector2(470, 450)
 const TYPING_TIME := 0.9
 
 ## Pages of the right-hand screen.
-enum Page { BRIEFING, TRAINING, SETTINGS, CAMPAIGN }
+enum Page { BRIEFING, TRAINING, SETTINGS, CAMPAIGN, ENDLESS }
 
 var _map_button: Button
+## The online lobby (1v1 from the orders, co-op from the endless page).
+var _online: OnlinePanel
 var _header: HudHeader
 ## Right-hand pages, indexed by Page.
 var _pages: Array[Control] = []
@@ -57,12 +59,14 @@ func _ready() -> void:
 	var orders := _panel(row, ORDERS_SIZE)
 	row.move_child(orders.get_parent(), 0)
 	var online_panel := OnlinePanel.new()
+	_online = online_panel
 	add_child(online_panel)
 
 	orders.add_child(HudHeader.new("ORDERS"))
 	var play := _order(orders, "PLAY", _play, 22)
 	_order(orders, "BRIEFING", _show_page.bind(Page.BRIEFING), 18)
 	_order(orders, "CAMPAIGN", _show_page.bind(Page.CAMPAIGN), 18)
+	_order(orders, "ENDLESS", _show_page.bind(Page.ENDLESS), 18)
 	_order(orders, "TUTORIAL", _show_page.bind(Page.TRAINING), 18)
 	_order(orders, "ONLINE 1v1", online_panel.open, 18)
 	_order(orders, "SETTINGS", _show_page.bind(Page.SETTINGS), 18)
@@ -77,7 +81,7 @@ func _ready() -> void:
 
 	_header = HudHeader.new()
 	screen.add_child(_header)
-	_pages = [_briefing_page(), _training_page(), SettingsPanel.new(), _campaign_page()]
+	_pages = [_briefing_page(), _training_page(), SettingsPanel.new(), _campaign_page(), _endless_page()]
 	for page in _pages:
 		page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		screen.add_child(page)
@@ -168,6 +172,28 @@ func _campaign_page() -> Control:
 	return page
 
 
+## The endless siege: what it is, the best run, and the order to start one.
+func _endless_page() -> Control:
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 8)
+	var intro := HudTheme.label("The Brood never stop coming. Hold a generated sector against waves that "
+		+ "keep growing. Scrap is finite: live off the wrecks.", false, HudTheme.TEXT_COLOR)
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(intro)
+	var best := "BEST RUN: none yet"
+	if RunState.best_waves() > 0:
+		best = "BEST RUN: %d waves, sector %d" % [RunState.best_waves(), RunState.best_sector()]
+	page.add_child(HudTheme.label(best, false, HudTheme.ACCENT))
+	var start := MenuPanel.add_button(page, "> START SOLO RUN", func(): RunState.start(get_tree()))
+	start.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var coop := MenuPanel.add_button(page, "> CO-OP ONLINE  (shared base)", func(): _online.open(true))
+	coop.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var tank := WireframeTank.new()
+	tank.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_child(tank)
+	return page
+
+
 ## Opens `page` on the right-hand screen.
 func _show_page(page: Page) -> void:
 	_page = page
@@ -178,7 +204,7 @@ func _apply_page() -> void:
 	_refresh()
 	for i in _pages.size():
 		_pages[i].visible = i == _page
-	_header.title = ["BRIEFING", "TRAINING MISSIONS", "SETTINGS", "CAMPAIGN: " + CampaignCatalog.TITLE.to_upper()][_page]
+	_header.title = ["BRIEFING", "TRAINING MISSIONS", "SETTINGS", "CAMPAIGN: " + CampaignCatalog.TITLE.to_upper(), "ENDLESS SIEGE"][_page]
 	if _page == Page.BRIEFING:
 		_type_report()
 
