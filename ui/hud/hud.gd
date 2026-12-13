@@ -15,8 +15,10 @@ const MARGIN := 8.0
 const TOP_BAR_HEIGHT := 24.0
 ## Project setting key: HUD scale.
 const SCALE_SETTING := "gameplay/ui/scale"
-## UI scale steps (pause menu cycles through them).
-const SCALES := [0.85, 1.0, 1.15, 1.3]
+## UI scale steps (pause menu cycles through them). The canvas is 1152x648
+## logical px and stretched to the window, so on 1080p a scale of 1.0 shows
+## as 1.67 screen px per logical px.
+const SCALES := [0.6, 0.7, 0.85, 1.0, 1.15]
 
 ## Screen px kept free at the bottom right for the minimap (its own layer, unscaled).
 const MINIMAP_SPACE := 210.0

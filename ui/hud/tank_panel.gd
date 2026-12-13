@@ -12,6 +12,8 @@ enum Level { READY, CAUTION, BLOCKED }
 const LOW_HULL := 0.3
 ## Ammo for fewer than this many main-gun shots counts as low.
 const LOW_AMMO_SHOTS := 3
+## Width (px) of the bar titles, so all the bars line up in one column.
+const BAR_TITLE_WIDTH := 84.0
 
 ## Unit name / status line.
 var _title: Label
@@ -50,6 +52,7 @@ func _ready() -> void:
 	names.add_child(_terrain)
 	for bar in [_hull, _ammo, _cargo, _primary, _secondary]:
 		column.add_child(bar)
+		bar.title_width = BAR_TITLE_WIDTH
 	_mines = HudTheme.label("", true, HudTheme.DIM_COLOR)
 	column.add_child(_mines)
 
@@ -68,11 +71,11 @@ func _process(_delta: float) -> void:
 		return
 	_title.text = unit.stats.display_name.to_upper()
 	if unit.stats.on_foot:
-		_title.text += "  ·  ON FOOT  ·  Space: get in"
+		_title.text += "  ·  ON FOOT · Space in"
 	elif unit.cockpit:
-		_title.text += "  ·  Space: get out"
+		_title.text += "  ·  Space out"
 	if unit.disguise_team >= 0:
-		_title.text += "  ·  DISGUISED (until you attack)"
+		_title.text += "  ·  DISGUISED"
 	_title.add_theme_color_override("font_color", HudTheme.TEXT_COLOR)
 	_terrain.text = "%s: %s" % [unit.terrain.display_name, unit.terrain.describe()] if unit.terrain else "Open ground"
 	var field := Terrain.heights(get_tree())
@@ -89,9 +92,10 @@ func _process(_delta: float) -> void:
 	if unit.ammo:
 		var shot_cost := unit.primary.data.ammo_cost if unit.primary and unit.primary.data else 0.0
 		var low_ammo := shot_cost > 0.0 and unit.ammo.current < shot_cost * LOW_AMMO_SHOTS
-		_set_title(_ammo, "AMMO LOW: back to base" if low_ammo and blink else "AMMO")
+		_set_title(_ammo, "AMMO LOW" if low_ammo and blink else "AMMO")
 		_ammo.fill_color = HudTheme.WARNING if low_ammo else HudTheme.ACCENT
-		_ammo.set_values(unit.ammo.current, unit.ammo.max_ammo)
+		_ammo.set_values(unit.ammo.current, unit.ammo.max_ammo,
+			"RTB · %d" % ceili(unit.ammo.current) if low_ammo else "")
 	_cargo.visible = unit.cargo != null
 	if unit.cargo:
 		_cargo.set_values(unit.cargo.amount, unit.cargo.capacity,
@@ -100,7 +104,7 @@ func _process(_delta: float) -> void:
 	_show_weapon(_primary, unit.primary, unit.ammo, aim, "LMB")
 	_show_weapon(_secondary, unit.secondary, unit.ammo, aim, "RMB")
 	_mines.visible = not unit.stats.on_foot
-	_mines.text = "M  MINES  %d / %d  ·  %d scrap each  ·  N swap secondary" % [Mine.count(get_tree(), unit.team), Mine.MAX_PER_TEAM, Mine.COST]
+	_mines.text = "M MINES %d/%d · %d each" % [Mine.count(get_tree(), unit.team), Mine.MAX_PER_TEAM, Mine.COST]
 
 
 func _show_weapon(bar: StatBar, weapon: WeaponComponent, ammo: AmmoComponent, aim: Vector2, button: String) -> void:

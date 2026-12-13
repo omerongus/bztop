@@ -42,8 +42,12 @@ var _construct_column: VBoxContainer
 var _builder: Builder
 ## The selected Constructor's job status.
 var _job_label: Label
+## True when B hid the Foundry's build list (it stays hidden until B again).
+var _list_hidden := false
 ## Keys of the structure buttons, in order (actions construct_1 .. construct_4).
 const CONSTRUCT_KEYS := ["Z", "C", "T", "U"]
+## Start of the Constructor section's header line (the job follows it).
+const CONSTRUCTOR_TITLE := "CONSTRUCTOR · "
 
 
 func _ready() -> void:
@@ -75,7 +79,7 @@ func _ready() -> void:
 	column.add_child(_construct_column)
 	_message = HudTheme.label("", true, HudTheme.WARNING)
 	column.add_child(_message)
-	var hint := HudTheme.label("X cancel · R rally · B hide · Tab building", true, HudTheme.DIM_COLOR)
+	var hint := HudTheme.label("X cancel · R rally · Tab next", true, HudTheme.DIM_COLOR)
 	column.add_child(hint)
 	_bind_selection.call_deferred()
 
@@ -104,7 +108,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_chosen = buildings[(buildings.find(foundry) + 1) % buildings.size()]
 		get_viewport().set_input_as_handled()  # no UI focus change
 	elif event.is_action_pressed("toggle_build_menu"):
-		_build_column.visible = not _build_column.visible
+		_list_hidden = not _list_hidden
 	elif event.is_action_pressed("set_rally"):
 		var view := WorldView.of(get_tree())
 		if view:
@@ -131,6 +135,7 @@ func _process(delta: float) -> void:
 		_bind(foundry)
 	_update_tabs(foundry)
 	_update_constructor_buttons()
+	_build_column.visible = not _list_hidden and not _construct_column.visible
 	_health.set_values(foundry.health.current, foundry.health.max_health)
 	_status.text = status_text(foundry)
 	_status.visible = _status.text != ""
@@ -162,7 +167,7 @@ func _update_constructor_buttons() -> void:
 	var builder := Builder.of(builders[0]) if not builders.is_empty() else null
 	_construct_column.visible = builder != null
 	if builder and _job_label:
-		_job_label.text = job_text(builders[0].controller as ConstructorController)
+		_job_label.text = CONSTRUCTOR_TITLE + job_text(builders[0].controller as ConstructorController)
 	if builder == _builder:
 		return
 	_builder = builder
@@ -171,8 +176,7 @@ func _update_constructor_buttons() -> void:
 		child.queue_free()
 	if builder == null:
 		return
-	_construct_column.add_child(HudTheme.label("CONSTRUCTOR: place with LMB / E", true, HudTheme.ACCENT))
-	_job_label = HudTheme.label(job_text(builders[0].controller as ConstructorController), true, HudTheme.PHOSPHOR)
+	_job_label = HudTheme.label(CONSTRUCTOR_TITLE + job_text(builders[0].controller as ConstructorController), true, HudTheme.ACCENT)
 	_construct_column.add_child(_job_label)
 	for i in builder.structures.size():
 		var item := builder.structures[i]
@@ -204,6 +208,7 @@ func _cost_button(text: String, item: BuildableData) -> Button:
 	var button := HudTheme.button(text)
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.clip_text = true
+	button.add_theme_font_size_override("font_size", HudTheme.SMALL_FONT_SIZE)
 	for style_name in [&"normal", &"hover", &"pressed", &"disabled", &"focus"]:
 		var style := button.get_theme_stylebox(style_name)
 		if style:
@@ -244,7 +249,7 @@ func _update_tabs(shown: MobileBuilding) -> void:
 static func status_text(foundry: MobileBuilding) -> String:
 	match foundry.mode:
 		MobileBuilding.Mode.PACKED:
-			return "PACKED: not building. Select it, then H = deploy here, E = drive + deploy"
+			return "PACKED · H deploy · E drive there"
 		MobileBuilding.Mode.DEPLOYING:
 			return "Clearing the site..." if foundry.clearing_site else "Deploying %d%%" % roundi(foundry.mode_progress * 100.0)
 		MobileBuilding.Mode.PACKING:
