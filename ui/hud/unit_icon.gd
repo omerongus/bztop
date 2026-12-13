@@ -9,6 +9,14 @@ extends Control
 const SIZE := Vector2(42, 34)
 ## Padding (px) around the count badge text.
 const BADGE_PAD := 2.0
+## Health ratio under which a tile is flagged (its border turns WARNING).
+const HURT := 0.3
+## Width (px) of the team-coloured border.
+const BORDER_WIDTH := 1.0
+## Width (px) of the border of a flagged tile.
+const HURT_BORDER_WIDTH := 2.0
+## Height (px) of the health bar at the bottom of the tile.
+const HEALTH_BAR_HEIGHT := 4.0
 
 ## The unit shown (may die while shown); the icon is its type's.
 var unit: Unit
@@ -56,8 +64,10 @@ func _draw() -> void:
 		draw_rect(rect, Color(0.2, 0.2, 0.2, 0.6))
 		return
 	var color := Team.color_of(unit.team)
+	var hurt := _any_hurt()
 	draw_rect(rect, color.darkened(0.8))
-	draw_rect(rect, color, false, 1.0)
+	draw_rect(rect, HudTheme.WARNING if hurt else color, false,
+		HURT_BORDER_WIDTH if hurt else BORDER_WIDTH)
 	var icon := SpriteCatalog.unit_icon(SpriteCatalog.key_of(unit))
 	if icon:
 		draw_texture(icon, Vector2((size.x - icon.get_width()) * 0.5, 1.0).floor())
@@ -65,11 +75,21 @@ func _draw() -> void:
 		draw_string(get_theme_default_font(), Vector2(0, 16), unit.stats.short_name,
 			HORIZONTAL_ALIGNMENT_CENTER, size.x, HudTheme.SMALL_FONT_SIZE, HudTheme.TEXT_COLOR)
 	var ratio := _health_ratio()
-	var bar := Rect2(2, size.y - 5, size.x - 4, 3)
+	var bar := Rect2(2, size.y - HEALTH_BAR_HEIGHT - 2.0, size.x - 4.0, HEALTH_BAR_HEIGHT)
 	draw_rect(bar, Color(0, 0, 0, 0.7))
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), Color(1, 0.3, 0.2).lerp(Color(0.3, 1, 0.4), ratio))
 	if units.size() > 1:
 		_draw_badge(_alive().size())
+
+
+## Whether the shown unit, or any living member of a group, is under HURT health.
+func _any_hurt() -> bool:
+	if units.size() <= 1:
+		return unit.health.ratio() < HURT
+	for member in _alive():
+		if (member as Unit).health.ratio() < HURT:
+			return true
+	return false
 
 
 ## Health ratio shown by the bar: this unit's, or the average over the living

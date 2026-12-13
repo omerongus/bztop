@@ -15,8 +15,12 @@ var title := "":
 	set(value):
 		title = value
 		_resize()
-## Color of the strip.
-var color := HudTheme.ACCENT
+## Color of the strip (redraws when changed).
+var color := HudTheme.ACCENT:
+	set(value):
+		if value != color:
+			color = value
+			queue_redraw()
 
 
 func _init(p_title := "", p_color := HudTheme.ACCENT) -> void:

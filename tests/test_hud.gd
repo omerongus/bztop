@@ -64,6 +64,24 @@ func test_no_aim_point_means_ready() -> void:
 	assert_eq(TankPanel.weapon_state(weapon, null, Vector2.INF).text, "READY")
 
 
+func test_short_label() -> void:
+	assert_eq(TankPanel.short_label("Machine Gun"), "MG")
+	assert_eq(TankPanel.short_label("Heavy Cannon"), "HC")
+	assert_eq(TankPanel.short_label("Cannon"), "CANNON")
+	assert_eq(TankPanel.short_label("Rockets"), "ROCKET")
+	assert_eq(TankPanel.short_label("Rifle"), "RIFLE")
+
+
+func test_weapon_short_states() -> void:
+	assert_eq(TankPanel.weapon_state(weapon, ammo, Vector2(200, 0)).short, "READY")
+	weapon.cooldown = 1.25
+	var reload: String = TankPanel.weapon_state(weapon, ammo, Vector2(200, 0)).short
+	assert_true(reload.begins_with("1.") and reload.ends_with("s"))
+	weapon.cooldown = 0.0
+	ammo.current = 0.0
+	assert_eq(TankPanel.weapon_state(weapon, ammo, Vector2(200, 0)).short, "NO AMMO")
+
+
 func test_centred_panel_moves_clear_of_neighbours() -> void:
 	assert_eq(Hud.centred_x(200.0, 1000.0, 0.0, 1000.0), 400.0)  # room: centred
 	assert_eq(Hud.centred_x(200.0, 1000.0, 450.0, 1000.0), 450.0)  # pushed right of a panel

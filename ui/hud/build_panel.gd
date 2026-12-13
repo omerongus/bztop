@@ -5,7 +5,8 @@ extends PanelContainer
 ## it), its health, one compact button per buildable (hotkey, name, cost;
 ## build time in the tooltip; disabled when unaffordable, locked by the tech
 ## tree or the queue is full) and the queue (click an order to cancel it with
-## a full refund). B collapses it to health + queue.
+## a full refund). B collapses it to health + queue. While a Constructor is
+## selected, a row of number buttons (one per buildable) replaces the list.
 ## Also handles the build hotkeys (1..N), X (cancel last) and R (rally point
 ## at the cursor) for the building shown, so they work from anywhere on the map.
 
@@ -28,6 +29,10 @@ var _status: Label
 var _buttons: Array[Button] = []
 ## Column holding the build buttons.
 var _build_column: VBoxContainer
+## Row of one small button per buildable, shown while Constructors are selected.
+var _quick_row: HBoxContainer
+## Quick buttons, in the same order as _buttons.
+var _quick_buttons: Array[Button] = []
 ## Row of queued orders.
 var _queue_row: HFlowContainer
 ## Feedback line ("Not enough scrap"...).
@@ -70,6 +75,10 @@ func _ready() -> void:
 	_build_column.add_theme_constant_override("separation", 2)
 	_build_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_build_column)
+	_quick_row = HBoxContainer.new()
+	_quick_row.add_theme_constant_override("separation", 2)
+	_quick_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_quick_row)
 	_queue_row = HFlowContainer.new()
 	_queue_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_queue_row)
@@ -136,6 +145,7 @@ func _process(delta: float) -> void:
 	_update_tabs(foundry)
 	_update_constructor_buttons()
 	_build_column.visible = not _list_hidden and not _construct_column.visible
+	_quick_row.visible = not _list_hidden and _construct_column.visible
 	_health.set_values(foundry.health.current, foundry.health.max_health)
 	_status.text = status_text(foundry)
 	_status.visible = _status.text != ""
@@ -155,6 +165,8 @@ func _process(delta: float) -> void:
 		elif full:
 			reason = "  · queue full"
 		_buttons[i].text = "%d  %s%s" % [i + 1, item.display_name, reason]
+		_quick_buttons[i].disabled = _buttons[i].disabled
+		_quick_buttons[i].tooltip_text = "%s: %d scrap%s" % [item.display_name, item.cost, reason]
 	if _queue_row.get_child_count() > 0 and foundry.production.current():
 		var first := _queue_row.get_child(0) as Button
 		first.text = "%s %d%%" % [foundry.production.current().display_name, roundi(foundry.production.current_ratio() * 100.0)]
@@ -266,7 +278,11 @@ func _bind(foundry: MobileBuilding) -> void:
 	for child in _build_column.get_children():
 		_build_column.remove_child(child)  # gone now, not at the end of the frame
 		child.queue_free()
+	for child in _quick_row.get_children():
+		_quick_row.remove_child(child)  # gone now, not at the end of the frame
+		child.queue_free()
 	_buttons.clear()
+	_quick_buttons.clear()
 	for i in foundry.buildables.size():
 		var item := foundry.buildables[i]
 		var button := _cost_button("%d  %s" % [i + 1, item.display_name], item)
@@ -274,6 +290,11 @@ func _bind(foundry: MobileBuilding) -> void:
 		button.pressed.connect(_build.bind(i))
 		_build_column.add_child(button)
 		_buttons.append(button)
+		var quick := HudTheme.button("%d" % (i + 1))
+		quick.add_theme_font_size_override("font_size", HudTheme.SMALL_FONT_SIZE)
+		quick.pressed.connect(_build.bind(i))
+		_quick_row.add_child(quick)
+		_quick_buttons.append(quick)
 	foundry.production.queue_changed.connect(_refresh_queue)
 	_refresh_queue()
 
