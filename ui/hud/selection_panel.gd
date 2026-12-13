@@ -1,25 +1,39 @@
 class_name SelectionPanel
 extends PanelContainer
-## Bottom-centre panel for commanding:
-## - army roster: one button per unit type you own, with a count; click to
-##   select all of that type anywhere on the map (Shift adds) — remote selection,
+## Bottom-centre panel for commanding, three lines at most:
+## - army roster: one chip per unit type you own (icon and count); click to
+##   select all of that type anywhere on the map (Shift adds) - remote selection,
 ## - control groups F1–F8 (only the used ones; click to recall, Ctrl+click
 ##   on any to assign),
-## - the selected units (icon + health; click = keep only that unit,
-##   Shift+click = drop it) and the order hotkeys.
+## - the selected units as one tile per unit, or per type when there are too
+##   many for the width (click = keep only that tile's units, Shift+click =
+##   drop them), and a one-line hint of the order hotkeys.
 ## Only its buttons and icons catch the mouse; the background lets shots through.
 
-## Most unit icons shown; the rest are summarised as "+N".
-const MAX_ICONS := 32
-## Icons per row.
-const COLUMNS := 16
+## Gap (px) between the unit tiles.
+const TILE_GAP := 3.0
+## Width (px) of one roster chip, its gap included (the chip is ~40 px).
+const CHIP_WIDTH := 44.0
+## Width (px) of the roster chip icons.
+const CHIP_ICON_WIDTH := 20
+## Narrowest and widest hint line (px).
+const FOOTER_MIN_WIDTH := 200.0
+const FOOTER_MAX_WIDTH := 640.0
+## Width (px) the layout keeps free around the hint line.
+const FOOTER_RESERVE := 20.0
+## Width (px) the tile row keeps free around its tiles.
+const TILE_ROW_RESERVE := 16.0
 
-## Row of per-type buttons (rebuilt when the army composition changes).
+## Row of per-type chips (rebuilt when the army composition changes).
 var _roster: HBoxContainer
 ## One button per control group (hidden while empty, unless Ctrl is held).
 var _group_buttons: Array[Button] = []
-## Grid of UnitIcons.
-var _icons: GridContainer
+## Row of UnitIcon tiles for the selection.
+var _icons: HBoxContainer
+## Tile columns the tile row was built for (rebuilt when they change).
+var _icon_columns := 0
+## Width (px) the layout allows for the panel, from set_max_width().
+var _max_width := FOOTER_MAX_WIDTH
 ## Selection count and order hints.
 var _footer: Label
 ## Army composition the roster was built for ("Light Tank:3|..."), to rebuild only on change.
@@ -49,22 +63,48 @@ func _ready() -> void:
 		button.pressed.connect(_on_group_pressed.bind(number))
 		top.add_child(button)
 		_group_buttons.append(button)
-	_icons = GridContainer.new()
-	_icons.columns = COLUMNS
+	_icons = HBoxContainer.new()
+	_icons.add_theme_constant_override("separation", int(TILE_GAP))
 	_icons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_icons)
 	_footer = HudTheme.label("", true, HudTheme.DIM_COLOR)
+	_footer.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_footer.clip_text = true
+	_footer.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	column.add_child(_footer)
 	_bind_selection.call_deferred()
 
 
-## Wraps the hint line to fit in `width` px (Hud layout).
-func set_max_width(width: float) -> void:
-	var target := clampf(width - 20.0, 220.0, 640.0)
-	if not is_equal_approx(_footer.custom_minimum_size.x, target):
-		_footer.custom_minimum_size.x = target
-		_footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		reset_size()
+## Tiles per row that fit `width` px: each tile is UnitIcon.SIZE wide.
+static func columns_for(width: float) -> int:
+	return maxi(1, floori((width + TILE_GAP) / (UnitIcon.SIZE.x + TILE_GAP)))
+
+
+## Splits `units` into the tiles shown for them, at most `columns` of them.
+## Each tile is an Array of units: one tile per unit when they fit, else one
+## per unit type (first-seen order), and any types beyond `columns` share the
+## last tile. Units without `stats` are skipped. Pure: needs no tree.
+static func tiles_for(units: Array, columns: int) -> Array:
+	var known: Array = units.filter(func(u): return u.get("stats") != null)
+	var cols := maxi(columns, 1)
+	var tiles: Array = []
+	if known.size() <= cols:
+		for unit in known:
+			tiles.append([unit])
+		return tiles
+	var groups := {}  # UnitStats -> units of that type
+	for unit in known:
+		var stats = unit.get("stats")
+		if not groups.has(stats):
+			groups[stats] = []
+		groups[stats].append(unit)
+	for stats in groups.keys():
+		var members: Array = groups[stats]
+		if tiles.size() < cols:
+			tiles.append(members)
+		else:
+			tiles.back().append_array(members)
+	return tiles
 
 
 func _bind_selection() -> void:
@@ -74,21 +114,36 @@ func _bind_selection() -> void:
 	_rebuild_icons()
 
 
+## Sets the width the layout allows (Hud layout): the hint line wraps nothing
+## and is trimmed to fit; the tile row and roster adapt to it.
+func set_max_width(width: float) -> void:
+	var target := clampf(width - FOOTER_RESERVE, FOOTER_MIN_WIDTH, FOOTER_MAX_WIDTH)
+	if is_equal_approx(_max_width, target):
+		return
+	_max_width = target
+	_fit_footer()
+	if columns_for(_max_width - TILE_ROW_RESERVE) != _icon_columns:
+		_rebuild_icons()
+
+
 func _process(_delta: float) -> void:
 	var selection := SelectionManager.of(get_tree())
 	if selection == null:
 		return
-	_update_roster(selection)
 	var assigning := Input.is_action_pressed("command_mode")
+	var groups_shown := 0
 	for i in _group_buttons.size():
 		var members := selection.get_group(i + 1).size()
 		_group_buttons[i].text = "F%d·%d" % [i + 1, members] if members > 0 else "F%d" % (i + 1)
 		_group_buttons[i].visible = members > 0 or assigning
+		groups_shown += int(_group_buttons[i].visible)
+	# The chips share the top row with the group buttons.
+	_update_roster(selection, floori(_max_width / CHIP_WIDTH) - groups_shown)
 	var count := selection.get_selected().size()
 	if count == 0:
-		_footer.text = "Q select your units near you (never your own tank) · click a type above · Ctrl+drag · then E"
+		_footer.text = "Q select near you · click a type · Ctrl+drag · E order"
 	else:
-		var more := "  (+%d)" % (count - MAX_ICONS) if count > MAX_ICONS else ""
+		var more := ""
 		if count == 1:
 			var only := selection.get_selected()[0] as Unit
 			if only:
@@ -96,32 +151,61 @@ func _process(_delta: float) -> void:
 		var input := CommandInput.of(get_tree())
 		var mode := MoveMode.label(input.move_mode) if input else "?"
 		var buildings := selection.get_selected().any(func(n): return n is MobileBuilding)
-		var hold := "H hold / deploy" if buildings else "H hold"
-		_footer.text = "%d selected%s · E move/attack · V mode: %s (Alt: other) · F follow · %s · G return · Esc clear" \
+		var hold := "H deploy" if buildings else "H hold"
+		_footer.text = "%d selected%s · E order · V %s · F follow · %s · G home" \
 			% [count, more, mode, hold]
+	_fit_footer()
 
 
-## Rebuilds the per-type buttons when the army changes.
-func _update_roster(selection: SelectionManager) -> void:
+## Sizes the hint line to its text, at most _max_width (then it is trimmed),
+## so the panel is no wider than what it shows.
+func _fit_footer() -> void:
+	var font := _footer.get_theme_font("font")
+	var font_size := _footer.get_theme_font_size("font_size")
+	var width := minf(_max_width, ceilf(font.get_string_size(_footer.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x))
+	if not is_equal_approx(_footer.custom_minimum_size.x, width):
+		_footer.custom_minimum_size.x = width
+		reset_size()
+
+
+## Rebuilds the per-type chips when the army changes. At most `max_chips`
+## chips: when there are more types, the rest are summed into a "+N" label.
+func _update_roster(selection: SelectionManager, max_chips: int) -> void:
 	var counts := {}  # UnitStats -> count
+	var samples := {}  # UnitStats -> one unit of that type
 	for node in selection.commandable_units():
 		var unit := node as Unit
 		if unit:
 			counts[unit.stats] = counts.get(unit.stats, 0) + 1
+			samples[unit.stats] = unit
 	var types := counts.keys()
 	types.sort_custom(func(a: UnitStats, b: UnitStats): return a.display_name < b.display_name)
-	var key := "|".join(types.map(func(t: UnitStats): return "%s:%d" % [t.display_name, counts[t]]))
+	var room := maxi(max_chips, 0)
+	var shown := types.size() if types.size() <= room else maxi(room - 1, 0)
+	var key := "%s#%d" % ["|".join(types.map(func(t: UnitStats): return "%s:%d" % [t.display_name, counts[t]])), shown]
 	if key == _roster_key:
 		return
 	_roster_key = key
 	for child in _roster.get_children():
 		child.queue_free()
-	for stats in types:
-		var button := HudTheme.button("%s ×%d" % [stats.display_name, counts[stats]])
-		button.add_theme_font_size_override("font_size", HudTheme.SMALL_FONT_SIZE)
-		button.tooltip_text = "Select all %ss (Shift adds)" % stats.display_name
-		button.pressed.connect(_select_type.bind(stats))
-		_roster.add_child(button)
+	for stats in types.slice(0, shown):
+		var chip := HudTheme.button("%d" % counts[stats])
+		chip.add_theme_font_size_override("font_size", HudTheme.SMALL_FONT_SIZE)
+		chip.tooltip_text = "%s ×%d · click: select all (Shift adds)" % [stats.display_name, counts[stats]]
+		var icon := SpriteCatalog.unit_icon(SpriteCatalog.key_of(samples[stats]))
+		if icon:
+			chip.icon = icon
+			chip.expand_icon = false
+			chip.add_theme_constant_override("icon_max_width", CHIP_ICON_WIDTH)
+		else:
+			chip.text = "%s %d" % [stats.short_name, counts[stats]]
+		chip.pressed.connect(_select_type.bind(stats))
+		_roster.add_child(chip)
+	var hidden := 0
+	for stats in types.slice(shown):
+		hidden += counts[stats]
+	if hidden > 0:
+		_roster.add_child(HudTheme.label("+%d" % hidden, true, HudTheme.DIM_COLOR))
 
 
 func _select_type(stats: UnitStats) -> void:
@@ -130,14 +214,18 @@ func _select_type(stats: UnitStats) -> void:
 		selection.select_where(func(n): return (n as Unit).stats == stats, Input.is_key_pressed(KEY_SHIFT))
 
 
+## Rebuilds the tiles for the selection, as many per row as the width allows.
 func _rebuild_icons() -> void:
 	for child in _icons.get_children():
 		child.queue_free()
 	var selection := SelectionManager.of(get_tree())
 	var units: Array = selection.get_selected() if selection else []
-	for i in mini(units.size(), MAX_ICONS):
+	_icon_columns = columns_for(_max_width - TILE_ROW_RESERVE)
+	for tile in tiles_for(units, _icon_columns):
 		var icon := UnitIcon.new()
-		icon.unit = units[i] as Unit
+		icon.unit = tile[0] as Unit
+		if tile.size() > 1:
+			icon.units = tile
 		_icons.add_child(icon)
 	_icons.visible = not units.is_empty()
 

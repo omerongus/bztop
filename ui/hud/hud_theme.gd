@@ -95,7 +95,7 @@ static func _box(bg: Color, border: Color, margin := 5.0) -> StyleBox:
 
 
 ## A flat, square button style with a thicker left edge (a key cap lamp).
-static func _flat(bg: Color, border: Color, margin := 3.0) -> StyleBoxFlat:
+static func _flat(bg: Color, border: Color, margin := 2.0) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = bg
 	box.border_color = border
@@ -112,7 +112,7 @@ static func _build() -> Theme:
 	var t := Theme.new()
 	t.default_font = font()
 	t.default_font_size = FONT_SIZE
-	t.set_stylebox("panel", "PanelContainer", _box(PANEL_COLOR, PHOSPHOR))
+	t.set_stylebox("panel", "PanelContainer", _box(PANEL_COLOR, PHOSPHOR, 4.0))
 	t.set_color("font_color", "Label", TEXT_COLOR)
 	t.set_color("font_outline_color", "Label", Color(0, 0, 0, 0.8))
 	# Phosphor bloom: a soft halo around every glyph.
