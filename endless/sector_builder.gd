@@ -17,6 +17,9 @@ const PIT_SCENE := "res://units/brood/spawning_pit.tscn"
 const WALL_THICKNESS := 64.0
 ## How far (px) from the entry, toward the centre, the player's tank starts.
 const PLAYER_OFFSET := 200.0
+## px sideways from the player's spawn to the online co-op guest's spawn (on
+## the side away from the Harvester).
+const GUEST_OFFSET := 120.0
 ## How far (px) to the side of the entry the first Harvester starts.
 const HARVESTER_OFFSET := 170.0
 ## Foundry exit and rally offsets (px), pointed toward the map centre.
@@ -52,7 +55,8 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	var run := RunState.current
-	if run and run.depth > 0:
+	# The host spawns everything online; the guest gets copies instead.
+	if run and run.depth > 0 and not NetSession.is_guest(get_tree()):
 		_arrive.call_deferred()
 
 
@@ -158,6 +162,8 @@ static func build(root: Node, layout: SectorLayout) -> void:
 	foundry.exit_offset = inward * FOUNDRY_EXIT
 	foundry.rally_offset = inward * FOUNDRY_RALLY
 	(root.get_node("Spawns/PlayerSpawn") as Node2D).position = layout.entry + inward * PLAYER_OFFSET
+	(root.get_node("Spawns/GuestPlayerSpawn") as Node2D).position = layout.entry \
+		+ inward * PLAYER_OFFSET - inward.orthogonal() * GUEST_OFFSET
 	(root.get_node("Spawns/BlueHarvester") as Node2D).position = layout.entry + inward.orthogonal() * HARVESTER_OFFSET
 
 

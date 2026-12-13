@@ -6,9 +6,11 @@ extends Node
 ## Host: tells the guest about every unit, scrap piece and mine when it
 ## appears and disappears (net_spawn / net_remove), sends their state
 ## SNAPSHOT_RATE times a second (net_snapshot), and passes on shots, effects,
-## camera shakes and the guest's alerts. The Red player's tank spawns at the
-## map's RED_SPAWN, driven by the guest's input (NetPlayerController). Red's
-## AI commander is removed. The host waits, paused, for the guest's map.
+## camera shakes and the guest's alerts. The guest's tank spawns at the map's
+## guest spawn (see _guest_spawn), driven by the guest's input
+## (NetPlayerController). In a versus match Red's AI commander is removed; in
+## co-op Red is the Brood and keeps its AI. The host waits, paused, for the
+## guest's map.
 ## Guest: drops what the map spawns by itself and builds copies instead.
 ## Copies don't simulate (see NetSession.is_guest() in Unit, Projectile,
 ## Mine...): they glide to the host's state. Your own body gets a
@@ -22,8 +24,10 @@ const SNAPSHOT_RATE := 20.0
 ## team, disguise team, crewed (0/1), cargo, building mode, mode progress,
 ## takes orders (0/1).
 const STRIDE := 13
-## Map node of the Red player's Respawner (disabled offline).
-const RED_SPAWN := "Spawns/RedPlayerSpawn"
+## Map node of the guest's Respawner in a versus match (disabled offline).
+const VERSUS_GUEST_SPAWN := "Spawns/RedPlayerSpawn"
+## Map node of the guest's Respawner in co-op (disabled offline).
+const COOP_GUEST_SPAWN := "Spawns/GuestPlayerSpawn"
 ## Seconds the "other player left" alert shows before the main menu.
 const LEAVE_DELAY := 3.0
 ## What a net_spawn creates.
@@ -65,12 +69,14 @@ func _ready() -> void:
 func _setup_map() -> void:
 	var scene := get_tree().current_scene
 	for commander in scene.find_children("*", "CommanderAI", true, false):
-		if not _host or (commander as CommanderAI).team == Team.Id.RED:
-			commander.queue_free()  # Red is a human now; the guest runs no AI
+		# In a versus match Red is a human; the guest runs no AI at all.
+		if not _host or (_session.mode == NetSession.Mode.VERSUS
+				and (commander as CommanderAI).team == Team.Id.RED):
+			commander.queue_free()
 	if _host:
-		var red_spawn := scene.get_node_or_null(RED_SPAWN) as Respawner
-		if red_spawn:
-			red_spawn.spawn()
+		var guest_spawn := _guest_spawn()
+		if guest_spawn:
+			guest_spawn.spawn()
 		EventBus.unit_destroyed.connect(_on_unit_destroyed)
 		EventBus.camera_shake_requested.connect(_on_shake)
 		get_tree().paused = true  # until the guest's map is loaded
@@ -82,6 +88,13 @@ func _setup_map() -> void:
 			for node in get_tree().get_nodes_in_group(group):
 				node.queue_free()  # the host's copies replace them
 		_session.net_ready.rpc_id(NetSession.HOST_ID)
+
+
+## The map node of the guest's Respawner for the match's mode, or null.
+func _guest_spawn() -> Respawner:
+	var path := VERSUS_GUEST_SPAWN if _session.mode == NetSession.Mode.VERSUS \
+		else COOP_GUEST_SPAWN
+	return get_tree().current_scene.get_node_or_null(path) as Respawner
 
 
 func _physics_process(delta: float) -> void:
@@ -247,7 +260,7 @@ func _unit_state(id: int, unit: Unit) -> PackedFloat32Array:
 func _you() -> Array:
 	var pilot := _remote_pilot()
 	if pilot == null:
-		var respawner := get_tree().current_scene.get_node_or_null(RED_SPAWN) as Respawner
+		var respawner := _guest_spawn()
 		return [-1, 0.0, 0.0, 0.0, "", respawner.time_left() if respawner else 0.0, _base()]
 	return [_id_of(pilot), pilot.ammo.current if pilot.ammo else 0.0,
 		pilot.primary.cooldown if pilot.primary else 0.0,
@@ -258,7 +271,7 @@ func _you() -> Array:
 ## The guest's buildings: [[id, queued item paths, progress, rally offset], ...].
 func _base() -> Array:
 	var result := []
-	for building in MobileBuilding.of_team_all(get_tree(), Team.Id.RED):
+	for building in MobileBuilding.of_team_all(get_tree(), _session.guest_team()):
 		var paths := PackedStringArray()
 		for item in building.production.items:
 			paths.append(item.resource_path)
@@ -306,7 +319,7 @@ func _guest_unit(id: int) -> Unit:
 	if not is_instance_valid(node) or not node is Unit:
 		return null
 	var unit := node as Unit
-	return unit if unit.team == Team.Id.RED and not unit.is_queued_for_deletion() else null
+	return unit if unit.team == _session.guest_team() and not unit.is_queued_for_deletion() else null
 
 
 ## The Order described by `data` (see _order_data), or null.

@@ -46,10 +46,33 @@ var picks_owed := 0
 
 ## Starts a new run (a random seed when `p_seed` < 0) and loads its first sector.
 static func start(tree: SceneTree, p_seed := -1) -> void:
-	current = RunState.new()
-	current.run_seed = p_seed if p_seed >= 0 else randi() & 0x7fffffff
+	begin(p_seed)
 	tree.paused = false
 	tree.change_scene_to_file(SECTOR_SCENE)
+
+
+## Makes a new run `current` (a random seed when `p_seed` < 0) and returns it.
+## Loads nothing: see start() and NetSession.start_endless().
+static func begin(p_seed := -1) -> RunState:
+	current = RunState.new()
+	current.run_seed = p_seed if p_seed >= 0 else randi() & 0x7fffffff
+	return current
+
+
+## Online co-op guest: mirrors the host's run before its sector loads, so
+## SectorBuilder builds the same ground. Keeps `current` when it is the same
+## run (its upgrades stay); the carried units belong to the host.
+static func follow(p_seed: int, p_depth: int, p_waves_sent: int,
+		p_waves_cleared: int) -> void:
+	if current == null or current.run_seed != p_seed:
+		current = RunState.new()
+	current.run_seed = p_seed
+	current.depth = p_depth
+	current.waves_sent = p_waves_sent
+	current.waves_cleared = p_waves_cleared
+	current.sector_waves = 0
+	current.carried.clear()
+	current.carried_scrap = -1
 
 
 ## Seed of the current sector: the same run seed and depth give the same sector.
@@ -182,7 +205,12 @@ func advance() -> void:
 
 
 ## Moves the run on to the next sector. Call it deferred (never mid-physics):
-## the scene is replaced.
+## the scene is replaced. In an online co-op run the host loads it on both
+## games (NetSession.load_sector).
 func next_sector(tree: SceneTree) -> void:
 	advance()
-	tree.change_scene_to_file(SECTOR_SCENE)
+	var session := NetSession.of(tree)
+	if session != null and session.is_host() and session.mode == NetSession.Mode.COOP:
+		session.load_sector(self)
+	else:
+		tree.change_scene_to_file(SECTOR_SCENE)

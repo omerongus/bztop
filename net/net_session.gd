@@ -5,8 +5,8 @@ extends Node
 ## guest pastes it and gets a reply code, the host pastes that, and the two
 ## games connect (a public STUN server helps them find a route through home
 ## routers). The host is peer 1 and plays BLUE; the guest is peer 2 and
-## plays RED. It lives under the root so it survives scene changes
-## (NetSession.ensure).
+## plays RED in 1v1, BLUE in co-op (see mode). It lives under the root so it
+## survives scene changes (NetSession.ensure).
 
 ## Our code is ready to send to the other player.
 signal code_ready(code: String)
@@ -16,6 +16,9 @@ signal connected
 signal disconnected
 
 enum State { IDLE, HOSTING, JOINING, CONNECTED }
+## The kind of online match. Set by the host's load RPCs (_load_match sets
+## VERSUS, _load_sector sets COOP), never by the guest's menu.
+enum Mode { VERSUS, COOP }
 
 const NODE_NAME := "NetSession"
 const HOST_ID := 1
@@ -33,6 +36,8 @@ const PING_INTERVAL := 1.0
 static var _instance: NetSession
 
 var state := State.IDLE
+## The kind of online match (see Mode): VERSUS until a co-op run loads.
+var mode := Mode.VERSUS
 ## The guest's map loaded before this game's NetSync existed (NetSync picks it up).
 var guest_ready_early := false
 ## The other player's team colour (invalid, alpha 0, until they have sent it).
@@ -149,9 +154,15 @@ func is_host() -> bool:
 	return state == State.CONNECTED and multiplayer.is_server()
 
 
-## The team this game's player commands online: host BLUE, guest RED.
+## The team the guest plays: RED in a versus match, BLUE in co-op (the
+## Brood is Red there).
+func guest_team() -> Team.Id:
+	return Team.Id.BLUE if mode == Mode.COOP else Team.Id.RED
+
+
+## The team this game's player commands online: host BLUE, guest guest_team().
 func local_team() -> Team.Id:
-	return Team.Id.BLUE if multiplayer.is_server() else Team.Id.RED
+	return Team.Id.BLUE if multiplayer.is_server() else guest_team()
 
 
 ## Host: both games load `map_path` and start the match.
@@ -159,6 +170,23 @@ func start_match(map_path: String) -> void:
 	if is_host():
 		var colors := match_colors_for(Team.player_color(), peer_color)
 		_load_match.rpc(map_path, colors[Team.Id.BLUE], colors[Team.Id.RED])
+
+
+## Host: starts an endless co-op run with `p_seed` (random when < 0) and
+## loads its first sector on both games.
+func start_endless(p_seed := -1) -> void:
+	if not is_host():
+		return
+	var run := RunState.begin(p_seed)
+	load_sector(run)
+
+
+## Host: both games load the co-op sector of `run` (see _load_sector).
+func load_sector(run: RunState) -> void:
+	if not is_host():
+		return
+	_load_sector.rpc(run.run_seed, run.depth, run.waves_sent, run.waves_cleared,
+		Team.player_color())
 
 
 ## Both sides' paint: the host's pick, and the guest's unless the two look too
@@ -248,10 +276,27 @@ func net_color(color: Color) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _load_match(map_path: String, host_color: Color, guest_color: Color) -> void:
+	mode = Mode.VERSUS
 	match_colors = {Team.Id.BLUE: host_color, Team.Id.RED: guest_color}
 	guest_ready_early = false
 	get_tree().paused = false
 	get_tree().change_scene_to_file(map_path)
+
+
+## Both games enter the co-op sector of a run. The guest first mirrors the
+## run (RunState.follow), so both build the same ground; the host keeps its
+## own RunState, which holds the carried units.
+@rpc("authority", "call_local", "reliable")
+func _load_sector(run_seed: int, depth: int, waves_sent: int,
+		waves_cleared: int, host_color: Color) -> void:
+	mode = Mode.COOP
+	match_colors = {Team.Id.BLUE: host_color,
+		Team.Id.RED: TeamPalette.opponent_for(host_color)}  # Red is the Brood
+	guest_ready_early = false
+	if not multiplayer.is_server():
+		RunState.follow(run_seed, depth, waves_sent, waves_cleared)
+	get_tree().paused = false
+	get_tree().change_scene_to_file(RunState.SECTOR_SCENE)
 
 
 # --- Match messages, passed to the scene's NetSync (see there). ---

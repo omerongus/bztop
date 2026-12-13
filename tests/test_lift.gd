@@ -34,6 +34,24 @@ func test_profile_has_lift_rules() -> void:
 	assert_eq(profile.surge_scale, 1.5, "surge wave budget factor")
 
 
+func test_follow_mirrors_the_host() -> void:
+	var saved := RunState.current
+	RunState.follow(77, 2, 9, 7)
+	var run := RunState.current
+	assert_eq(run.run_seed, 77, "the host's run seed")
+	assert_eq(run.depth, 2, "the host's depth")
+	assert_eq(run.waves_sent, 9, "the host's waves sent")
+	assert_eq(run.waves_cleared, 7, "the host's waves cleared")
+	assert_eq(run.sector_waves, 0, "the sector starts with no waves cleared")
+	assert_true(run.carried.is_empty(), "the host's carried units stay with it")
+	assert_eq(run.carried_scrap, -1, "no carried bank")
+	var mirror := RunState.new()
+	mirror.run_seed = 77
+	mirror.depth = 2
+	assert_eq(run.sector_seed(), mirror.sector_seed(), "same ground as the host")
+	RunState.current = saved
+
+
 func test_carries_rule() -> void:
 	assert_true(RunState.carries_values(true, true, false, false, 100.0, 220.0),
 		"a Blue vehicle in the ring is carried")
