@@ -3,12 +3,37 @@ extends McpTestSuite
 ## ENDLESS mode: the sector generator is deterministic and always gives a
 ## sound sector; wave budgets, run state and the best score.
 
+## Long: its tests are shared out between processes (tools/run_tests.gd).
+const SPLIT_TESTS := true
 ## Seeds checked for soundness (each builds a few height fields).
 const SEEDS := 30
 
 
 func suite_name() -> String:
 	return "endless"
+
+
+## Sectors and their height fields already built, by seed: several tests look
+## at the same ones.
+var _layouts := {}
+var _fields := {}
+
+
+func suite_teardown() -> void:
+	_layouts.clear()
+	_fields.clear()
+
+
+func _layout(sector_seed: int) -> SectorLayout:
+	if not _layouts.has(sector_seed):
+		_layouts[sector_seed] = SectorLayout.generate(sector_seed)
+	return _layouts[sector_seed]
+
+
+func _field(sector_seed: int) -> Heightfield:
+	if not _fields.has(sector_seed):
+		_fields[sector_seed] = _layout(sector_seed).heightfield()
+	return _fields[sector_seed]
 
 
 func _signature(layout: SectorLayout) -> String:
@@ -27,8 +52,8 @@ func test_different_seeds_differ() -> void:
 
 func test_sectors_are_sound() -> void:
 	for s in SEEDS:
-		var layout := SectorLayout.generate(1000 + s)
-		var field := layout.heightfield()
+		var layout := _layout(1000 + s)
+		var field := _field(1000 + s)
 		assert_eq(layout.blocked_points(field).size(), 0, "seed %d: corridors and clear discs open" % s)
 		assert_eq(layout.scrap_pieces(), SectorLayout.SCRAP_PIECES, "seed %d: scrap budget" % s)
 		assert_eq(layout.pits.size(), SectorLayout.PIT_COUNT, "seed %d: pits" % s)
@@ -48,8 +73,8 @@ func test_sectors_are_sound() -> void:
 
 func test_entry_is_flat_enough_to_deploy() -> void:
 	for s in SEEDS:
-		var layout := SectorLayout.generate(2000 + s)
-		var field := layout.heightfield()
+		var layout := _layout(2000 + s)
+		var field := _field(2000 + s)
 		var lowest := INF
 		var highest := -INF
 		for x in 3:
@@ -62,7 +87,7 @@ func test_entry_is_flat_enough_to_deploy() -> void:
 
 func test_lakes_and_soft_ground_stay_off_the_entry_and_corridors() -> void:
 	for s in SEEDS:
-		var layout := SectorLayout.generate(3000 + s)
+		var layout := _layout(3000 + s)
 		for zone: Dictionary in layout.zones:
 			var local: Vector2 = layout.entry - zone.position
 			assert_false(Geometry2D.is_point_in_polygon(local, zone.polygon), "seed %d: %s not on the entry" % [s, zone.type])
@@ -75,7 +100,7 @@ func test_lakes_and_soft_ground_stay_off_the_entry_and_corridors() -> void:
 
 func test_maws_make_a_front() -> void:
 	for s in SEEDS:
-		var layout := SectorLayout.generate(4000 + s)
+		var layout := _layout(4000 + s)
 		var front := layout.maws.slice(0, 2)
 		for maw: Vector2 in front:
 			assert_true(maw.distance_to(layout.exit) >= SectorLayout.MIN_MAW_EXIT_DISTANCE, "seed %d: maw off the exit" % s)
@@ -93,7 +118,7 @@ func test_maws_make_a_front() -> void:
 ## The wall: one or two gaps, and at least three ridge pieces.
 func test_wall_has_one_or_two_gaps() -> void:
 	for s in SEEDS:
-		var layout := SectorLayout.generate(1000 + s)
+		var layout := _layout(1000 + s)
 		var walls := 0
 		for spec: Dictionary in layout.features:
 			if spec.wall:
@@ -106,8 +131,8 @@ func test_wall_has_one_or_two_gaps() -> void:
 ## through is a gap.
 func test_wall_blocks_outside_the_gaps() -> void:
 	for s in SEEDS:
-		var layout := SectorLayout.generate(1000 + s)
-		var field := layout.heightfield()
+		var layout := _layout(1000 + s)
+		var field := _field(1000 + s)
 		var axis := layout.axis
 		var v := axis.orthogonal()
 		var span := SectorLayout.HALF_SIZE.y if absf(axis.x) > 0.5 else SectorLayout.HALF_SIZE.x
@@ -137,8 +162,8 @@ func test_wall_blocks_outside_the_gaps() -> void:
 ## Each gap is open along its throat and about GAP_WIDTH wide.
 func test_gaps_are_open() -> void:
 	for s in SEEDS:
-		var layout := SectorLayout.generate(1000 + s)
-		var field := layout.heightfield()
+		var layout := _layout(1000 + s)
+		var field := _field(1000 + s)
 		var axis := layout.axis
 		var v := axis.orthogonal()
 		for gap: Vector2 in layout.gaps:
@@ -159,7 +184,7 @@ func test_gaps_are_open() -> void:
 ## and at least two fields lie behind it.
 func test_sides() -> void:
 	for s in SEEDS:
-		var layout := SectorLayout.generate(1000 + s)
+		var layout := _layout(1000 + s)
 		var axis := layout.axis
 		var front_line := layout.wall_depth + SectorLayout.FRONT_MARGIN
 		var base_line := layout.wall_depth - SectorLayout.WALL_BASE_MARGIN

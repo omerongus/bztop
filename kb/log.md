@@ -1,5 +1,14 @@
 # Log
 
+## 2026-12-27 (release) - Released v0.1.5
+- PR #76 merged (9f7945a), tag v0.1.5: build, release and pages succeeded, so
+  all four platforms export on Godot 4.8.
+- Live site: `index.wasm` arrives in full with gzip (32012415 bytes unpacked)
+  and `index.pck` contains the grab script.
+- Proposed work list in `TODO.md`, waiting for the owner's review.
+- Pending: play it in a normal desktop browser; fullscreen in Firefox; online
+  play on 4.8.
+
 ## 2026-12-27 (later) - Godot 4.8, first person removed, web input grab
 - Branches, stacked: `kb-and-test-fix` -> `godot-4.8` -> `remove-first-person`
   -> `web-input-grab`. Local, not pushed. `first-person-view` keeps the old view.

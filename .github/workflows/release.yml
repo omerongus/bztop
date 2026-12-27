@@ -2,7 +2,8 @@ name: Build and release
 
 # Pushing a tag such as v0.1.0 builds Linux, Windows, macOS and web and
 # attaches them to a GitHub release, and publishes the web build on GitHub
-# Pages. Pull requests that touch the project and manual runs build only
+# Pages. The tests run first: a failure stops the build and the release.
+# Pull requests that touch the project and manual runs test and build only
 # (download the zips from the run's artifacts).
 on:
   push:
@@ -48,6 +49,9 @@ jobs:
           mkdir -p "$target"
           unzip -qo "$templates" -d "$RUNNER_TEMP/templates"
           mv "$RUNNER_TEMP"/templates/templates/* "$target/"
+
+      - name: Run the tests
+        run: GODOT="$RUNNER_TEMP/godot/godot" tools/run_tests.sh
 
       - name: Export all platforms
         run: tools/export.sh "$RUNNER_TEMP/godot/godot"

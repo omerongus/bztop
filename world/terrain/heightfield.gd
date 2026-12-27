@@ -37,6 +37,11 @@ var data := PackedFloat32Array()
 var blocked := PackedByteArray()
 ## cliff_polygons() once worked out.
 var _polygons: Array[PackedVector2Array] = []
+## Noise of the last build (see _prepare_noise()): the grid and seed it is for,
+## each grid point moved by the bend noise, and its bump (px).
+static var _noise_key := []
+static var _bent := PackedVector2Array()
+static var _bumps := PackedFloat32Array()
 
 
 ## The field over `p_area` shaped by `features` (HeightFeature nodes).
@@ -48,12 +53,7 @@ static func build(p_area: Rect2, features: Array, noise_seed := 7) -> Heightfiel
 	field.size = Vector2i(((last - field.origin) / CELL).round()) + Vector2i.ONE
 	if features.is_empty():
 		return field
-	var bend := FastNoiseLite.new()
-	bend.seed = noise_seed
-	bend.frequency = 1.0 / 260.0
-	var rough := FastNoiseLite.new()
-	rough.seed = noise_seed + 1
-	rough.frequency = 1.0 / 190.0
+	_prepare_noise(field, noise_seed)
 	var shapes := []  # [feature, its position, its bounds on the ground]
 	for feature: HeightFeature in features:
 		var at := feature.global_position if feature.is_inside_tree() else feature.position
@@ -61,13 +61,10 @@ static func build(p_area: Rect2, features: Array, noise_seed := 7) -> Heightfiel
 		bounds.position += at
 		shapes.append([feature, at, bounds])
 	field.data.resize(field.size.x * field.size.y)
-	var offset := Vector2(311.0, 173.0)  # a second, unrelated read of the bend noise
 	for y in field.size.y:
 		for x in field.size.x:
-			var p := field.origin + Vector2(x, y) * CELL
-			var warp := Vector2(bend.get_noise_2dv(p) - bend.get_noise_2dv(-p),
-				bend.get_noise_2dv(p + offset) - bend.get_noise_2dv(-p + offset)) * WARP
-			var q := p + warp
+			var i := y * field.size.x + x
+			var q := _bent[i]
 			var raised := 0.0
 			var sunk := 0.0
 			for shape: Array in shapes:
@@ -77,10 +74,34 @@ static func build(p_area: Rect2, features: Array, noise_seed := 7) -> Heightfiel
 						sunk += h
 					else:
 						raised = maxf(raised, h)  # overlapping hills merge, not stack
-			var bumps := (rough.get_noise_2dv(p) + rough.get_noise_2dv(-p)) * ROUGHNESS
-			field.data[y * field.size.x + x] = raised + sunk + bumps
+			field.data[i] = raised + sunk + _bumps[i]
 	field._find_cliffs()
 	return field
+
+
+## Works out _bent and _bumps for the grid of `field`, unless they are already
+## those: a generated sector builds its field several times with one seed.
+static func _prepare_noise(field: Heightfield, noise_seed: int) -> void:
+	var key := [field.origin, field.size, noise_seed]
+	if key == _noise_key:
+		return
+	_noise_key = key
+	var bend := FastNoiseLite.new()
+	bend.seed = noise_seed
+	bend.frequency = 1.0 / 260.0
+	var rough := FastNoiseLite.new()
+	rough.seed = noise_seed + 1
+	rough.frequency = 1.0 / 190.0
+	var offset := Vector2(311.0, 173.0)  # a second, unrelated read of the bend noise
+	_bent.resize(field.size.x * field.size.y)
+	_bumps.resize(_bent.size())
+	for y in field.size.y:
+		for x in field.size.x:
+			var i := y * field.size.x + x
+			var p := field.origin + Vector2(x, y) * CELL
+			_bent[i] = p + Vector2(bend.get_noise_2dv(p) - bend.get_noise_2dv(-p),
+				bend.get_noise_2dv(p + offset) - bend.get_noise_2dv(-p + offset)) * WARP
+			_bumps[i] = (rough.get_noise_2dv(p) + rough.get_noise_2dv(-p)) * ROUGHNESS
 
 
 ## Fills `blocked`: steep points, minus specks, plus every open pocket but the
@@ -89,7 +110,13 @@ func _find_cliffs() -> void:
 	blocked.resize(data.size())
 	for y in size.y:
 		for x in size.x:
-			blocked[y * size.x + x] = int(gradient_at(origin + Vector2(x, y) * CELL).length() > CLIFF_SLOPE)
+			var i := y * size.x + x
+			var slope: Vector2
+			if x > 0 and y > 0 and x < size.x - 1 and y < size.y - 1:
+				slope = Vector2(data[i + 1] - data[i - 1], data[i + size.x] - data[i - size.x]) / (CELL * 2.0)
+			else:
+				slope = gradient_at(origin + Vector2(x, y) * CELL)
+			blocked[i] = int(slope.length() > CLIFF_SLOPE)
 	for patch: PackedInt32Array in _regions(1):
 		if patch.size() < MIN_CLIFF_POINTS:
 			for i in patch:
