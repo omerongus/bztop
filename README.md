@@ -6,7 +6,7 @@
 
 <p align="center"><i>Early build: <a href="https://omerongus.github.io/bztop/">play it in your browser</a>, or from source with Godot 4.8 (<a href="#play-it">below</a>).</i></p>
 
-BZTOP takes the idea of *Battlezone* (1998), one pilot in one hovertank who is also the commander, and plays it from the top. It is a hovertank action-strategy game. You fight at the front with your own guns while your Foundry builds, your Harvesters haul scrap home and your squads wait for orders. There is no separate strategy screen: you command from the driver's seat. And when you want the old view back, one key puts you in the cockpit.
+BZTOP takes the idea of *Battlezone* (1998), one pilot in one hovertank who is also the commander, and plays it from the top. It is a hovertank action-strategy game. You fight at the front with your own guns while your Foundry builds, your Harvesters haul scrap home and your squads wait for orders. There is no separate strategy screen: you command from the driver's seat.
 
 Every sprite is drawn by code and every sound is synthesized when the game starts.
 
@@ -36,9 +36,7 @@ The campaign, *First Contact*, starts as a salvage job. Survey Team Four has sto
 
 ## Climb out, climb in
 
-<p align="center"><img src="docs/media/cockpit.gif" alt="The cockpit view: Brood and allied tanks on a moonlit plain, with the vector HUD" width="720"></p>
-
-Snipe an enemy driver through the hatch and the tank is yours, disguised in the enemy's colours until you open fire. Press Space to climb out as a pilot on foot with a rifle, and Y for the first-person view, on foot or from the cockpit.
+Snipe an enemy driver through the hatch and the tank is yours, disguised in the enemy's colours until you open fire. Press Space to climb out as a pilot on foot with a rifle.
 
 ## Modes
 
@@ -65,7 +63,6 @@ Skirmish, the tutorial, the campaign and online 1v1 all work end to end. The Bro
 | Follow me / hold / return to base | F / H / G |
 | Build at the Foundry or Factory | 1 – 5 (Tab switches building) |
 | Get out / get in (any team's empty vehicle) | Space |
-| First person on/off | Y |
 | Pause | P |
 
 The full list of controls is in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#controls).

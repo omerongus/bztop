@@ -9,8 +9,7 @@ extends Node2D
 ##
 ## Positional sounds use a pool of AudioStreamPlayer2D voices on the "SFX"
 ## bus; sounds far off-screen are skipped, and each sound has a minimum
-## interval. In first person an AudioListener2D sits on the player turned
-## with the view, so sounds pan to where they are relative to where you look.
+## interval.
 ## Sound on/off is the project setting audio/sound_on (pause menu).
 
 ## Group of the director (see of()).
@@ -35,7 +34,6 @@ var _next_voice := 0
 ## Sound name -> time (s) it last played.
 var _last_played := {}
 var _engine: AudioStreamPlayer
-var _listener: AudioListener2D
 var _body: Unit
 var _scrap := -1
 ## Weapons already connected (instance id -> true).
@@ -77,8 +75,6 @@ func _ready() -> void:
 	if engine_recipe:
 		_engine.stream = SoundSynth.stream(engine_recipe)
 	add_child(_engine)
-	_listener = AudioListener2D.new()
-	add_child(_listener)
 	EventBus.unit_spawned.connect(_on_unit_spawned)
 	EventBus.alert_raised.connect(func(_text, _pos, urgent: bool): play_ui(&"alert_urgent" if urgent else &"alert"))
 	EventBus.player_unit_changed.connect(_on_player_changed)
@@ -103,14 +99,6 @@ func _connect_existing() -> void:
 
 func _process(_delta: float) -> void:
 	_update_engine()
-	var view := FirstPersonView.of(get_tree())
-	if FirstPersonView.is_on(get_tree()) and is_instance_valid(_body):
-		_listener.global_position = _body.global_position
-		_listener.rotation = view.yaw + PI * 0.5  # the view's forward is "up" for panning
-		if not _listener.is_current():
-			_listener.make_current()
-	elif _listener.is_current():
-		_listener.clear_current()  # back to the camera
 
 
 ## Plays `sound` at a ground point (skipped when too far, or too soon after the last one).
@@ -161,8 +149,6 @@ func _ready_to_play(sound: StringName) -> SoundRecipe:
 
 
 func _listener_position() -> Vector2:
-	if _listener.is_current():
-		return _listener.global_position
 	var camera := get_viewport().get_camera_2d()
 	return camera.get_screen_center_position() if camera else Vector2.ZERO
 

@@ -42,7 +42,6 @@ func setup(p_data: WeaponData, p_team: Team.Id, p_shooter: Node2D, origin: Vecto
 
 func _ready() -> void:
 	_start_height = Terrain.height_at(get_tree(), global_position) + Heightfield.EYE
-	add_to_group(FirstPersonView.PROJECTILE_GROUP)
 	WorldView.attach(self, WorldView.KIND_PROJECTILE)
 
 

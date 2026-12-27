@@ -12,7 +12,7 @@ extends Camera2D
 ## Maximum look-ahead shift in px.
 @export var max_look_ahead := 260.0
 ## Zoom while the player is in a vehicle, and on foot (closer: a pilot is
-## small and slow; a first-person view will replace this framing later).
+## small and slow).
 @export var vehicle_zoom := 1.0
 @export var on_foot_zoom := 1.6
 ## How quickly the zoom changes when the player gets in or out.

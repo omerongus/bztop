@@ -6,13 +6,12 @@ extends PanelContainer
 ## Sections: title, then [keys, what they do] rows.
 const SECTIONS := [
 	["DRIVE & FIGHT", [
-		["W A S D", "drive (relative to the view in first person)"],
+		["W A S D", "drive"],
 		["Shift", "boost"],
 		["LMB / RMB", "main gun / secondary, toward the cursor"],
 		["N", "swap the secondary: machine gun / mortar (lobbed, splash)"],
 		["M", "lay a mine behind you (8 scrap, 10 at most)"],
 		["Space", "get out of the vehicle / into an empty one"],
-		["Y", "first person on foot / cockpit view in a vehicle"],
 	]],
 	["COMMAND YOUR UNITS", [
 		["Q", "select units near you (tap again: more)"],

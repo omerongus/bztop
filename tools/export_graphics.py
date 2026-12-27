@@ -3,7 +3,7 @@
 
   python tools/export_graphics.py
 
-Sprites, effects, icons and first-person models come from the graphics skill
+Sprites, effects and icons come from the graphics skill
 (.claude/skills/graphics, sf.py): change the part lists there, never the PNGs.
 The ground, rock-wall, terrain and scorch textures have no design in the skill;
 they are made here from its palette and are PROVISIONAL until the owner has
@@ -33,7 +33,6 @@ SPRITES = ['scout', 'light', 'heavy', 'rocket', 'assault', 'sentry', 'artillery'
            'foundry', 'foundry_packed', 'factory', 'factory_packed', 'gun_tower', 'scrap_silo', 'tech_center',
            'repair_depot', 'mine', 'shell', 'bullet', 'rocket_shot', 'mortar_bomb',
            'skitter', 'stalker', 'brute', 'gorger', 'hive_core', 'spawning_pit']
-MODELS = [k for k in SPRITES if k not in ('shell', 'bullet', 'rocket_shot', 'mortar_bomb', 'mine', 'pilot')]
 
 # Tiles: 320 art px = 576 game px = nine 64 px grid cells, so they repeat without a seam.
 TILE = 320
@@ -135,12 +134,11 @@ def scrap_pieces():
 
 
 def main():
-    for sub in ('sprites', 'effects', 'icons', 'models', 'tiles'):
+    for sub in ('sprites', 'effects', 'icons', 'tiles'):
         (OUT / sub).mkdir(parents=True, exist_ok=True)
     sf('export', *SPRITES, '--damage', '-o', OUT / 'sprites')
     sf('effects', '-o', OUT / 'effects')
     sf('icons', '-o', OUT / 'icons')
-    sf('model', *MODELS, '-o', OUT / 'models')
     scrap_pieces()
     ground()
     tiles()

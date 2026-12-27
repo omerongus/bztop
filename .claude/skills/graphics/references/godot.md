@@ -45,8 +45,10 @@ Rocket smoke: drop a `smoke` puff every few px, nudge each one a little and turn
 
 ## Screen effects
 
-Put a full-rect `ColorRect` with the shader on a `CanvasLayer` above the world and below the HUD. Set `mouse_filter` to ignore, or it will swallow clicks. Show `tired_tube` in the top-down view and `field_glass` in first person. Tween `bad_feed`'s `strength` up and back to 0 on bad news, and hide its node at 0.
+Put a full-rect `ColorRect` with the shader on a `CanvasLayer` above the world and below the HUD. Set `mouse_filter` to ignore, or it will swallow clicks. Show `tired_tube` in the top-down view. Tween `bad_feed`'s `strength` up and back to 0 on bad news, and hide its node at 0.
 
 ## First-person models
+
+The first-person view is shelved (branch `first-person-view`): the game ships no models and no `field_glass`.
 
 `sf.py model -o DIR` writes OBJ + MTL per layer and team: Y up, facing +X, 1 unit = 10 game px. To match the approved look, render the 3D view in a 640x360 `SubViewport`, scale it up with nearest filtering, keep materials flat and unshaded highlights off, and put Field Glass on top.

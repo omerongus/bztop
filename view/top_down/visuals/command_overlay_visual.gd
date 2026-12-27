@@ -192,7 +192,7 @@ func _draw_offscreen_marker(target: Vector2, color: Color, label := "") -> void:
 	var forward := dir.normalized()
 	var side := forward.orthogonal() * 9.0
 	draw_colored_polygon(PackedVector2Array([at + forward * 14.0, at - forward * 6.0 + side, at - forward * 6.0 - side]), Color(color, 0.9))
-	var distance := "%d m" % roundi(target.distance_to(center) * FirstPersonView.SCALE)
+	var distance := "%d m" % roundi(target.distance_to(center) * WorldView.METRES_PER_PX)
 	var text := distance if label == "" else "%s  %s" % [label, distance]
 	_centered(ThemeDB.fallback_font, at - forward * 26.0 + Vector2(0, 4), text, 11, Color(color, 0.9))
 

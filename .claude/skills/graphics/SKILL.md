@@ -46,7 +46,7 @@ python scripts/sf.py camera heavy --team red        # smooth render
 4. Run `check`. The limits came from the existing designs, so treat a near miss as a question. Your eyes decide.
 5. Run `sheet` with its closest relatives. They should be easy to tell apart in a second.
 6. Show the owner the card before exporting. He reviews pictures and decides; expect a few rounds.
-7. Once he approves, run `export`, and `model` if it appears in first person.
+7. Once he approves, run `export`. (`model` is unused while the first-person view is shelved.)
 
 ## Writing parts
 

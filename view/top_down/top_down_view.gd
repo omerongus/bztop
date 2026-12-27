@@ -63,11 +63,6 @@ func marks_layer() -> CanvasLayer:
 	return _marks
 
 
-func _process(_delta: float) -> void:
-	if _marks:
-		_marks.visible = not FirstPersonView.is_on(get_tree())  # it would cover the 3D view
-
-
 func make_visual(entity: Node, kind: StringName) -> void:
 	build_visual(entity, kind)
 

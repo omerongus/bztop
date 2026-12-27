@@ -69,5 +69,5 @@ static func entry_text(entry: Dictionary, from: Vector2) -> String:
 			text += "  ·  here"
 		else:
 			text += "  ·  %s %d m" % [AlertMonitor.compass(offset).to_upper().replace("NORTH", "N").replace("SOUTH", "S").replace("EAST", "E").replace("WEST", "W").replace("-", ""),
-				roundi(offset.length() * FirstPersonView.SCALE)]
+				roundi(offset.length() * WorldView.METRES_PER_PX)]
 	return text
