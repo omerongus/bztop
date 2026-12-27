@@ -33,7 +33,7 @@ extends Resource
 ## (rockets more, see WeaponData.damage_against).
 @export var armored := false
 ## A person, not a vehicle: a pilot who got out (Crew). The view frames it
-## closer (and, later, in first person).
+## closer.
 @export var on_foot := false
 
 @export_group("Ammo")

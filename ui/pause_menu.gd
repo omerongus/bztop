@@ -1,8 +1,12 @@
+class_name PauseMenu
 extends CanvasLayer
 ## Pause menu (P, or Esc when nothing is selected): resume, restart (a new run in ENDLESS), switch
 ## map (not online), the settings (SettingsPanel: difficulty, match rules, sound, UI
 ## scale), the controls card, main menu, quit. Pauses the whole scene tree
 ## while open (online it doesn't: the match goes on).
+
+## Group of the PauseMenu.
+const GROUP := &"pause_menu"
 
 ## The menu's button column (built in code, see MenuPanel).
 var _box: VBoxContainer
@@ -13,6 +17,7 @@ var _settings: SettingsPanel
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 50
 	_box = MenuPanel.build(self, "PAUSED")
@@ -41,6 +46,19 @@ func _ready() -> void:
 	MenuPanel.add_quit_button(_box, get_tree())
 	_refresh()
 	visible = false
+
+
+## The match's pause menu, or null.
+static func of(tree: SceneTree) -> PauseMenu:
+	return tree.get_first_node_in_group(GROUP) as PauseMenu
+
+
+## Opens the menu unless the match is over or something else paused it.
+func open_if_playing() -> void:
+	var match_controller := MatchController.of(get_tree())
+	if visible or get_tree().paused or (match_controller and match_controller.is_over):
+		return
+	_open()
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -1,8 +1,7 @@
 class_name ScreenEffects
 extends CanvasLayer
 ## The screen effects over a match, above the world and below the HUD: Tired
-## Tube on the top-down view (an old console), Field Glass in first person
-## (scratched glass), and Bad Feed only while something is wrong (a lost unit
+## Tube on the top-down view (an old console), and Bad Feed only while something is wrong (a lost unit
 ## or building, the player's machine badly hit), fading back out. They never
 ## bend the picture, so clicks land where they look. Off switch in Settings.
 
@@ -14,7 +13,6 @@ const HEAVY_HIT := 1.0
 const FADE := 0.9
 
 var _tube: ColorRect
-var _glass: ColorRect
 var _feed: ColorRect
 var _bad := 0.0
 var _watched_body: Unit
@@ -29,9 +27,8 @@ static func set_enabled(on: bool) -> void:
 
 
 func _ready() -> void:
-	layer = 6  # above the first-person view (5), below the HUD (10)
+	layer = 6  # above the world, below the HUD (10)
 	_tube = _pass("tired_tube")
-	_glass = _pass("field_glass")
 	_feed = _pass("bad_feed")
 	EventBus.unit_destroyed.connect(_on_lost)
 	EventBus.building_destroyed.connect(_on_lost)
@@ -55,9 +52,7 @@ func _pass(shader: String) -> ColorRect:
 
 func _process(delta: float) -> void:
 	var on := enabled()
-	var first_person := FirstPersonView.is_on(get_tree())
-	_show(_tube, on and not first_person)
-	_show(_glass, on and first_person)
+	_show(_tube, on)
 	_watch_body()
 	_bad = move_toward(_bad, 0.0, FADE * delta)
 	_show(_feed, on and _bad > 0.01)

@@ -1,5 +1,25 @@
 # Log
 
+## 2026-12-27 (later) - Godot 4.8, first person removed, web input grab
+- Branches, stacked: `kb-and-test-fix` -> `godot-4.8` -> `remove-first-person`
+  -> `web-input-grab`. Local, not pushed. `first-person-view` keeps the old view.
+- Tests: 248 of 248 pass (12 tests of the first-person view and its models went, one
+  web grab test came). Web export: pck 12.0 MB -> 3.1 MB.
+- Web build checked in Chromium with real keystrokes, including sound.
+- Pending: play it in a normal desktop browser (fullscreen with a window
+  manager); check fullscreen in Firefox; CI has not run on 4.8 yet; the Linux,
+  Windows and macOS exports were not built on 4.8.
+
+## 2026-12-27 - Tests checked on Godot 4.8, kb completed
+- Sound on the Pages build: the user confirms the fix works. Closed.
+- Tests on Godot 4.8 (system package 4.8-1), commit 1b67c35: 259 of 259 pass in
+  headless `--script` mode. In the headless editor 250 of 250 pass, but
+  `test_team_palette.gd` (9 tests) was silently skipped: it had no `@tool`.
+  Added it; the 9 now pass in the editor too.
+- The 38 failures of 2026-12-13 did not reproduce. Cause not established.
+- Added howto/run-tests.md; indexed gotchas/pages-wasm-empty-body.md.
+- Not tracked: `scratch/` (co-op, endless and HUD probes; results not in kb).
+
 ## 2026-12-13 - Why the GitHub Pages build has no sound (fixed in v0.1.3)
 - Found: the SFX bus added at runtime silences the web Master output. The
   project-declared bus (`default_bus_layout.tres`) does not. Measured with
@@ -13,3 +33,14 @@
 - Pending: confirm sound by ear on the Pages build; the 38 failures need the
   godot-ai editor runner (not run here).
 - Not tracked: `scratch/` (untracked, not part of the fix).
+
+## 2026-12-13 (later) - Released v0.1.3
+- PR #74 merged (merge commit 1b67c35). Tag v0.1.3 run: build, release and pages all succeeded.
+- Live Pages build (`index.pck`) contains `res://default_bus_layout.tres`.
+- Pending: listen to the Pages build in a match (not done here).
+
+## 2026-12-13 (later still) - Pages stuck on loading
+- Live index.wasm returns an empty body to gzip clients (verified). The wasm is byte-identical to v0.1.2 and to a local export that works.
+- Pages job re-run failed (duplicate github-pages artifact). Live site unchanged.
+- Options in gotchas/pages-wasm-empty-body.md; no change applied yet.
+- Resolved by tag v0.1.4 (fresh deploy). Live wasm now downloads in full with gzip; the live page reaches the main menu headless.

@@ -3,8 +3,7 @@ class_name HudTheme
 ## to restyle everything). A salvage army's field console: riveted gunmetal
 ## bezels with cut corners around dark phosphor screens (BracketStyleBox),
 ## monospace terminal text with a faint glow, amber stencil header strips
-## (HudHeader) and inverse-video menu selection. The first-person overlay uses
-## the same palette (FirstPersonLook).
+## (HudHeader) and inverse-video menu selection.
 
 ## Screen background inside a panel.
 const PANEL_COLOR := Color(0.015, 0.045, 0.025, 0.9)

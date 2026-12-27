@@ -18,7 +18,7 @@ static func keys() -> Array[String]:
 	return [GameRules.FRIENDLY_FIRE, GameRules.SALVAGE_MULTIPLIER, GameRules.FOG_OF_WAR,
 		GameRules.DIFFICULTY, AudioDirector.SETTING, Hud.SCALE_SETTING, MapCatalog.SETTING,
 		TutorialCatalog.SETTING_MISSION, TutorialCatalog.SETTING_DONE, CampaignCatalog.SETTING_MISSION,
-		CampaignCatalog.SETTING_DONE, ScreenEffects.SETTING, Team.PLAYER_COLOR_SETTING,
+		CampaignCatalog.SETTING_DONE, ScreenEffects.SETTING, WebGrab.SETTING, Team.PLAYER_COLOR_SETTING,
 		RunState.BEST_WAVES_SETTING, RunState.BEST_SECTOR_SETTING]
 
 

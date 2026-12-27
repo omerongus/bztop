@@ -25,12 +25,6 @@ func test_every_unit_type_has_its_sheets() -> void:
 		assert_true(SpriteCatalog.unit_icon(key) != null, key + " icon")
 
 
-func test_every_unit_type_but_the_pilot_has_a_model() -> void:
-	for file in DirAccess.get_files_at("res://data/units"):
-		if file.ends_with(".tres") and file != "pilot.tres":
-			assert_true(PixelModels.mesh(SpriteCatalog.art_name(file.get_basename()), "hull", Team.Id.RED) != null, file)
-
-
 func test_heading_frames_turn_clockwise_from_plus_x() -> void:
 	assert_eq(SpriteCatalog.frame_of(0.0, 32), 0)
 	assert_eq(SpriteCatalog.frame_of(PI * 0.5, 32), 8)

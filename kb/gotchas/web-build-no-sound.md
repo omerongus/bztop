@@ -46,8 +46,9 @@ related: [default_bus_layout.tres, audio/audio_director.gd:228, tests/test_sound
   `test_sfx_bus_is_declared_in_the_default_layout` (fails on the old setup).
 
 # Limits
-- Verified in headless Chromium, not by ear and not in a real browser.
+- Measured in headless Chromium. Confirmed working on the live build by the
+  user (reported 2026-12-27).
 - Desktop was not measured with the new layout; the bus is the same one
   that was created at runtime.
-- The headless test runner (`--script` mode) reports 38 failures that also
-  occur on clean main; they are not caused by this fix.
+- The 38 `--script` failures seen on 2026-12-13 (clean main too) do not occur
+  on Godot 4.8: see kb/howto/run-tests.md.

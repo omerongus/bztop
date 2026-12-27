@@ -43,6 +43,9 @@ const KIND_SCRAP_FIELD := &"scrap_field"
 const KIND_SCRAP := &"scrap"
 const KIND_PROJECTILE := &"projectile"
 const KIND_GROUND := &"ground"
+
+## Metres per ground px, for the distances shown to the player.
+const METRES_PER_PX := 0.1
 const KIND_COMMAND_OVERLAY := &"command_overlay"
 const KIND_DEBUG_OVERLAY := &"debug_overlay"
 const KIND_MINE := &"mine"
@@ -95,19 +98,14 @@ static func effect(tree: SceneTree, kind: StringName, ground_pos: Vector2, param
 	var view := of(tree)
 	if view:
 		view.spawn_effect(kind, ground_pos, params)
-	var first_person := FirstPersonView.of(tree)
-	if first_person:
-		first_person.spawn_effect(kind, ground_pos, params)
 	var audio := AudioDirector.of(tree)
 	if audio:
 		audio.on_effect(kind, ground_pos, params)
 
 
 ## Ground point under the mouse (falls back to the canvas mouse without a
-## view); in first person, the ground point under the crosshair.
+## view).
 static func mouse_on_ground(node: CanvasItem) -> Vector2:
-	if FirstPersonView.is_on(node.get_tree()):
-		return FirstPersonView.of(node.get_tree()).crosshair_ground()
 	var view := of(node.get_tree())
 	return view.mouse_ground() if view else node.get_global_mouse_position()
 

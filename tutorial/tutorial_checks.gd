@@ -6,7 +6,7 @@ class_name TutorialChecks
 ## Every goal a step may use.
 const GOALS: Array[StringName] = [&"read", &"reach", &"targets_destroyed", &"secondary", &"mines",
 	&"foundry_deployed", &"deployed", &"own", &"carrying", &"cargo_empty", &"selected", &"order",
-	&"on_foot", &"in_vehicle", &"first_person", &"steal", &"enemy_foundry_destroyed",
+	&"on_foot", &"in_vehicle", &"steal", &"enemy_foundry_destroyed",
 	&"survive", &"destroyed_named", &"scrap_banked", &"health_below", &"own_any"]
 ## Distance (px) to a marker that counts as reached.
 const REACH_RADIUS := 90.0
@@ -49,8 +49,6 @@ static func done(director: TutorialDirector, step: TutorialStep) -> bool:
 			return body != null and body.stats.on_foot
 		&"in_vehicle":
 			return body != null and not body.stats.on_foot
-		&"first_person":
-			return FirstPersonView.is_on(tree)
 		&"steal":
 			return body != null and body.is_in_group(TutorialActions.PRIZE_GROUP)
 		&"enemy_foundry_destroyed":

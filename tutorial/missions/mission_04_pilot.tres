@@ -15,12 +15,6 @@ text = "Press Space to climb out of your tank. On foot you are small, slow and f
 keys = "Space"
 goal = &"on_foot"
 
-[sub_resource type="Resource" id="s3"]
-script = ExtResource("2_step")
-text = "Press Y for the first-person view and look around with the mouse. Y again goes back."
-keys = "Y  ·  mouse"
-goal = &"first_person"
-
 [sub_resource type="Resource" id="s4"]
 script = ExtResource("2_step")
 text = "An empty enemy tank sits at the marker. Walk to it and press Space to steal it."
@@ -55,5 +49,5 @@ goal_count = 6
 [resource]
 script = ExtResource("1_mission")
 title = "Pilot"
-briefing = "Climb out, look in first person, steal an enemy tank, destroy their Foundry."
-steps = Array[ExtResource("2_step")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7")])
+briefing = "Climb out, steal an enemy tank, destroy their Foundry."
+steps = Array[ExtResource("2_step")]([SubResource("s1"), SubResource("s2"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7")])

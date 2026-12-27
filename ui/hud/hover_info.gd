@@ -57,7 +57,7 @@ static func describe(unit: Unit, viewer: Team.Id) -> String:
 
 func _unit_under_mouse() -> Unit:
 	var tree := get_tree()
-	if FirstPersonView.is_on(tree) or Hud.blocks_mouse(get_viewport()) or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if Hud.blocks_mouse(get_viewport()):
 		return null
 	var point := WorldView.mouse_on_ground(self)
 	var best: Unit = null
