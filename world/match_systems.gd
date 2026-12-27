@@ -34,5 +34,9 @@ func _ready() -> void:
 	add_child(ScreenEffects.new())  # old tube, bad feed (under the HUD)
 	add_child(AudioDirector.new())  # sound effects for game events
 	add_child(AlertHistory.new())  # alert log and edge markers
+	if WebGrab.supported():
+		var grab := WebGrab.new()  # keeps Ctrl+W and the mouse in the game
+		add_child(grab)
+		grab.lost.connect(($PauseMenu as PauseMenu).open_if_playing)
 	if NetSession.is_online(get_tree()):
 		add_child(NetSync.new())  # online match: the host runs it, the guest shows it

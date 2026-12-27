@@ -2,7 +2,7 @@ class_name SettingsPanel
 extends VBoxContainer
 ## The settings buttons shared by the main menu and the pause menu:
 ## difficulty, match rules (friendly fire, wreck scrap, fog of war),
-## sound, UI scale and screen effects. Every change is saved at once (SettingsStore).
+## sound, UI scale, screen effects and, in the browser, the input grab. Every change is saved at once (SettingsStore).
 
 ## Difficulty the running match is played at (-1 in the main menu): when the
 ## setting differs, the button says it applies from the next match.
@@ -15,6 +15,7 @@ var _fog_button: Button
 var _sound_button: Button
 var _scale_button: Button
 var _effects_button: Button
+var _grab_button: Button
 var _color_button: Button
 var _hue_slider: HSlider
 var _preview: TextureRect
@@ -43,6 +44,12 @@ func _ready() -> void:
 	_effects_button = MenuPanel.add_button(self, "", func():
 		ScreenEffects.set_enabled(not ScreenEffects.enabled())
 		_changed())
+	if WebGrab.supported():
+		_grab_button = MenuPanel.add_button(self, "", func():
+			WebGrab.set_enabled(not WebGrab.enabled())
+			_changed())
+		_grab_button.tooltip_text = "Keeps shortcuts such as Ctrl+W and the mouse in the game. " \
+			+ "Firefox and Safari can't lock the keyboard."
 	_add_color_picker()
 	refresh()
 
@@ -106,6 +113,8 @@ func refresh() -> void:
 	_sound_button.text = "Sound: %s" % ("ON" if AudioDirector.enabled() else "OFF")
 	_scale_button.text = "UI scale: %d%%" % roundi(Hud.ui_scale() * 100.0)
 	_effects_button.text = "Screen effects: %s" % ("ON" if ScreenEffects.enabled() else "OFF")
+	if _grab_button:
+		_grab_button.text = "Fullscreen and input grab: %s" % ("ON" if WebGrab.enabled() else "OFF")
 	var color := Team.player_color()
 	var index := TeamPalette.choice_index(color)
 	_color_button.text = "Team colour: %s" % (TeamPalette.CHOICES[index].name if index >= 0 else "Custom")

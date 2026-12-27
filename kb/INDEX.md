@@ -2,4 +2,8 @@
 
 - `gotchas/web-build-no-sound.md` - Web build silent: runtime-added SFX bus silences Master on web; fixed by declaring the bus in default_bus_layout.tres
 - `gotchas/pages-wasm-empty-body.md` - Pages stuck on the loading screen: index.wasm served empty to gzip clients; fixed by a fresh deploy (v0.1.4)
-- `howto/run-tests.md` - Run all 259 tests headless, in parallel (about 40 s); results on Godot 4.8 and what to watch for
+- `howto/run-tests.md` - Run all 248 tests headless, in parallel (about 40 s); results on Godot 4.8 and what to watch for
+- `howto/test-web-input-grab.md` - Test the web build with real keystrokes (Xvfb, xdotool, Chromium, Firefox)
+- `decisions/2026-12-27-web-input-grab.md` - Ctrl+W on the web: fullscreen, keyboard lock and a locked mouse with a software cursor
+- `decisions/2026-12-27-remove-first-person.md` - First-person view removed; kept on branch first-person-view
+- `decisions/2026-12-27-godot-4.8.md` - Project and CI moved from Godot 4.7.2 to 4.8

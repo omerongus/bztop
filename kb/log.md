@@ -1,5 +1,15 @@
 # Log
 
+## 2026-12-27 (later) - Godot 4.8, first person removed, web input grab
+- Branches, stacked: `kb-and-test-fix` -> `godot-4.8` -> `remove-first-person`
+  -> `web-input-grab`. Local, not pushed. `first-person-view` keeps the old view.
+- Tests: 248 of 248 pass (12 tests of the first-person view and its models went, one
+  web grab test came). Web export: pck 12.0 MB -> 3.1 MB.
+- Web build checked in Chromium with real keystrokes, including sound.
+- Pending: play it in a normal desktop browser (fullscreen with a window
+  manager); check fullscreen in Firefox; CI has not run on 4.8 yet; the Linux,
+  Windows and macOS exports were not built on 4.8.
+
 ## 2026-12-27 - Tests checked on Godot 4.8, kb completed
 - Sound on the Pages build: the user confirms the fix works. Closed.
 - Tests on Godot 4.8 (system package 4.8-1), commit 1b67c35: 259 of 259 pass in
@@ -8,8 +18,6 @@
   Added it; the 9 now pass in the editor too.
 - The 38 failures of 2026-12-13 did not reproduce. Cause not established.
 - Added howto/run-tests.md; indexed gotchas/pages-wasm-empty-body.md.
-- Pending: decide whether to move the project from Godot 4.7 to 4.8 (CI pin,
-  `config/features`, docs, 289 `.import` files that 4.8 rewrites on import).
 - Not tracked: `scratch/` (co-op, endless and HUD probes; results not in kb).
 
 ## 2026-12-13 - Why the GitHub Pages build has no sound (fixed in v0.1.3)

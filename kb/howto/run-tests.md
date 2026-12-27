@@ -7,8 +7,8 @@ related: [tests/, addons/godot_ai/testing/test_runner.gd, addons/godot_ai/handle
 ---
 
 # Procedure
-1. Work on a throwaway clone, never the main tree: Godot 4.8 rewrites 289
-   `.import` files of this 4.7 project on import.
+1. Work on a throwaway clone, with `addons/godot_ai/plugin.cfg` taken out of
+   `project.godot` so the MCP plugin does not start.
 2. `godot --headless --path . --import` (about 25 s; needed once per clone).
 3. Save this as `run_tests.gd` in the clone:
 
@@ -40,7 +40,9 @@ func _go() -> void:
    Up to 7 processes at once on 12 threads took 37 s. Give each process its
    own `HOME` and `XDG_*` directories so `user://` is not shared.
 
-# Results (Godot 4.8-1 Arch, commit 1b67c35, 2026-12-27)
+# Results (Godot 4.8-1 Arch, 2026-12-27)
+- After the 4.8 move, the first-person removal and the web grab: 248 of 248
+  in `--script` mode. The lines below are for commit 1b67c35.
 - `--script` mode: 259 of 259 pass, 42 suites.
 - Headless editor (temporary EditorPlugin): 250 of 250, 41 suites, plus the 9
   `team_palette` tests once they had `@tool`.
