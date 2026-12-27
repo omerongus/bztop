@@ -13,7 +13,7 @@ on:
 
 env:
   # Change together with tools/godot.sha512.
-  GODOT_VERSION: "4.7.2"
+  GODOT_VERSION: "4.8"
 
 permissions:
   contents: read

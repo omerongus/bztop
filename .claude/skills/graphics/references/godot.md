@@ -1,6 +1,6 @@
 # Using the output in Godot
 
-Godot 4.7, GDScript, GL Compatibility. Drawing code lives only in `view/` or `ui/`, and a test enforces it.
+Godot 4.8, GDScript, GL Compatibility. Drawing code lives only in `view/` or `ui/`, and a test enforces it.
 
 The shaders' code was run in a browser and matches the approved previews. Nothing here has been run inside Godot yet, so test it in the project first.
 

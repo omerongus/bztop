@@ -4,7 +4,7 @@
 
 <p align="center"><b>Drive the tank. Command the army. Fight for every piece of scrap.</b></p>
 
-<p align="center"><i>Early build: <a href="https://omerongus.github.io/bztop/">play it in your browser</a>, or from source with Godot 4.7 (<a href="#play-it">below</a>).</i></p>
+<p align="center"><i>Early build: <a href="https://omerongus.github.io/bztop/">play it in your browser</a>, or from source with Godot 4.8 (<a href="#play-it">below</a>).</i></p>
 
 BZTOP takes the idea of *Battlezone* (1998), one pilot in one hovertank who is also the commander, and plays it from the top. It is a hovertank action-strategy game. You fight at the front with your own guns while your Foundry builds, your Harvesters haul scrap home and your squads wait for orders. There is no separate strategy screen: you command from the driver's seat. And when you want the old view back, one key puts you in the cockpit.
 
@@ -53,7 +53,7 @@ Snipe an enemy driver through the hatch and the tank is yours, disguised in the 
 
 Skirmish, the tutorial, the campaign and online 1v1 all work end to end. The Brood art is a placeholder, and a second human faction is being designed ([docs/design/factions.md](docs/design/factions.md)). To play:
 
-1. Install [Godot 4.7](https://godotengine.org/).
+1. Install [Godot 4.8](https://godotengine.org/).
 2. Clone this repository and open its folder in Godot.
 3. Press **F5**. Start with **TUTORIAL**, or go straight to **CAMPAIGN**.
 
