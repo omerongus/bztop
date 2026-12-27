@@ -1,3 +1,4 @@
+@tool
 extends McpTestSuite
 ## Team paint: the presets keep the art's own blue and red; any other colour
 ## gets a five-shade ramp from dark to light; sprites are one template.
