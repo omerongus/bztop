@@ -61,7 +61,7 @@ func _process(_delta: float) -> void:
 ## "1:23  Harvester lost  ·  NE 240 m" (no place when it has none or you're gone).
 static func entry_text(entry: Dictionary, from: Vector2) -> String:
 	var seconds := int(entry.time)
-	var text := "%d:%02d  %s" % [seconds / 60, seconds % 60, entry.text]
+	var text := "%d:%02d  %s" % [seconds / 60, seconds % 60, KeyBindings.fill(entry.text)]
 	var at: Vector2 = entry.position
 	if at.is_finite() and from.is_finite():
 		var offset := at - from

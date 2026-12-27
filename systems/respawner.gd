@@ -19,7 +19,8 @@ extends Marker2D
 ## Respawn after death. Off = a one-off starting unit.
 @export var respawn := true
 ## Share of the spawned unit's value its wreck leaves (Unit.salvage_factor).
-## ENDLESS sets 0 for the player's tank: a free respawn must not become scrap.
+## Only the first one: a respawned unit is free, so its wreck leaves nothing
+## (else dying would create scrap). ENDLESS sets 0 for the first one too.
 @export_range(0.0, 1.0, 0.05) var wreck_salvage := 1.0
 
 ## Group of the Respawner that spawns the player's tank (the HUD reads its countdown).
@@ -40,12 +41,13 @@ func _ready() -> void:
 		spawn.call_deferred()
 
 
-func spawn() -> void:
+## Spawns the unit; `free` = a respawn that nobody paid for.
+func spawn(free := false) -> void:
 	if NetSession.is_guest(get_tree()):
 		return  # online, the host spawns everything (NetSync)
 	var body := UnitFactory.spawn(unit_scene, team, global_position, SpawnLayers.units(get_tree()),
 		controller_kind, ai_profile)
-	body.salvage_factor = wreck_salvage
+	body.salvage_factor = 0.0 if free else wreck_salvage
 	_watch(body)
 
 
@@ -82,7 +84,7 @@ func _on_unit_destroyed(_unit: Unit) -> void:
 	_timer = get_tree().create_timer(respawn_delay)
 	await _timer.timeout
 	_timer = null
-	spawn()
+	spawn(true)
 
 
 ## Seconds until the unit respawns (0 when it is alive or won't respawn).

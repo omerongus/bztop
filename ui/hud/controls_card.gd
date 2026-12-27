@@ -6,32 +6,32 @@ extends PanelContainer
 ## Sections: title, then [keys, what they do] rows.
 const SECTIONS := [
 	["DRIVE & FIGHT", [
-		["W A S D", "drive"],
-		["Shift", "boost"],
-		["LMB / RMB", "main gun / secondary, toward the cursor"],
-		["N", "swap the secondary: machine gun / mortar (lobbed, splash)"],
-		["M", "lay a mine behind you (8 scrap, 10 at most)"],
-		["Space", "get out of the vehicle / into an empty one"],
+		["{move}", "drive"],
+		["{boost}", "boost"],
+		["{fire_primary} / {fire_secondary}", "main gun / secondary, toward the cursor"],
+		["{swap_secondary}", "swap the secondary: machine gun / mortar (lobbed, splash)"],
+		["{lay_mine}", "lay a mine behind you (8 scrap, 10 at most)"],
+		["{hop_out}", "get out of the vehicle / into an empty one"],
 	]],
 	["COMMAND YOUR UNITS", [
-		["Q", "select units near you (tap again: more)"],
-		["Ctrl + drag", "box select · Ctrl+click a unit"],
-		["E", "move / attack at the cursor"],
-		["F  H  G", "follow me · hold (buildings: deploy) · back to base"],
-		["V  (Alt)", "move mode Sweep / Rush (Alt: the other one)"],
-		["Ctrl+F1..F8 / F1..F8", "assign / recall a control group"],
+		["{select_near}", "select units near you (tap again: more)"],
+		["{command_mode} + drag", "box select · {command_mode}+click a unit"],
+		["{order_here}", "move / attack at the cursor"],
+		["{order_follow}  {order_hold}  {order_return}", "follow me · hold (buildings: deploy) · back to base"],
+		["{move_mode_toggle}  (Alt)", "move mode Sweep / Rush (Alt: the other one)"],
+		["{command_mode}+F1..F8 / F1..F8", "assign / recall a control group"],
 		["Esc", "clear the selection"],
 	]],
 	["BUILD", [
-		["1 .. 6", "build at the shown building"],
-		["Tab", "switch building · X cancel · R rally point"],
-		["B", "hide / show the build menu"],
-		["Z  C  T  U", "Constructor: Gun Tower · Scrap Silo · Tech Center · Repair Depot"],
+		["{build_1} .. {build_6}", "build at the shown building"],
+		["{cycle_producer}", "switch building · {build_cancel} cancel · {set_rally} rally point"],
+		["{toggle_build_menu}", "hide / show the build menu"],
+		["{construct_1}  {construct_2}  {construct_3}  {construct_4}", "Constructor: Gun Tower · Scrap Silo · Tech Center · Repair Depot"],
 	]],
 	["GAME", [
-		["P / Esc", "pause menu (rules, sound, UI scale); frees the mouse in the browser"],
-		["F11", "game speed"],
-		["L", "alert log (click an entry: ping it on the minimap)"],
+		["{pause} / Esc", "pause menu (settings, keys); frees the mouse in the browser"],
+		["F11", "test speed x2, x4"],
+		["{alert_log}", "alert log (click an entry: ping it on the minimap)"],
 		["?", "this card"],
 	]],
 ]
@@ -41,6 +41,13 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 	add_theme_stylebox_override("panel", HudTheme._box(Color(HudTheme.PANEL_COLOR, 0.98), HudTheme.ACCENT, 6.0))
+	_build()
+
+
+## Fills the card with the keys bound now.
+func _build() -> void:
+	for child in get_children():
+		child.queue_free()
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 1)
 	add_child(column)
@@ -54,10 +61,10 @@ func _ready() -> void:
 		grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		column.add_child(grid)
 		for row in section[1]:
-			var key := HudTheme.label(row[0], false, HudTheme.ACCENT)
+			var key := HudTheme.label(KeyBindings.fill(row[0]), false, HudTheme.ACCENT)
 			key.custom_minimum_size = Vector2(150, 0)
 			grid.add_child(key)
-			grid.add_child(HudTheme.label(row[1]))
+			grid.add_child(HudTheme.label(KeyBindings.fill(row[1])))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -67,6 +74,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func toggle() -> void:
+	if not visible:
+		_build()
 	visible = not visible
 
 

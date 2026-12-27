@@ -29,7 +29,7 @@ func _ready() -> void:
 
 func _on_alert(text: String, _position: Vector2, urgent: bool) -> void:
 	var label := Label.new()
-	label.text = text
+	label.text = KeyBindings.fill(text)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_override("font", HudTheme.title_font())
 	label.add_theme_font_size_override("font_size", 20 if urgent else 16)

@@ -1,11 +1,13 @@
 extends CanvasLayer
 ## End-of-match screen: victory or defeat, the map, difficulty and time, a
 ## YOU / ENEMY table (MatchSummary: units built and lost, scrap gathered and
-## spent); play again, main menu or quit.
+## spent), the army values over time and the losses per kind of unit; play again, main menu or quit.
 
 ## Seconds to wait after the match ends before showing the screen (let the
 ## final explosion play).
 const SHOW_DELAY := 1.5
+## Most kinds of unit listed.
+const MAX_KINDS := 6
 
 
 func _ready() -> void:
@@ -45,6 +47,9 @@ func _on_match_ended(winner: Team.Id, loser: Team.Id) -> void:
 			grid.add_child(HudTheme.label(str(row[0])))
 			grid.add_child(HudTheme.label(str(row[1]), false, HudTheme.PHOSPHOR))
 			grid.add_child(HudTheme.label(str(row[2]), false, HudTheme.TEXT_COLOR))
+	if match_controller:
+		_add_history(box, match_controller, player_team, enemy_team)
+		_add_kinds(box, match_controller, player_team, enemy_team)
 	if not NetSession.is_online(get_tree()):
 		MenuPanel.add_button(box, "Play again", func():
 			get_tree().paused = false
@@ -58,3 +63,29 @@ func _on_match_ended(winner: Team.Id, loser: Team.Id) -> void:
 	MenuPanel.add_quit_button(box, get_tree())
 	visible = true
 	get_tree().paused = true
+
+
+func _add_history(box: VBoxContainer, controller: MatchController, player: Team.Id, enemy: Team.Id) -> void:
+	if controller.history[player].size() < 2:
+		return
+	box.add_child(HudHeader.new("ARMY VALUE (SCRAP)", HudTheme.PHOSPHOR))
+	var series: Array[Dictionary] = []
+	for side: Array in [["YOU", player], ["ENEMY", enemy]]:
+		series.append({name = side[0], color = Team.color_of(side[1]), values = controller.history[side[1]]})
+	box.add_child(HistoryChart.new(series, MatchController.SAMPLE_SECONDS))
+
+
+func _add_kinds(box: VBoxContainer, controller: MatchController, player: Team.Id, enemy: Team.Id) -> void:
+	var rows := MatchSummary.unit_rows(controller.built_by_name, controller.losses_by_name, player, enemy)
+	if rows.is_empty():
+		return
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("v_separation", 0)
+	box.add_child(grid)
+	for text: String in ["", "YOU BUILT", "LOST", "ENEMY BUILT", "LOST"]:
+		grid.add_child(HudTheme.label(text, true, HudTheme.ACCENT))
+	for row in rows.slice(0, MAX_KINDS):
+		for value in row:
+			grid.add_child(HudTheme.label(str(value), true))

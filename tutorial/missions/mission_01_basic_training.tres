@@ -12,21 +12,21 @@ goal_count = 7
 [sub_resource type="Resource" id="s2"]
 script = ExtResource("2_step")
 text = "Drive to the marker. The tank glides: ease off early to stop where you want."
-keys = "W A S D"
+keys = "{move}"
 goal = &"reach"
 marker = "DriveA"
 
 [sub_resource type="Resource" id="s3"]
 script = ExtResource("2_step")
-text = "Hold Shift to boost to the next marker."
-keys = "Shift + W A S D"
+text = "Hold {boost} to boost to the next marker."
+keys = "{boost} + {move}"
 goal = &"reach"
 marker = "DriveB"
 
 [sub_resource type="Resource" id="s4"]
 script = ExtResource("2_step")
-text = "Three target hulls ahead. Aim with the mouse: the left button fires the cannon, the right button the machine gun. Destroy them."
-keys = "Mouse: aim  ·  LMB cannon  ·  RMB machine gun"
+text = "Three target hulls ahead. Aim with the mouse: {fire_primary} fires the cannon, {fire_secondary} the machine gun. Destroy them."
+keys = "Mouse: aim  ·  {fire_primary} cannon  ·  {fire_secondary} machine gun"
 goal = &"targets_destroyed"
 marker = "Targets"
 action = &"spawn_targets"
@@ -35,15 +35,15 @@ action_marker = "Targets"
 
 [sub_resource type="Resource" id="s5"]
 script = ExtResource("2_step")
-text = "Press N to swap your machine gun for the mortar."
-keys = "N"
+text = "Press {swap_secondary} to swap your machine gun for the mortar."
+keys = "{swap_secondary}"
 goal = &"secondary"
 goal_arg = "Mortar"
 
 [sub_resource type="Resource" id="s6"]
 script = ExtResource("2_step")
-text = "A target hides behind the rock wall. Mortar shells fly over walls and land where you aim: go to the marker, aim at the target and fire with the right button."
-keys = "Aim at the target  ·  RMB mortar"
+text = "A target hides behind the rock wall. Mortar shells fly over walls and land where you aim: go to the marker, aim at the target and fire with {fire_secondary}."
+keys = "Aim at the target  ·  {fire_secondary} mortar"
 goal = &"targets_destroyed"
 marker = "MortarFrom"
 action = &"spawn_targets"
@@ -52,8 +52,8 @@ action_marker = "MortarTarget"
 
 [sub_resource type="Resource" id="s7"]
 script = ExtResource("2_step")
-text = "Mines guard ground for you. Press M to lay one behind your tank (8 scrap each). Lay two."
-keys = "M"
+text = "Mines guard ground for you. Press {lay_mine} to lay one behind your tank (8 scrap each). Lay two."
+keys = "{lay_mine}"
 goal = &"mines"
 goal_count = 2
 action = &"grant_scrap"

@@ -46,12 +46,12 @@ static func describe(unit: Unit, viewer: Team.Id) -> String:
 			var queue := building.production.items.size()
 			lines.append(mode + ("  ·  queue %d" % queue if queue > 0 else ""))
 		elif unit.cockpit and unit.cockpit.is_empty():
-			lines.append("EMPTY: Space to get in")
+			lines.append(KeyBindings.fill("EMPTY: {hop_out} to get in"))
 		elif unit.controller is UnitAIController:
 			var order := (unit.controller as UnitAIController).order_label()
 			lines.append(order.to_upper() if order != "" else "IDLE")
 	elif unit.cockpit and unit.cockpit.is_empty():
-		lines.append("EMPTY: steal it (Space)")
+		lines.append(KeyBindings.fill("EMPTY: steal it ({hop_out})"))
 	return "\n".join(lines)
 
 

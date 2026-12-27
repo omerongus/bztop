@@ -18,7 +18,8 @@ static func keys() -> Array[String]:
 	return [GameRules.FRIENDLY_FIRE, GameRules.SALVAGE_MULTIPLIER, GameRules.FOG_OF_WAR,
 		GameRules.DIFFICULTY, AudioDirector.SETTING, Hud.SCALE_SETTING, MapCatalog.SETTING,
 		TutorialCatalog.SETTING_MISSION, TutorialCatalog.SETTING_DONE, CampaignCatalog.SETTING_MISSION,
-		CampaignCatalog.SETTING_DONE, ScreenEffects.SETTING, WebGrab.SETTING, Team.PLAYER_COLOR_SETTING,
+		CampaignCatalog.SETTING_DONE, ScreenEffects.SETTING, WebGrab.SETTING, AudioDirector.VOLUME_SETTING,
+		Hud.OPACITY_SETTING, GameSpeed.STRATEGY, GameSpeed.SIEGE, Team.PLAYER_COLOR_SETTING,
 		RunState.BEST_WAVES_SETTING, RunState.BEST_SECTOR_SETTING]
 
 
@@ -28,6 +29,7 @@ static func save(path := PATH) -> Error:
 	for key in keys():
 		if ProjectSettings.has_setting(key):
 			file.set_value(SECTION, key, ProjectSettings.get_setting(key))
+	KeyBindings.save_to(file)
 	return file.save(path)
 
 
@@ -44,7 +46,8 @@ static func load_saved(path := PATH) -> Error:
 	for key in keys():
 		if file.has_section_key(SECTION, key):
 			ProjectSettings.set_setting(key, file.get_value(SECTION, key))
-	AudioDirector.set_enabled(AudioDirector.enabled())  # applies the mute
+	KeyBindings.load_from(file)
+	AudioDirector.apply_settings()
 	return OK
 
 

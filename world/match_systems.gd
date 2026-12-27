@@ -40,3 +40,11 @@ func _ready() -> void:
 		grab.lost.connect(($PauseMenu as PauseMenu).open_if_playing)
 	if NetSession.is_online(get_tree()):
 		add_child(NetSync.new())  # online match: the host runs it, the guest shows it
+
+
+func _process(_delta: float) -> void:
+	GameSpeed.apply(get_tree())  # follows the setting, also while it changes
+
+
+func _exit_tree() -> void:
+	GameSpeed.clear()

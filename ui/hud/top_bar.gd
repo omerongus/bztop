@@ -15,7 +15,7 @@ var _time: Label
 var _units: Label
 ## ENDLESS: wave, next wave countdown and sector (empty otherwise).
 var _siege: Label
-## Game speed (shown only when not x1).
+## Test speed (F11), shown only while on.
 var _speed: Label
 
 
@@ -71,7 +71,7 @@ func _process(_delta: float) -> void:
 	var match_controller := MatchController.of(tree)
 	var elapsed := int(match_controller.elapsed) if match_controller else 0
 	_time.text = "%d:%02d" % [elapsed / 60, elapsed % 60]
-	_speed.text = "SPEED x%d" % int(Engine.time_scale) if Engine.time_scale != 1.0 else ""
+	_speed.text = "TEST SPEED x%d" % int(GameSpeed.test_factor) if GameSpeed.test_factor != 1.0 else ""
 	var siege := SiegeDirector.of(tree)
 	if siege == null:
 		_siege.text = ""

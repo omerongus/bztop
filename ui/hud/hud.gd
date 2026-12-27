@@ -20,6 +20,10 @@ const SCALE_SETTING := "gameplay/ui/scale"
 ## as 1.67 screen px per logical px.
 const SCALES := [0.6, 0.7, 0.85, 1.0, 1.15]
 
+## Project setting key: how solid the panels are (0..1), and its lowest value.
+const OPACITY_SETTING := "gameplay/ui/opacity"
+const MIN_OPACITY := 0.2
+
 ## Screen px kept free at the bottom right for the minimap (its own layer, unscaled).
 const MINIMAP_SPACE := 210.0
 
@@ -37,7 +41,7 @@ func _ready() -> void:
 	root.name = "Root"
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root = root
-	root.theme = HudTheme.get_theme()
+	root.theme = HudTheme.get_hud_theme()
 	add_child(root)
 	var top := TopBar.new()
 	top.anchor_right = 1.0
@@ -122,7 +126,16 @@ func _apply_scale() -> void:
 
 
 static func ui_scale() -> float:
-	return ProjectSettings.get_setting(SCALE_SETTING, 1.0)
+	return ProjectSettings.get_setting(SCALE_SETTING, 0.85)
+
+
+static func opacity() -> float:
+	return ProjectSettings.get_setting(OPACITY_SETTING, 0.6)
+
+
+static func set_opacity(value: float) -> void:
+	ProjectSettings.set_setting(OPACITY_SETTING, clampf(value, MIN_OPACITY, 1.0))
+	HudTheme.apply_opacity()
 
 
 ## Next UI scale step (wraps around).

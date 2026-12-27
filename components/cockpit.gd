@@ -85,7 +85,7 @@ func snipe() -> void:
 		crew.queue_free()
 	WorldView.effect(vehicle.get_tree(), WorldView.EFFECT_EXPLOSION, vehicle.global_position,
 		{radius = 10.0, color = Color(1, 0.2, 0.2), duration = 0.4})
-	EventBus.alert_raised.emit("Pilot sniped: the %s is empty. Get in (Space) to steal it" % vehicle.stats.display_name,
+	EventBus.alert_raised.emit("Pilot sniped: the %s is empty. Get in ({hop_out}) to steal it" % vehicle.stats.display_name,
 		vehicle.global_position, false)
 
 

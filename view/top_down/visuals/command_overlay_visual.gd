@@ -280,4 +280,4 @@ func _draw_board_prompt() -> void:
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 180.0)
 	var color := Color(0.5, 1.0, 0.6, 0.6 + 0.4 * pulse)
 	draw_arc(vehicle.global_position, vehicle.stats.radius + 10.0 + pulse * 4.0, 0.0, TAU, 28, color, 2.0)
-	_centered(ThemeDB.fallback_font, vehicle.global_position + Vector2(0, -vehicle.stats.radius - 22.0), "SPACE  get in", 12, color)
+	_centered(ThemeDB.fallback_font, vehicle.global_position + Vector2(0, -vehicle.stats.radius - 22.0), KeyBindings.fill("{hop_out}: get in"), 12, color)

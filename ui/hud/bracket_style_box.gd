@@ -15,6 +15,11 @@ var bg_color := HudTheme.PANEL_COLOR
 var bracket_color := HudTheme.PHOSPHOR
 ## Length (px) of each bracket arm.
 var bracket := 8.0
+## How solid the bezel and the screen are (0..1); the brackets always show.
+var opacity := 1.0:
+	set(value):
+		opacity = value
+		emit_changed()
 
 
 func _init(p_bg := HudTheme.PANEL_COLOR, p_bracket := HudTheme.PHOSPHOR, margin := 6.0) -> void:
@@ -37,24 +42,24 @@ static func chamfered(rect: Rect2, cut: float) -> PackedVector2Array:
 
 func _draw(item: RID, rect: Rect2) -> void:
 	var outer := chamfered(rect, CHAMFER)
-	RenderingServer.canvas_item_add_polygon(item, outer, PackedColorArray([Color(HudTheme.METAL, 0.96)]))
+	RenderingServer.canvas_item_add_polygon(item, outer, PackedColorArray([Color(HudTheme.METAL, 0.96 * opacity)]))
 	# Bevel: lit from the top left.
 	for i in outer.size():
 		var lit := i == 0 or i == 1 or i == 5
 		RenderingServer.canvas_item_add_line(item, outer[i], outer[(i + 1) % outer.size()],
-			HudTheme.METAL_LIGHT if lit else HudTheme.METAL_DARK, 1.0)
+			Color(HudTheme.METAL_LIGHT if lit else HudTheme.METAL_DARK, opacity), 1.0)
 	var screen := rect.grow(-BEZEL)
 	var inner := chamfered(screen, CHAMFER - 2.0)
-	RenderingServer.canvas_item_add_polygon(item, inner, PackedColorArray([bg_color]))
+	RenderingServer.canvas_item_add_polygon(item, inner, PackedColorArray([Color(bg_color, bg_color.a * opacity)]))
 	for i in inner.size():
-		RenderingServer.canvas_item_add_line(item, inner[i], inner[(i + 1) % inner.size()], HudTheme.METAL_DARK, 1.0)
+		RenderingServer.canvas_item_add_line(item, inner[i], inner[(i + 1) % inner.size()], Color(HudTheme.METAL_DARK, opacity), 1.0)
 	var y := screen.position.y + SCANLINE_STEP
 	while y < screen.end.y - CHAMFER:
-		RenderingServer.canvas_item_add_rect(item, Rect2(screen.position.x + 1.0, y, screen.size.x - 2.0, 1.0), Color(0, 0, 0, 0.22))
+		RenderingServer.canvas_item_add_rect(item, Rect2(screen.position.x + 1.0, y, screen.size.x - 2.0, 1.0), Color(0, 0, 0, 0.22 * opacity))
 		y += SCANLINE_STEP
 	# Rivets in the two square corners.
 	for rivet: Vector2 in [rect.position + Vector2(2, 2), rect.end - Vector2(2, 2)]:
-		RenderingServer.canvas_item_add_circle(item, rivet, 1.5, HudTheme.METAL_LIGHT)
+		RenderingServer.canvas_item_add_circle(item, rivet, 1.5, Color(HudTheme.METAL_LIGHT, opacity))
 	if bracket_color.a <= 0.0:
 		return
 	var r := screen.grow(-2.0)

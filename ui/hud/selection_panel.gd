@@ -77,7 +77,7 @@ func _ready() -> void:
 	for number in range(1, SelectionManager.GROUP_COUNT + 1):
 		var button := HudTheme.button("F%d" % number)
 		button.add_theme_font_size_override("font_size", HudTheme.SMALL_FONT_SIZE)
-		button.tooltip_text = "Click: recall group  ·  Ctrl+click: assign selection"
+		button.tooltip_text = KeyBindings.fill("Click: recall group  ·  {command_mode}+click: assign selection")
 		button.pressed.connect(_on_group_pressed.bind(number))
 		top.add_child(button)
 		_group_buttons.append(button)
@@ -159,7 +159,7 @@ func _process(_delta: float) -> void:
 	_update_roster(selection, floori(_max_width / CHIP_WIDTH) - groups_shown)
 	var count := selection.get_selected().size()
 	if count == 0:
-		_footer.text = "Q select near you · click a class or type · Ctrl+drag · E order"
+		_footer.text = KeyBindings.fill("{select_near} select near you · click a class or type · {command_mode}+drag · {order_here} order")
 	else:
 		var more := ""
 		if count == 1:
@@ -169,9 +169,9 @@ func _process(_delta: float) -> void:
 		var input := CommandInput.of(get_tree())
 		var mode := MoveMode.label(input.move_mode) if input else "?"
 		var buildings := selection.get_selected().any(func(n): return n is MobileBuilding)
-		var hold := "H deploy" if buildings else "H hold"
-		_footer.text = "%d selected%s · E order · V %s · F follow · %s · G home" \
-			% [count, more, mode, hold]
+		var hold := "{order_hold} deploy" if buildings else "{order_hold} hold"
+		_footer.text = KeyBindings.fill("%d selected%s · {order_here} order · {move_mode_toggle} %s · {order_follow} follow · %s · {order_return} home"
+			% [count, more, mode, hold])
 	_fit_footer()
 
 

@@ -1,8 +1,9 @@
 class_name MainMenu
 extends Control
 ## The start screen, a field terminal: the stencilled title; on the left the
-## orders (Play, briefing, campaign, endless (solo or online co-op), tutorial, online 1v1, settings, map, Quit); on the right the
-## screen they open: the briefing (turning wireframe and match summary), the
+## orders (skirmish, campaign, endless (solo or online co-op), tutorial, online
+## 1v1, settings, Quit); on the right the screen they open: the briefing
+## (turning wireframe and match summary), the skirmish setup (SkirmishPage), the
 ## campaign, the endless siege, the training missions or the settings (SettingsPanel). Built in code with the
 ## HUD theme.
 
@@ -17,9 +18,8 @@ const SCREEN_SIZE := Vector2(470, 450)
 const TYPING_TIME := 0.9
 
 ## Pages of the right-hand screen.
-enum Page { BRIEFING, TRAINING, SETTINGS, CAMPAIGN, ENDLESS }
+enum Page { BRIEFING, TRAINING, SETTINGS, CAMPAIGN, ENDLESS, SKIRMISH }
 
-var _map_button: Button
 ## The online lobby (1v1 from the orders, co-op from the endless page).
 var _online: OnlinePanel
 var _header: HudHeader
@@ -63,16 +63,12 @@ func _ready() -> void:
 	add_child(online_panel)
 
 	orders.add_child(HudHeader.new("ORDERS"))
-	var play := _order(orders, "PLAY", _play, 22)
-	_order(orders, "BRIEFING", _show_page.bind(Page.BRIEFING), 18)
+	var play := _order(orders, "SKIRMISH", _show_page.bind(Page.SKIRMISH), 22)
 	_order(orders, "CAMPAIGN", _show_page.bind(Page.CAMPAIGN), 18)
 	_order(orders, "ENDLESS", _show_page.bind(Page.ENDLESS), 18)
 	_order(orders, "TUTORIAL", _show_page.bind(Page.TRAINING), 18)
 	_order(orders, "ONLINE 1v1", online_panel.open, 18)
 	_order(orders, "SETTINGS", _show_page.bind(Page.SETTINGS), 18)
-	_map_button = _order(orders, "", _next_map)
-	var map_hint := HudTheme.label("click to switch map", true, HudTheme.DIM_COLOR)
-	orders.add_child(map_hint)
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	orders.add_child(spacer)
@@ -81,7 +77,7 @@ func _ready() -> void:
 
 	_header = HudHeader.new()
 	screen.add_child(_header)
-	_pages = [_briefing_page(), _training_page(), SettingsPanel.new(), _campaign_page(), _endless_page()]
+	_pages = [_briefing_page(), _training_page(), SettingsPanel.new(), _campaign_page(), _endless_page(), SkirmishPage.new()]
 	for page in _pages:
 		page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		screen.add_child(page)
@@ -204,9 +200,11 @@ func _apply_page() -> void:
 	_refresh()
 	for i in _pages.size():
 		_pages[i].visible = i == _page
-	_header.title = ["BRIEFING", "TRAINING MISSIONS", "SETTINGS", "CAMPAIGN: " + CampaignCatalog.TITLE.to_upper(), "ENDLESS SIEGE"][_page]
+	_header.title = ["BRIEFING", "TRAINING MISSIONS", "SETTINGS", "CAMPAIGN: " + CampaignCatalog.TITLE.to_upper(), "ENDLESS SIEGE", "SKIRMISH SETUP"][_page]
 	if _page == Page.BRIEFING:
 		_type_report()
+	elif _page == Page.SKIRMISH:
+		(_pages[_page] as SkirmishPage).start.grab_focus()
 
 
 ## Prints the briefing out like a terminal.
@@ -215,19 +213,8 @@ func _type_report() -> void:
 	create_tween().tween_property(_report, "visible_ratio", 1.0, TYPING_TIME)
 
 
-func _play() -> void:
-	get_tree().change_scene_to_file(MapCatalog.selected().path)
-
-
-func _next_map() -> void:
-	ProjectSettings.set_setting(MapCatalog.SETTING, MapCatalog.next_after(MapCatalog.selected().path).path)
-	SettingsStore.save()
-	_show_page(Page.BRIEFING)
-
-
 func _refresh() -> void:
 	var map := MapCatalog.selected()
-	_map_button.text = "> Map: %s" % map.name
 	_report.text = "\n".join([
 		"> SECTOR ......... %s" % MapCatalog.label(map),
 		"> OBJECTIVE ...... destroy the Red Foundry",

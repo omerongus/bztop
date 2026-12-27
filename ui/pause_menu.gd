@@ -34,7 +34,8 @@ func _ready() -> void:
 	MenuPanel.add_button(_box, "Controls (?)", func():
 		var card := ControlsCard.of(get_tree())
 		if card:
-			card.visible = true
+			card.visible = false
+			card.toggle()  # rebuilt with the keys bound now
 		_close())
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 18)  # keep Main menu and Quit away from the toggles

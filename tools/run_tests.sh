@@ -48,9 +48,13 @@ for pid in "${pids[@]}"; do
 	wait "$pid" || status=1
 done
 grep -hE "^(FAILED|slow:)|SCRIPT ERROR|Parse Error" "$logs"/[0-9]*.log || true
+if grep -qhE "Parse Error|Compile Error" "$logs"/*.log; then
+	echo "A script doesn't compile" >&2
+	status=1
+fi
 if [[ "$(cat "$logs"/[0-9]*.log | grep -c "^RESULT")" != "$jobs" ]]; then
 	echo "A test process died: see $logs" >&2
 	status=1
 fi
-grep -h "^RESULT" "$logs"/[0-9]*.log | awk '{p += $2; f += $3} END {print p " passed, " f " failed"}'
+grep -h "^RESULT" "$logs"/[0-9]*.log | awk '{p += $2; f += $3} END {print p + 0 " passed, " f + 0 " failed"}'
 exit "$status"

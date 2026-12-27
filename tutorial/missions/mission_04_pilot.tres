@@ -11,14 +11,14 @@ goal_count = 7
 
 [sub_resource type="Resource" id="s2"]
 script = ExtResource("2_step")
-text = "Press Space to climb out of your tank. On foot you are small, slow and fragile."
-keys = "Space"
+text = "Press {hop_out} to climb out of your tank. On foot you are small, slow and fragile."
+keys = "{hop_out}"
 goal = &"on_foot"
 
 [sub_resource type="Resource" id="s4"]
 script = ExtResource("2_step")
-text = "An empty enemy tank sits at the marker. Walk to it and press Space to steal it."
-keys = "W A S D  ·  Space"
+text = "An empty enemy tank sits at the marker. Walk to it and press {hop_out} to steal it."
+keys = "{move}  ·  {hop_out}"
 goal = &"steal"
 marker = "Prize"
 action = &"spawn_prize"
@@ -34,7 +34,7 @@ goal_count = 8
 [sub_resource type="Resource" id="s6"]
 script = ExtResource("2_step")
 text = "The enemy Foundry in the east is damaged. Drive up in your disguise and destroy it."
-keys = "LMB / RMB"
+keys = "{fire_primary} / {fire_secondary}"
 goal = &"enemy_foundry_destroyed"
 marker = "EnemyBase"
 action = &"weaken_enemy_foundry"

@@ -66,7 +66,7 @@ func _check_packed(delta: float) -> void:
 	_packed_idle += delta
 	if _packed_idle >= PACKED_SECONDS:
 		_packed_idle = 0.0
-		_raise(&"packed", "Foundry is packed: select it and press H to deploy", foundry.global_position, true)
+		_raise(&"packed", "Foundry is packed: select it and press {order_hold} to deploy", foundry.global_position, true)
 
 
 ## Reminds the player to spend a scrap pile while the Foundry sits idle.
@@ -97,7 +97,7 @@ func _watch(building: MobileBuilding) -> void:
 	_watched[building.get_instance_id()] = true
 	building.health.damaged.connect(func(_amount, source): _on_building_damaged(building, source))
 	building.unit_built.connect(func(unit: Unit):
-		var hint := ", packed: select it and press H to deploy" if unit is MobileBuilding else ""
+		var hint := ", packed: select it and press {order_hold} to deploy" if unit is MobileBuilding else ""
 		_raise(&"built", "%s ready%s" % [unit.stats.display_name, hint], unit.global_position, false))
 	building.mode_changed.connect(func(mode: MobileBuilding.Mode):
 		if mode == MobileBuilding.Mode.DEPLOYED:
@@ -160,7 +160,7 @@ func _on_unit_destroyed(node: Node) -> void:
 ## what to do next (deferred: the ejection happens in the same frame).
 func _report_vehicle_loss(vehicle_name: String, by_text: String, at: Vector2) -> void:
 	var body := get_tree().get_first_node_in_group(Unit.PLAYER_GROUP) as Unit
-	var next := ": you ejected! Get into an empty vehicle (Space) or get back to base" \
+	var next := ": you ejected! Get into an empty vehicle ({hop_out}) or get back to base" \
 		if body and body.stats.on_foot else ""
 	_raise(&"you", "Your %s was destroyed%s%s" % [vehicle_name, by_text, next], at, true)
 

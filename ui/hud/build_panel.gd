@@ -110,7 +110,7 @@ func _ready() -> void:
 	column.add_child(_construct_column)
 	_message = HudTheme.label("", true, HudTheme.WARNING)
 	column.add_child(_message)
-	var hint := HudTheme.label("X cancel · R rally · Tab next", true, HudTheme.DIM_COLOR)
+	var hint := HudTheme.label(KeyBindings.fill("{build_cancel} cancel · {set_rally} rally · {cycle_producer} next"), true, HudTheme.DIM_COLOR)
 	column.add_child(hint)
 	_bind_selection.call_deferred()
 
@@ -283,7 +283,7 @@ func _update_tabs(shown: MobileBuilding) -> void:
 		for building in buildings:
 			var tab := HudTheme.button(building.display_name())
 			tab.add_theme_font_size_override("font_size", HudTheme.SMALL_FONT_SIZE)
-			tab.tooltip_text = "Show the %s's build menu (Tab cycles)" % building.display_name()
+			tab.tooltip_text = "Show the %s's build menu (%s cycles)" % [building.display_name(), KeyBindings.label(&"cycle_producer")]
 			tab.pressed.connect(func(): _chosen = building)
 			_tabs.add_child(tab)
 	_tabs.visible = buildings.size() > 1
@@ -297,7 +297,7 @@ func _update_tabs(shown: MobileBuilding) -> void:
 static func status_text(foundry: MobileBuilding) -> String:
 	match foundry.mode:
 		MobileBuilding.Mode.PACKED:
-			return "PACKED · H deploy · E drive there"
+			return KeyBindings.fill("PACKED · {order_hold} deploy · {order_here} drive there")
 		MobileBuilding.Mode.DEPLOYING:
 			return "Clearing the site..." if foundry.clearing_site else "Deploying %d%%" % roundi(foundry.mode_progress * 100.0)
 		MobileBuilding.Mode.PACKING:
