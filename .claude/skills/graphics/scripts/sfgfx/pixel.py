@@ -124,6 +124,15 @@ def edges(solid):
     return ring & ~soft, soft
 
 
+def sheen(p, rgb, soft):
+    """2 px wet sheen on the lit side: the soft ring (returned as tint and alpha) and the body's own edge pixels next to it."""
+    tint, a = np.array(p.rim[:3]) / 255, p.rim[3]
+    inner = p.solid & binary_dilation(soft, CROSS)
+    rgb = rgb.copy()
+    rgb[inner] = rgb[inner] * (1 - a) + tint * a
+    return rgb, tint, a
+
+
 def frame(p, team=None, worn=True, damage=0):
     """Finished sprite frame and its glow layer, both RGBA uint8."""
     rgb, glow = colour(p, team, worn, damage)
@@ -133,11 +142,10 @@ def frame(p, team=None, worn=True, damage=0):
     out[hard] = (*[v / 255 for v in C.OUTLINE], 1)
     if p.rim is None:
         out[soft] = (0, 0, 0, .55)
-    else:  # 2 px wet sheen on the lit side: the soft ring, and the body's own edge pixels next to it
-        tint, a = np.array(p.rim[:3]) / 255, p.rim[3]
+    else:
+        wet, tint, a = sheen(p, rgb, soft)
         out[soft] = (*tint, a)
-        inner = p.solid & binary_dilation(soft, CROSS)
-        out[inner, :3] = rgb[inner] * (1 - a) + tint * a
+        out[p.solid, :3] = wet[p.solid]
     g = np.zeros_like(out)
     lit = glow & p.solid
     g[lit, :3], g[lit, 3] = rgb[lit], 1

@@ -20,6 +20,7 @@ from shapely.geometry import LineString
 from shapely.ops import transform, unary_union
 
 from .geometry import Sprite, blob, circ, poly, turn
+from .knobs import knob
 
 
 # ---------------------------------------------------------------- anatomy kit
@@ -319,9 +320,9 @@ def skitter_hull():
     outlined(s, palm, 8, 'cranium', 2.4)
     for x, y in ((6, 6), (7.4, 2.4), (7.4, -1.8), (6, -5.6), (-1, 7.6)):
         s.add(circ(x, y, 1.6), 9.2, 'cranium', 1)
-    flank_ribs(s, (2, -2), 7.4, 9.2)
+    flank_ribs(s, (2, -2), knob('skitter/rib reach', 7.4, 3, 12), 9.2)
     spine(s, [(5, 0), (-9, 0)], 1.3, 9.6, 4)
-    weak_point(s, -3, -2.6, 3.8, 10, feeds=([(5, -4), (0, -4)],))
+    weak_point(s, -3, -2.6, knob('skitter/team sac', 3.8, 2, 7), 10, feeds=([(5, -4), (0, -4)],))
     drips(s, ((2, 5, .8), (-7, 4, .6)), 9.6)
     return bend(s, .004)
 
@@ -340,12 +341,12 @@ def stalker_hull():
     banded(s, [(4, 6), (8, 14), (20, 17), (31, 10)], 2.6, 1.6, 10)
     s.add(poly([(30, 12.6), (38, 9), (41, 2), (35, 6), (30, 8)]).buffer(.4), 10.4, 'cranium', .8)
     banded(s, [(4, -6), (7, -10), (11, -10)], 1.6, 1.2, 9, spur=False)
-    flank_ribs(s, (5, 0, -5, -10), 6.4, 10.6)
+    flank_ribs(s, (5, 0, -5, -10), knob('stalker/rib reach', 6.4, 3, 11), 10.6)
     spine(s, [(9, 0), (-13, 0)], 1.4, 11.6, 6)
     drips(s, ((-3, 4.4, .8), (-12, -3.6, .6), (2, -5.6, .7)), 11)
     vertebrae(s, [(-13, 0), (-21, -3), (-26, -9), (-24, -16), (-15, -19), (-6, -16)], 3.4, 1.2, 12)
     blade(s, -6, -16, 9, 25, 2, 12.6)
-    weak_point(s, -8, 2.4, 4.4, 12.4, feeds=([(8, 2), (0, 5), (-5, 4)], [(8, -2), (-1, -5), (-6, 1)]))
+    weak_point(s, -8, 2.4, knob('stalker/team sac', 4.4, 2, 8), 12.4, feeds=([(8, 2), (0, 5), (-5, 4)], [(8, -2), (-1, -5), (-6, 1)]))
     return bend(s, .003)
 
 
@@ -355,7 +356,7 @@ def stalker_top():
     s.rim = WET_RIM
     s.pivot_z = 12
     vertebrae(s, [(-2, 0), (5, 0)], 2.6, 2.4, 14, 3)
-    cranium(s, 29, 0, 27, 4.8, 17, curve=.08)
+    cranium(s, 29, 0, knob('stalker/skull length', 27, 14, 40), knob('stalker/skull width', 4.8, 3, 9), 17, curve=.08)
     return s
 
 
@@ -373,20 +374,20 @@ def brute_hull():
     body = poly([(14, 9), (8, 16), (-6, 19), (-18, 15), (-24, 7), (-25, 0), (-24, -7), (-18, -15), (-6, -19), (8, -16), (14, -9)])
     outlined(s, body, 9, 'chitin', 3)
     s.add(oval(-6, 0, 14, 9, -4), 11, 'chitin', 5)
-    flank_ribs(s, (10, 4, -2, -8, -14), 17, 10.6)
+    flank_ribs(s, (10, 4, -2, -8, -14), knob('brute/rib reach', 17, 9, 24), 10.6)
     blisters(s, ((-19, 9, 2.8), (-21, 4.4, 1.8), (-17, 13, 1.8), (-19, -10, 2.2), (4, 15, 2.6), (8, 13, 1.6)), 11.4)
     drips(s, ((-6, -12, .9), (-12, 8, .8), (0, -6, .7)), 12)
     hoses(s, [(13, -5), (2, -9), (-12, -9), (-20, -4)], 12, 3, 1.5, .75)
     hoses(s, [(13, 4), (2, 5), (-8, 3)], 12.6, 2, 1.5, .75)
     spine(s, [(14, 0), (-22, 0)], 2, 14.6, 7)
-    weak_point(s, -17, -6, 5, 15.4, feeds=([(10, -9), (-4, -12), (-13, -10)],))
+    weak_point(s, -17, -6, knob('brute/team sac', 5, 2, 10), 15.4, feeds=([(10, -9), (-4, -12), (-13, -10)],))
     for y, a, L in ((-6, -150, 11), (-11, -125, 9), (8, 150, 10)):
         dorsal_tube(s, -12, y, L, a, 1.8, 14)
-    for k, big in ((1, 1.25), (-1, .9)):
+    for k, big in ((1, knob('brute/right scythe', 1.25, 0.6, 1.8)), (-1, knob('brute/left scythe', 0.9, 0.6, 1.8))):
         banded(s, [(10, 12 * k), (16, 20 * k), (25 * big, 22 * k)], 3.2, 2.4, 10, spur=False)
         sc = poly([(24, 24 * k), (33, 23 * k), (44, 16 * k), (50, 7 * k), (41, 12 * k), (31, 17 * k), (24, 19 * k)])
         outlined(s, affinity.scale(sc, big, big, origin=(24, 21 * k)), 11, 'cranium', 1.2)
-    cranium(s, 42, 0, 30, 8.4, 13, curve=-.05)
+    cranium(s, 42, 0, knob('brute/skull length', 30, 15, 45), knob('brute/skull width', 8.4, 4, 15), 13, curve=-.05)
     return bend(s, -.003)
 
 
@@ -434,9 +435,9 @@ def gorger_hull():
         tube(s, [(x + 1, -w), (x - 1, -w * .4), (x - 1.4, 0), (x - 1, w * .4), (x + 1, w)], .9, .9, 14.6, 'cranium', .5)
     hoses(s, [(10, 3), (2, 6), (-6, 10)], 13.6, 2, 1.4, .75)
     hoses(s, [(10, -3), (1, -6), (-7, -9)], 13.6, 1, 1.4, .75)
-    weak_point(s, -23, -3, 3, 14.6, feeds=([(-6, -10), (-16, -9), (-21, -6)],))
+    weak_point(s, -23, -3, knob('gorger/team sac', 3, 1.5, 7), 14.6, feeds=([(-6, -10), (-16, -9), (-21, -6)],))
     vertebrae(s, [(4, 0), (10, 0)], 4.4, 4.4, 10, 3)
-    cranium(s, 30, 0, 22, 6, 12, jaw=5)
+    cranium(s, 30, 0, knob('gorger/skull length', 22, 12, 34), knob('gorger/skull width', 6, 3, 11), 12, jaw=knob('gorger/jaw', 5, 1, 10))
     return bend(s, .005)
 
 

@@ -7,7 +7,7 @@ from scipy.ndimage import gaussian_filter
 
 from . import palette as C
 from .bake import noise
-from .pixel import ART, Pixelizer, colour, edges, grain
+from .pixel import ART, Pixelizer, colour, edges, grain, sheen
 
 CHANNEL = {'blue': 0, 'red': 1, 'warm': 2}
 _cache = {}
@@ -40,6 +40,7 @@ class Scene:
         self.shade = np.zeros((h, w), bool)
         self.items = []
         self.flat = None
+        self.floor = None           # h x w x 3 (0-1): a game terrain tile to stand on, instead of the plain ground
         base = (noise(h, w, 86.0, seed, 6) - .5) * 22 + (noise(h, w, 30.0, seed + 2, 5) - .5) * 9 + (noise(h, w, 5.3, seed + 1, 4) - .5) * 3
         gy, gx = np.gradient(gaussian_filter(base, 1))
         b = -gx * .52 - gy * .6
@@ -130,6 +131,9 @@ class Scene:
         i = np.clip(np.floor(lv * .8 + t * 2.3 + (by - .5) * .8 + .1), 0, 5).astype(int)
         out[on] = np.array([C.GROUND['blue'], C.GROUND['red'], C.GROUND['warm']])[ch[on], i[on]]
         out /= 255
+        if self.floor is not None:
+            lamp = np.array([C.GROUND[k][-1] for k in ('blue', 'red', 'warm')]) / 255
+            out = self.floor * np.where(self.shade, .45, 1)[..., None] + np.clip(lit, 0, 1) @ lamp * .3
         glow = np.zeros_like(out)
         self._burst(out, glow, True)
         for p, x, y, team, damage in self.items:
@@ -139,7 +143,11 @@ class Scene:
             rgb, g = colour(p, team, damage=damage)
             hard, soft = edges(p.solid)
             out[q[0]][hard[q[1]]] = np.array(C.OUTLINE) / 255
-            out[q[0]][soft[q[1]]] *= .45
+            if p.rim is None:
+                out[q[0]][soft[q[1]]] *= .45
+            else:
+                rgb, tint, a = sheen(p, rgb, soft)
+                out[q[0]][soft[q[1]]] = out[q[0]][soft[q[1]]] * (1 - a) + tint * a
             glow[q[0]][(hard | soft)[q[1]]] = 0
             s = p.solid[q[1]]
             out[q[0]][s] = rgb[q[1]][s]

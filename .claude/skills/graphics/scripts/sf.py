@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["numpy", "scipy", "pillow", "shapely>=2.1"]
+# ///
 """SCRAPFRONT graphics tool.
 
   sf.py list                          everything that can be drawn
@@ -15,7 +19,8 @@
   sf.py model [KEY ...] -o DIR        first-person models: OBJ + MTL, per team
   sf.py camera KEY [--team T] [-o F]  smooth render for target camera, briefings, unit cards
 
-Needs: numpy, scipy, pillow, shapely 2.1+.
+Needs: numpy, scipy, pillow, shapely 2.1+. `uv run sf.py ...` brings them.
+To change a drawing and see it live: workbench.py.
 """
 import argparse
 import json

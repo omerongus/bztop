@@ -1,5 +1,18 @@
 # Log
 
+## 2026-12-27 (art workbench) - Tool for step 6 of TODO.md
+- Added `workbench.py` / `workbench.html` / `sfgfx/knobs.py` to the graphics
+  skill (howto/art-workbench.md); 16 knobs on the four Brood units.
+- Fixed: `sf.py` previews drew the Brood without its wet rim, so earlier review
+  pictures differed from the game. Exported sprites did not change: 49 files of
+  skitter, stalker, brute, gorger and scout are pixel-identical.
+- Agent commands: --shot, --set, --sweep, --save, --at, --notes,
+  --ask, --wait. The page takes drawings and reference pictures.
+- Seen on the Brute: at game size its team colour is about 1% of the pixels.
+- Tests: 17 of 17 (`.claude/skills/graphics/tests`), not in CI. Page checked in
+  Chromium only.
+- Pending: 6.1, the Brood art pass, using the tool.
+
 ## 2026-12-27 (release) - Released v0.1.5
 - PR #76 merged (9f7945a), tag v0.1.5: build, release and pages succeeded, so
   all four platforms export on Godot 4.8.

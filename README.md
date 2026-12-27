@@ -71,6 +71,7 @@ The full list of controls is in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#contro
 
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): running, releases, architecture, modules and conventions.
 - [docs/design/](docs/design/): the campaign and faction design documents.
+- `.claude/skills/graphics/`: the code that draws all the art. `uv run .claude/skills/graphics/scripts/workbench.py brute` opens a live page to design a unit.
 - `tools/`: the map, art and logo generators (`tools/make_logo.py` draws the logo above).
 
 ## License
