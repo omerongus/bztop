@@ -126,7 +126,7 @@ def test_every_unit_of_every_faction_is_in_the_game():
 def test_game_same_seed_same_fight_whatever_came_before():
     fight = fights.rounds({'light_tank': 2}, {'skitter': 5}, 1)[0]
     other = fights.rounds({'brute': 1}, {'scout': 2}, 1)[0]
-    fights.refresh_copy()
+    fights.game.refresh_copy()
     first = fights.run([fight])[0]
     later = [f for f in fights.run([other, fight, other, fight])
              if f['id'] % 2]

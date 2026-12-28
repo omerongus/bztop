@@ -4,15 +4,13 @@ The game runs from a copy of the working tree in ~/.cache, so neither the
 import nor a running editor touch the project. Numbers can be changed for a
 run only ("brute.max_health": 300); no file of the game is edited.
 """
-import fcntl
-import hashlib
 import json
 import math
 import os
 import re
-import shutil
 import statistics
 import subprocess
+import sys
 import tempfile
 import time
 import tomllib
@@ -20,14 +18,13 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+sys.path.append(str(Path(__file__).resolve().parents[2] / 'studio/scripts'))
+import game  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]                          # the game's repository
 FACTIONS = HERE.parent / 'factions.toml'
 RUNS = ROOT / 'runs'
-CACHE = (Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache'))
-         / 'bztop-balance'
-         / hashlib.sha1(str(ROOT).encode()).hexdigest()[:8])
-GODOT = os.environ.get('GODOT', 'godot')
 JOBS = int(os.environ.get('JOBS', max(1, min(10, (os.cpu_count() or 2) - 2))))
 PROCESS_LIMIT = 900                             # seconds one Godot may take
 SCRAP = 360                                     # least scrap per side, equal
@@ -38,64 +35,6 @@ PRICE_STEPS = (.35, .5, .7, 1, 1.4, 2, 2.8, 4)  # times the enemy's scrap
 FIRST_SEED = 1000
 
 
-# --- The game's copy --------------------------------------------------------
-
-def git(*args):
-    r = subprocess.run(['git', '-C', str(ROOT), *args], capture_output=True,
-                       text=True)
-    if r.returncode:
-        raise ValueError(f'git {args[0]}: {r.stderr.strip()}')
-    return r.stdout
-
-
-def godot(name, *args):
-    """A headless Godot with a home of its own, as a subprocess."""
-    home = CACHE / f'home_{name}'
-    home.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ, HOME=str(home), XDG_DATA_HOME=str(home),
-               XDG_CONFIG_HOME=str(home), XDG_CACHE_HOME=str(home))
-    return subprocess.run(
-        [GODOT, '--headless', '--path', str(CACHE / 'game'), *map(str, args)],
-        env=env, capture_output=True, text=True, timeout=PROCESS_LIMIT)
-
-
-def refresh_copy():
-    """Bring the copy up to date with the working tree."""
-    copy = CACHE / 'game'
-    copy.mkdir(parents=True, exist_ok=True)
-    with open(CACHE / 'lock', 'w') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        skip = ('.claude/', 'scratch/', 'runs/', 'kb/', 'docs/', 'tests/')
-        names = {n for n in git('ls-files', '-co', '--exclude-standard',
-                                '-z').split('\0')
-                 if n and not n.startswith(skip) and (ROOT / n).is_file()}
-        listing = CACHE / 'files.json'
-        old = json.loads(listing.read_text()) if listing.exists() else {}
-        new = {}
-        for n in names:
-            stat = (ROOT / n).stat()
-            new[n] = [stat.st_mtime_ns, stat.st_size]
-        if new == old:
-            return
-        listing.unlink(missing_ok=True)         # half a copy is no copy
-        for n in old.keys() - names:
-            (copy / n).unlink(missing_ok=True)
-        for n in names:
-            if new[n] != old.get(n):
-                (copy / n).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(ROOT / n, copy / n)
-        # The editor plugin is of no use here.
-        project = copy / 'project.godot'
-        project.write_text(''.join(
-            line for line in project.read_text().splitlines(True)
-            if 'res://addons/godot_ai/plugin.cfg' not in line))
-        done = godot('import', '--import')
-        if done.returncode:
-            raise RuntimeError(f'Godot could not import the game:\n'
-                               f'{(done.stdout + done.stderr)[-2000:]}')
-        listing.write_text(json.dumps(new))
-
-
 # --- Running fights ---------------------------------------------------------
 
 def _process(number, plan):
@@ -103,8 +42,11 @@ def _process(number, plan):
     with tempfile.NamedTemporaryFile('w', suffix='.json') as f:
         json.dump(plan, f)
         f.flush()
-        done = godot(number, '--fixed-fps', 60, '--script',
-                     HERE / 'launch.gd', '--', f.name)
+        done = subprocess.run(
+            game.command('--fixed-fps', 60,
+                         *game.script(HERE / 'arena.gd', f.name)),
+            env=game.environment(number), capture_output=True, text=True,
+            timeout=PROCESS_LIMIT)
     units, fights = None, []
     for line in done.stdout.splitlines():
         kind, _, rest = line.partition(' ')
@@ -124,14 +66,14 @@ def _process(number, plan):
 def units(changes=None):
     """{key: its numbers, "weapons": [...]} of every unit in factions.toml."""
     keys = [k for f in factions().values() for k in f['units']]
-    refresh_copy()
+    game.refresh_copy()
     return _process('units', {'set': changes or {}, 'dump': True, 'keys': keys,
                               'fights': []})[0]
 
 
 def run(fights, changes=None):
     """Runs the fights ({a, b, seed, swap, record}); results in their order."""
-    refresh_copy()
+    game.refresh_copy()
     fights = [dict(f, id=i) for i, f in enumerate(fights)]
 
     def size(fight):
@@ -301,17 +243,17 @@ def save_run(slug, data):
     while folder.exists():
         folder, n = RUNS / f'{base}-{n}', n + 1
     folder.mkdir(parents=True)
-    diff = git('diff', 'HEAD', '--', '*.tres', '*.gd', '*.tscn')
+    diff = game.git('diff', 'HEAD', '--', '*.tres', '*.gd', '*.tscn')
     if diff:
         (folder / 'changes.diff').write_text(diff)
-    data = {'commit': git('rev-parse', '--short', 'HEAD').strip(),
+    data = {'commit': game.git('rev-parse', '--short', 'HEAD').strip(),
             'dirty': bool(diff), 'godot': godot_version(), **data}
     (folder / 'result.json').write_text(json.dumps(data, indent=1) + '\n')
     return folder.name
 
 
 def godot_version():
-    return subprocess.run([GODOT, '--version'], capture_output=True,
+    return subprocess.run([game.GODOT, '--version'], capture_output=True,
                           text=True).stdout.strip()
 
 

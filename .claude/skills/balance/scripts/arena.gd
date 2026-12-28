@@ -2,7 +2,7 @@ extends Node
 ## Fights armies against each other on open flat ground, AI against AI, with
 ## the game's own scenes, weapons and AI. Started by balance.py, never by hand.
 ##
-## The one user argument is a JSON file:
+## The user arguments are this file and a JSON file:
 ##   {"set": {"brute.max_health": 300}, "dump": false, "keys": ["scout"],
 ##    "fights": [{"id": 0, "a": {"brute": 4}, "b": {"scout": 9}, "seed": 1,
 ##                "swap": false, "record": false}], "claims": "/a/folder"}
@@ -51,7 +51,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	var path := OS.get_cmdline_user_args()[0]
+	var path := OS.get_cmdline_user_args()[1]
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	for change: String in plan.set:
 		if not _tune(change, plan.set[change]):
