@@ -1,5 +1,12 @@
 # Log
 
+## 2026-12-28 (balance skill) - Branch balance-skill, on top of todo-endless-coop
+- Done: balance skill with headless battles, page with table, replays, notes and
+  questions. First table: every Core Guard tank beats every Brood unit at equal
+  scrap by 0.35 to 0.87. Rockets do not counter Heavy Tanks (experiment corrected).
+- Tests: 283 of 283 game tests, 29 of 29 balance tests. Page tried in Chromium.
+- Pending: Brood balance (5.2). No game number changed yet.
+
 ## 2026-12-27 (TODO sections 1-5) - Branch todo-endless-coop
 - Done: tests in CI, key rebinding, volume and speed sliders, skirmish setup,
   end-screen graph, hit marker, endless rewards, upgrades and modifiers, co-op

@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>BZTOP balance</title>
+<style>
+:root { --back: #0d1110; --panel: #151b19; --line: #2c3633; --text: #e4ebe8;
+        --dim: #9aa8a3; --a: #5a9cf0; --b: #f0953c; --bad: #ff8a70;
+        color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--back); color: var(--text);
+       font: 14px/1.45 system-ui, sans-serif; }
+header { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center;
+         padding: 10px 16px; border-bottom: 1px solid var(--line); }
+h1 { font-size: 16px; margin: 0; }
+h2 { font-size: 15px; margin: 0 0 8px; }
+main { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+       gap: 24px; padding: 16px; }
+select, button, textarea, input { font: inherit; color: var(--text);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 4px;
+  padding: 4px 8px; }
+button { cursor: pointer; }
+button:hover:enabled { border-color: var(--text); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+.hint { color: var(--dim); }
+label { color: var(--dim); }
+.scroll { overflow-x: auto; }
+.matrix { border-spacing: 2px; font-variant-numeric: tabular-nums; }
+.matrix th { font-weight: 400; color: var(--dim); font-size: 12px; }
+.matrix thead th { vertical-align: bottom; padding: 2px 4px; max-width: 62px; }
+.matrix tbody th { text-align: right; padding-right: 8px; white-space: nowrap; }
+.matrix td { padding: 0; }
+.matrix td button { width: 58px; height: 34px; padding: 0; border: 0; color: #fff; }
+.matrix td button.picked { outline: 2px solid #fff; }
+.matrix .edge { border-left: 10px solid var(--back); }
+.matrix tr.edge > * { border-top: 10px solid var(--back); }
+.matrix tr.edge button { vertical-align: top; }
+.scale { display: flex; align-items: center; gap: 8px; margin: 8px 0 16px; }
+.scale i { width: 160px; height: 10px; border-radius: 3px; }
+.armies { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.side { border-top: 3px solid var(--a); padding-top: 8px; }
+.side.b { border-color: var(--b); }
+.side > input { width: 100%; }
+.numbers { width: 100%; font-size: 13px; }
+.numbers input { width: 76px; padding: 1px 4px; text-align: right; }
+.numbers td:last-child { text-align: right; }
+.numbers .moved { color: #fff; font-weight: 600; }
+canvas { display: block; width: 100%; background: var(--panel); margin-top: 8px; }
+.play { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.play input { flex: 1; padding: 0; }
+section { margin-bottom: 24px; }
+#questions section { margin: 16px 16px 0; padding: 14px; border: 1px solid var(--text);
+                     border-radius: 6px; }
+.options { display: flex; flex-wrap: wrap; gap: 12px; }
+.options > div { border: 1px solid var(--line); border-radius: 4px; padding: 10px;
+                 max-width: 320px; }
+.options button { margin: 8px 8px 0 0; }
+.big { font-size: 20px; }
+textarea { width: 100%; min-height: 60px; }
+ul { list-style: none; margin: 10px 0 0; padding: 0; }
+li { border-top: 1px solid var(--line); padding: 8px 0; overflow-wrap: anywhere; }
+li.done { opacity: .5; }
+#error { margin: 16px 16px 0; padding: 10px; white-space: pre-wrap; color: var(--bad);
+         border: 1px solid var(--bad); }
+[hidden] { display: none !important; }
+@media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+</style>
+<header>
+  <h1>BZTOP balance</h1>
+  <label>Table <select id="run"></select></label>
+  <label>Compare with <select id="old"></select></label>
+  <span id="status" class="hint" role="status"></span>
+</header>
+<pre id="error" role="alert" hidden></pre>
+<div id="questions" aria-live="polite"></div>
+<main>
+  <div>
+    <h2 id="table-title">Who wins at equal scrap</h2>
+    <div class="scroll" id="table"></div>
+    <div class="scale" id="scale"><span>column wins</span><i></i><span>row wins</span></div>
+    <p class="hint">+1.00: the row wins without a scratch. 0: an even fight.
+      ~ marks what may be only chance. Click a number to load that fight.</p>
+    <section>
+      <h2>Notes for the agent</h2>
+      <form id="form">
+        <label for="text" id="where"></label>
+        <textarea id="text"></textarea>
+        <button>Send note</button>
+      </form>
+      <ul id="notes"></ul>
+    </section>
+  </div>
+  <div>
+    <h2>Try a fight</h2>
+    <div class="armies">
+      <div class="side a"><input id="a" aria-label="Army a"><div id="numbers-a"></div></div>
+      <div class="side b"><input id="b" aria-label="Army b"><div id="numbers-b"></div></div>
+    </div>
+    <p class="hint">A name alone fights at equal scrap. Also: 3 heavy_tank + 2 scout.
+      Changed numbers are only tried, never saved to the game.</p>
+    <button id="fight">Fight</button>
+    <button id="reset">Reset numbers</button>
+    <p id="result" aria-live="polite"></p>
+    <canvas id="field" width="1200" height="680" hidden
+      aria-label="Replay of the first round, seen from above"></canvas>
+    <div class="play" id="play" hidden>
+      <button id="pause">Pause</button>
+      <input id="time" type="range" min="0" value="0" aria-label="Moment of the fight">
+      <span id="clock"></span>
+    </div>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+};
+const COLORS = { a: [47, 111, 196], b: [178, 92, 16], even: [58, 66, 63] };
+const FIELDS = [['scrap_value', 'Scrap'], ['max_health', 'Health'], ['max_speed', 'Speed'],
+                ['front_damage', 'Hit on the front ×'], ['rear_damage', 'Hit on the rear ×']];
+const WEAPON_FIELDS = [['damage', 'damage'], ['fire_interval', 'seconds per shot'],
+                       ['projectile_range', 'range'], ['armor_multiplier', 'against armour ×']];
+let setup, run = null, old = null, changes = {}, film = null, about = '', talkSeen = '';
+
+async function ask(path, body) {
+  const r = await fetch(path, body && { method: 'POST', body: JSON.stringify(body) });
+  const out = await r.json();
+  if (out && out.error) throw new Error(out.error);
+  return out;
+}
+function fail(e) { $('error').hidden = !e; $('error').textContent = e ? e.message : ''; }
+const guard = f => async (...args) => { try { fail(); await f(...args); } catch (e) { fail(e); } };
+const signed = v => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(2);
+const title = k => setup.units[k] ? setup.units[k].display_name : k;
+const armyText = army => Object.entries(army).map(([k, n]) => `${n} ${k}`).join(' + ');
+
+/* The table */
+function colour(v) {
+  const pole = v > 0 ? COLORS.a : COLORS.b, t = Math.min(1, Math.abs(v));
+  return `rgb(${COLORS.even.map((c, i) => Math.round(c + (pole[i] - c) * t))})`;
+}
+$('scale').querySelector('i').style.background =
+  `linear-gradient(90deg, ${colour(-1)}, ${colour(0)}, ${colour(1)})`;
+function cells(r) {
+  const out = {};
+  for (const c of r ? r.pairs : []) {
+    out[c.a + ' ' + c.b] = c;
+    out[c.b + ' ' + c.a] = { ...c, score: -c.score };
+  }
+  return out;
+}
+function showTable() {
+  if (!run) {
+    $('table').replaceChildren(el('p', { className: 'hint',
+      textContent: 'No table yet. An agent makes one with: balance.py matrix' }));
+    return;
+  }
+  const now = cells(run), before = cells(old), keys = run.order;
+  const faction = k => Object.keys(setup.factions).find(f => setup.factions[f].units.includes(k));
+  const edge = i => i && faction(keys[i]) !== faction(keys[i - 1]) ? 'edge' : '';
+  $('table-title').textContent = old ? 'Change of the score since the other table' : 'Who wins at equal scrap';
+  $('scale').hidden = !!old;
+  $('table').replaceChildren(el('table', { className: 'matrix' },
+    el('thead', {}, el('tr', {}, el('th'), ...keys.map((k, i) => el('th', { textContent: title(k), scope: 'col', className: edge(i) })))),
+    el('tbody', {}, ...keys.map((r, i) => el('tr', { className: edge(i) },
+      el('th', { textContent: title(r), scope: 'row' }),
+      ...keys.map((c, j) => {
+        const cell = now[r + ' ' + c], was = before[r + ' ' + c];
+        if (!cell || (old && !was)) return el('td', { className: edge(j) });
+        const value = old ? cell.score - was.score : cell.score;
+        const noise = 2 * Math.hypot(cell.error || 0, old ? was.error || 0 : 0);
+        const b = el('button', { textContent: (Math.abs(value) <= noise ? '~' : '') + signed(value),
+          title: `${title(r)} against ${title(c)}: ${old ? signed(was.score) + ' → ' : ''}${signed(cell.score)}`
+            + (cell.error === null ? '' : ` ± ${cell.error.toFixed(2)}`) });
+        b.style.background = colour(value);
+        b.onclick = () => {
+          for (const x of document.querySelectorAll('.picked')) x.classList.remove('picked');
+          b.classList.add('picked');
+          load(r, c);
+          $('fight').click();
+        };
+        return el('td', { className: edge(j) }, b);
+      }))))));
+}
+const choose = guard(async () => {
+  run = $('run').value ? await ask('/run?name=' + $('run').value) : null;
+  old = $('old').value ? await ask('/run?name=' + $('old').value) : null;
+  showTable();
+});
+$('run').onchange = $('old').onchange = choose;
+function listRuns(runs) {
+  const sig = runs.join();
+  if (sig === listRuns.last) return;
+  const first = listRuns.last === undefined;
+  listRuns.last = sig;
+  const run0 = $('run').value, old0 = $('old').value;
+  const options = () => runs.map(r => el('option', { value: r, textContent: r }));
+  $('run').replaceChildren(...options());
+  $('old').replaceChildren(el('option', { value: '', textContent: 'nothing' }), ...options());
+  if (!first) { $('run').value = run0 || runs[0]; $('old').value = old0; }
+  choose();
+}
+
+/* A fight */
+function load(a, b, tried = {}) {
+  $('a').value = a; $('b').value = b; changes = { ...tried };
+  showNumbers(); setAbout();
+}
+const names = text => [...new Set(text.split('+').map(p => p.trim().replace(/^\d+\s*/, '')))].filter(k => setup.units[k]);
+function setAbout() {
+  about = `${$('a').value} against ${$('b').value}`;
+  const n = Object.keys(changes).length;
+  $('where').textContent = `About ${about}` + (n ? `, with your ${n} changed number${n > 1 ? 's' : ''}` : '');
+}
+function showNumbers() {
+  const seen = new Set();
+  for (const side of ['a', 'b']) {
+    $('numbers-' + side).replaceChildren(...names($(side).value).map(key => {
+      const unit = setup.units[key];
+      const rows = FIELDS.map(([f, label]) => [`${key}.${f}`, label, unit[f]]);
+      for (const w of unit.weapons)
+        rows.push(...WEAPON_FIELDS.map(([f, label]) => [`${w.key}.${f}`, `${w.display_name}: ${label}`, w[f]]));
+      return el('table', { className: 'numbers' }, el('caption', { className: 'hint', textContent: unit.display_name }),
+        ...rows.filter(([name]) => !seen.has(name) && seen.add(name)).map(([name, label, value]) => {
+          const input = el('input', { type: 'number', step: 'any', value: changes[name] ?? value });
+          input.setAttribute('aria-label', `${unit.display_name}, ${label}`);
+          const row = el('tr', { className: name in changes ? 'moved' : '' },
+            el('td', { textContent: label }), el('td', {}, input));
+          input.onchange = () => {
+            const v = parseFloat(input.value);
+            if (isNaN(v) || v === value) { delete changes[name]; input.value = value; } else changes[name] = v;
+            row.className = name in changes ? 'moved' : '';
+            row.firstChild.title = name in changes ? `In the game: ${value}` : '';
+            setAbout();
+          };
+          return row;
+        }));
+    }));
+  }
+}
+$('a').onchange = $('b').onchange = () => {
+  changes = {};
+  showNumbers(); setAbout();
+};
+$('reset').onclick = () => { changes = {}; showNumbers(); setAbout(); };
+let turn = 0;
+$('fight').onclick = guard(async () => {
+  const mine = ++turn;
+  $('result').textContent = 'Fighting…';
+  $('fight').disabled = true;
+  try {
+    const out = await ask('/fight', { a: $('a').value, b: $('b').value, changes });
+    if (mine !== turn) return;
+    $('result').textContent = sentence(out.army_a, out.army_b, out.result, out);
+    show(out.film);
+  } catch (e) { if (mine === turn) $('result').textContent = ''; throw e; }
+  finally { if (mine === turn) $('fight').disabled = false; }
+});
+function sentence(a, b, r, scrap) {
+  const even = Math.abs(r.score) < .1;
+  return `${armyText(a)} (${scrap.scrap_a} scrap) against ${armyText(b)} (${scrap.scrap_b} scrap): `
+    + (even ? 'about even' : `the ${r.score > 0 ? 'blue' : 'orange'} side wins`)
+    + `, score ${signed(r.score)}. Blue won ${r.won_a} of ${r.rounds} rounds. Left on average: `
+    + `${r.alive_a.toFixed(1)} blue, ${r.alive_b.toFixed(1)} orange, after ${r.seconds.toFixed(0)} s.`;
+}
+
+/* The replay: the first round, seen from above */
+let frame = 0, playing = false, last = 0;
+function show(f) {
+  film = f; frame = 0; playing = true; last = 0;
+  $('field').hidden = $('play').hidden = false;
+  $('time').max = f.frames.length - 1;
+  $('pause').textContent = 'Pause';
+  let xs = [], ys = [];
+  for (const m of f.frames) for (const u of m.u) if (u) { xs.push(u[0]); ys.push(u[1]); }
+  const span = (v, size) => {
+    let lo = Infinity, hi = -Infinity;
+    for (const x of v) { lo = Math.min(lo, x); hi = Math.max(hi, x); }
+    return [(lo + hi) / 2, size / (hi - lo + 120)];
+  };
+  const [cx, kx] = span(xs, $('field').width), [cy, ky] = span(ys, $('field').height);
+  f.view = { cx, cy, k: Math.min(kx, ky, 1.6) };
+  draw();
+}
+function draw() {
+  const c = $('field').getContext('2d'), { width: w, height: h } = $('field');
+  const m = film.frames[Math.floor(frame)], v = film.view;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, w, h);
+  c.setTransform(v.k, 0, 0, v.k, w / 2 - v.cx * v.k, h / 2 - v.cy * v.k);
+  c.fillStyle = '#fff';
+  for (const [x, y] of m.p) c.fillRect(x - 3, y - 3, 6, 6);
+  m.u.forEach((u, i) => {
+    const [side, name, radius] = film.roster[i];
+    if (!u) return;
+    const [x, y, hull, turret, health] = u;
+    c.fillStyle = c.strokeStyle = side ? '#f0953c' : '#5a9cf0';
+    c.lineWidth = 3;
+    c.globalAlpha = .35; c.beginPath(); c.arc(x, y, radius, 0, 7); c.fill();
+    c.globalAlpha = 1;
+    c.beginPath(); c.arc(x, y, radius, -Math.PI / 2, -Math.PI / 2 + health * 2 * Math.PI); c.stroke();
+    c.beginPath(); c.moveTo(x, y);
+    c.lineTo(x + Math.cos(turret) * radius * 1.5, y + Math.sin(turret) * radius * 1.5); c.stroke();
+    c.font = '15px system-ui'; c.textAlign = 'center'; c.fillStyle = '#e4ebe8';
+    c.fillText(name.split(' ').map(s => s[0]).join('') + name.split(' ').at(-1)[1], x, y + 5);
+  });
+  $('time').value = frame;
+  $('clock').textContent = (frame / film.fps).toFixed(1) + ' s';
+}
+function step(t) {
+  if (film && playing) {
+    if (last) frame += (t - last) / 1000 * film.fps;
+    if (frame >= film.frames.length - 1) { frame = film.frames.length - 1; playing = false; $('pause').textContent = 'Play again'; }
+    draw();
+  }
+  last = playing ? t : 0;
+  requestAnimationFrame(step);
+}
+requestAnimationFrame(step);
+$('pause').onclick = () => {
+  if (!playing && frame >= film.frames.length - 1) frame = 0;
+  playing = !playing;
+  $('pause').textContent = playing ? 'Pause' : 'Play';
+};
+$('time').oninput = () => { playing = false; $('pause').textContent = 'Play'; frame = +$('time').value; draw(); };
+
+/* Notes and questions */
+$('form').onsubmit = e => {
+  e.preventDefault();
+  guard(async () => {
+    if (!$('text').value.trim() && !Object.keys(changes).length) return $('text').focus();
+    showTalk(await ask('/note', { text: $('text').value, about, changes }));
+    $('text').value = '';
+  })();
+};
+const listed = o => Object.entries(o).map(([k, v]) => `${k} = ${v}`).join(', ');
+function showTalk(talk) {
+  listRuns(talk.runs);
+  const sig = JSON.stringify([talk.notes, talk.questions]);
+  if (sig === talkSeen) return;
+  talkSeen = sig;
+  $('notes').replaceChildren(...talk.notes.toReversed().map(n => {
+    const box = el('input', { type: 'checkbox', checked: n.done });
+    box.onchange = guard(async () => showTalk(await ask('/done', { id: n.id, done: box.checked })));
+    return el('li', { className: n.done ? 'done' : '' },
+      el('label', {}, box, ` #${n.id} done · ${n.about}`), el('div', { textContent: n.text }),
+      ...(Object.keys(n.changes).length ? [el('div', { className: 'hint', textContent: listed(n.changes) })] : []),
+      ...(n.reply ? [el('div', { textContent: 'Agent: ' + n.reply })] : []),
+      ...(n.done ? [] : [el('div', { className: 'hint', textContent: n.read ? 'The agent has read this' : 'Sent; the agent has not read it yet' })]));
+  }));
+  const open = talk.questions.filter(q => !q.answered);
+  document.title = (open.length ? '(?) ' : '') + 'BZTOP balance';
+  const signature = JSON.stringify(open);          // keep a half-written comment
+  if (signature === showTalk.open) return;
+  showTalk.open = signature;
+  $('questions').replaceChildren(...open.map(q => {
+    const comment = el('input', { placeholder: 'Comment (optional)', size: 50 });
+    comment.setAttribute('aria-label', 'Comment');
+    const answer = choice => guard(async () => showTalk(await ask('/answer', { id: q.id, choice, comment: comment.value })));
+    return el('section', {}, el('h2', { textContent: q.text }), el('p', { className: 'hint', textContent: 'Blue against orange: ' + q.about }),
+      el('div', { className: 'options' }, ...q.options.map((o, i) => el('div', {},
+        el('strong', { textContent: o.title }),
+        el('div', { className: 'hint', textContent: listed(o.changes) || 'no change' }),
+        el('div', { textContent: `${armyText(o.army_a)} against ${armyText(o.army_b)}` }),
+        el('div', { className: 'big', textContent: signed(o.result.score) }),
+        el('div', { textContent: `left: ${o.result.alive_a.toFixed(1)} blue, ${o.result.alive_b.toFixed(1)} orange` }),
+        el('button', { textContent: 'Watch', onclick: guard(async () => {
+          show(await ask(`/replay?name=q${q.id}-${i}`));
+          load(armyText(o.army_a), armyText(o.army_b), o.changes);
+          $('result').textContent = 'Replay: ' + o.title;
+          $('field').scrollIntoView({ block: 'center' });
+        }) }),
+        el('button', { textContent: 'Choose this', onclick: answer(i) })))),
+      el('p', {}, comment, ' ', el('button', { textContent: 'None of these', onclick: answer(null) })));
+  }));
+}
+async function watch() {
+  try {
+    showTalk(await ask('/talk'));
+    $('status').textContent = '';
+  } catch { $('status').textContent = 'The server is not running'; }
+  setTimeout(watch, 1000);
+}
+(async () => {
+  $('status').textContent = 'Reading the game…';
+  setup = await ask('/setup');
+  const [f, g] = Object.values(setup.factions);
+  load(f.units[1] || f.units[0], (g || f).units[0]);
+  watch();
+})().catch(fail);
+</script>
+</html>

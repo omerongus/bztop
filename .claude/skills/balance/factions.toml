@@ -1,0 +1,22 @@
+# The units balance.py compares, by faction. A new faction is a new section:
+# its keys are the file names in data/buildables/ (or the keys of Brood.SCENES).
+# The first unit of a pair in [[goal]] is expected to win at equal scrap.
+
+[core_guard]
+title = "Core Guard"
+units = ["scout", "light_tank", "rocket_tank", "heavy_tank", "assault_tank",
+         "artillery", "sentry"]
+
+[brood]
+title = "Brood"
+units = ["skitter", "stalker", "brute"]
+
+# What the owner wants a match-up to be. `balance.py goals` checks them.
+# Score: -1 (a is wiped out, b untouched) to +1 (the opposite).
+# Only add what is decided, and say where.
+
+[[goal]]
+a = "rocket_tank"
+b = "heavy_tank"
+min = 0.2
+why = "Rockets are the counter to armour (kb/experiments/2026-12-27-balance-duels.md)"

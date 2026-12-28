@@ -23,6 +23,8 @@ related: [runs/20261227-2300-balance-and-performance, b5dca1c, data/units/, weap
 | Sentry | +0.63 | +0.41 |
 
 - Rocket Tank against Heavy Tank: -0.05 -> +0.49, now the counter it should be.
+  **Corrected 2026-12-28:** about even, -0.03 ± 0.03 (20 rounds, 9 against 8,
+  720 scrap each, same numbers). This run had 2 rounds and 400 against 360 scrap.
 - Changes: Sentry cost 35 -> 40, health 170 -> 140; Assault Tank cost 150 ->
   130, health 420 -> 440; rockets x2.2 -> x2.8 against armour.
 - Every human tank beats every Brood unit at equal scrap. Expected: the Brood
@@ -42,6 +44,9 @@ related: [runs/20261227-2300-balance-and-performance, b5dca1c, data/units/, weap
   over 0.5 s at a grazing angle. No longer happens. Unit against unit was off.
 
 # Limits
+- Sides were rounded to 360 scrap one by one, so they differ by up to 20 %. The
+  Assault Tank fought as 2 (300 scrap) before and 3 (390) after: part of its gain
+  is that. Newer table: `runs/20261228-0007-balance-first-table`.
 - Two seeds, AI only, no terrain. Artillery and Scout are worth more than their
   score (indirect fire, sight), so they were not changed.
 - Nobody has played these numbers yet.
