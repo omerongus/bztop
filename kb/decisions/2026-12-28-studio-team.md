@@ -21,7 +21,7 @@ related: [kb/decisions/2026-12-28-studio.md, .claude/skills/studio/scripts/sandb
   Gameplay analyst.
 
 # Stages
-- [x] 1 sandbox  [x] 2 jobs  [ ] 3 page  [ ] 4 Producer leads  [ ] 5 members
+- [x] 1 sandbox  [x] 2 jobs  [x] 3 page  [ ] 4 Producer leads  [ ] 5 members
 
 # Stage 1, sandbox: what was tried (Claude Code 2.1.358, real agents, `haiku`)
 - Writes outside the project, to `.git`, `.github`, the agents and the studio
@@ -51,6 +51,18 @@ related: [kb/decisions/2026-12-28-studio.md, .claude/skills/studio/scripts/sandb
 - Checked with a real agent (`haiku`) in a throwaway clone, from message to
   commit, and the page in Chromium with the stand-in: two jobs in the same file,
   conflict, drop, a task handed over.
+
+# Stage 3, the page: how and why
+- A turn is the owner's message, its result and one line for all steps; while
+  the agent works its words stay in sight.
+- Tokens leave out cache reads: they are repeated in every step, cost a tenth
+  and would hide the rest.
+- "Continue fresh" was checked with a real agent (`haiku`): the new conversation
+  knew what only the old one had been told. Its first turn still costs the
+  fixed part, 17k tokens in that trial.
+- Messages are refused while the notes are written, or they would be lost.
+- Desktop notes come from the server, not the browser: they need no permission
+  and arrive with the page closed.
 
 # Limits
 - The module of a job runs outside the sandbox, with code of the copy.

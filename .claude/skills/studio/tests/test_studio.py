@@ -350,3 +350,72 @@ def test_only_the_files_of_the_page_are_served(site):
     for path in ('/page/../studio.py', '/page/%2e%2e/studio.py',
                  '/m/maps/module.toml', '/page/'):
         assert call(site, path)[0] in (400, 404)
+
+
+# --- Time, tokens and desktop notes -----------------------------------------
+
+def test_a_turn_ends_with_its_time_and_tokens(site):
+    say(site, 'hello')
+    turn = until(lambda: lines(site, 'turn'))[0]
+    assert turn['tokens'] == 300 and turn['seconds'] >= 0   # as in stand_in.py
+    now = site.office.view()
+    assert now['today'] == {'one': 300}
+    assert next(t for t in now['talks'] if t['name'] == 'one')['tokens'] == 300
+
+
+def test_tokens_read_again_from_the_cache_do_not_count():
+    assert agents.spent({'input_tokens': 1, 'cache_creation_input_tokens': 2,
+                         'output_tokens': 4, 'cache_read_input_tokens': 9,
+                         'service_tier': 'standard'}) == 7
+    assert agents.spent(None) == 0
+
+
+def test_a_new_conversation_can_start_from_notes(site):
+    say(site, 'hello')
+    until(lambda: lines(site, 'turn'))
+    until(lambda: state(site) == 'idle')
+    before = site.office.talks['one'].session
+    assert call(site, '/renew', {'agent': 'one'})[0] == 200
+    notes = until(lambda: lines(site, 'handover'))[0]['text']
+    until(lambda: state(site) == 'idle')
+    assert notes not in [x['text'] for x in lines(site, 'agent')]
+    talk_ = site.office.talks['one']
+    assert talk_.context == 0 and talk_.session != before
+    assert talk_.handover == notes              # goes with the next message
+    say(site, 'and now')
+    until(lambda: len(lines(site, 'agent')) == 2)
+    assert talk_.handover == ''
+
+
+def test_notes_need_a_conversation(site):
+    assert call(site, '/renew', {'agent': 'one'})[0] == 400
+
+
+@pytest.fixture
+def told(site, monkeypatch):
+    """What the desktop would show."""
+    shown = []
+    site.office.desktop.address = 'http://localhost/'
+    monkeypatch.setattr(site.office.desktop, 'show',
+                        lambda *what: shown.append(what))
+    return shown
+
+
+def test_the_desktop_tells_when_the_owner_is_needed(site, told):
+    say(site, 'hello')
+    title, text, link = until(lambda: told)[0]
+    assert 'answered' in title and link == 'http://localhost/#one'
+    until(lambda: state(site) == 'idle')
+    say(site, 'ask')
+    open_question(site)
+    until(lambda: any('asks' in t[0] for t in told))
+
+
+def test_the_desktop_is_silent_while_the_page_is_in_front(site, told):
+    call(site, '/looking', {'page': 'a', 'front': True})
+    say(site, 'hello')
+    until(lambda: lines(site, 'turn'))
+    call(site, '/looking', {'page': 'a', 'front': False})
+    assert not told
+    site.office.desktop.tell('now')
+    until(lambda: told)

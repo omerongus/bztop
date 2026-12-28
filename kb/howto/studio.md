@@ -10,6 +10,13 @@ related: [.claude/skills/studio/SKILL.md, kb/decisions/2026-12-28-studio.md, .cl
   http://localhost:8020. Adding a module: `.claude/skills/studio/SKILL.md`.
 - Design and Gameplay work in jobs: What changed, Accept (one commit), Drop. A
   job starts from the last commit: what is not committed is not in it.
+- Home shows what waits for you, who works, the next tasks and the tokens used
+  today: new tokens and answers, not what is read again from the cache.
+- A desktop note comes when an agent asks, answers, finishes or fails, and at a
+  usage limit; never while a page of the studio is in front. A click opens the
+  conversation. Needs `notify-send`.
+- From 150k tokens the page offers "Continue fresh": the agent writes its notes
+  and a new conversation starts from them.
 - Bring back a job after its end: `git branch again refs/studio/design-3`.
 - Conversations, jobs and recorded plays are in `.studio/` (this computer, not in
   git). Notes and questions are in `docs/studio/` (in git: commit them).

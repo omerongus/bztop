@@ -197,7 +197,8 @@ class Jobs:
                          title.strip() or job['title'], '-m',
                          f'Job {job["id"]} of BZTOP Studio.').strip()
             git(root, 'merge', '-q', '--ff-only', commit)
-            self._close(job, 'accepted', commit=commit)
+            self._close(job, 'accepted', commit=commit,
+                        files=len(mine))
             return commit
 
     def drop(self, job):
@@ -214,6 +215,10 @@ class Jobs:
         lines = names(git(places.ROOT, 'status', '--porcelain', '-z',
                           '--no-renames', '-uall'))
         return [x[3:] for x in lines]
+
+    def not_in_a_copy(self):
+        """Changes of the owner that a new job does not see, but for notes."""
+        return [n for n in self._dirty() if not n.startswith(NOTEBOOK)]
 
     def _keep_notebook(self, wanted):
         files = [n for n in self._dirty()

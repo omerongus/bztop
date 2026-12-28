@@ -1,5 +1,11 @@
 # Log
 
+## 2026-12-28 (studio team, stage 3) - Branch studio-team
+- Done: Home, conversation in turns and as wide as wanted, live line, desktop
+  notes, tokens per turn and day, "Continue fresh", a warning about what a new
+  job lacks. decisions/2026-12-28-studio-team.md, howto/studio.md.
+- Pending: stages 4 (Producer leads), 5 (new members).
+
 ## 2026-12-28 (studio team, stage 2) - Branch studio-team
 - Done: jobs. Design and Gameplay work in a copy of the project per piece of
   work; the owner accepts it as one commit or drops it.

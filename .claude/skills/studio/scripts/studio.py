@@ -96,7 +96,10 @@ class Studio:
                       for (job, name), m in list(self.copies.items())}
             return {k: p.stat().st_mtime_ns if p.exists() else 0
                     for k, p in files.items()}
-        old = stamps()
+        def asked():
+            return {q['id']: q for q in talk.load()['questions']
+                    if not q['answered']}
+        old, known = stamps(), asked()
         while True:
             time.sleep(WATCH)
             self.rest()
@@ -107,6 +110,12 @@ class Studio:
                         self.office.tell({'type': 'code', 'module': name})
                     else:
                         self.office.talk_changed()
+                        now = asked()
+                        for q in [now[n] for n in now.keys() - known.keys()]:
+                            who = self.office.title(q['agent'])
+                            self.office.desktop.tell(f'{who} asks', q['text'],
+                                                     q['agent'])
+                        known = now
             old = new
 
     def close(self):
@@ -137,6 +146,11 @@ class Studio:
                         talk.answer(q['id'], q['choice'], q['comment']))
         elif path in ('stop', 'fresh'):
             office.do(getattr(office.talk(q['agent']), path)())
+        elif path == 'renew':
+            office.do(office.talk(q['agent']).renew(), wait=60)
+        elif path == 'looking':
+            office.desktop.looking(q['page'], bool(q['front']))
+            return {}
         elif path == 'model':
             office.do(office.talk(q['agent']).set_model(q['model']), wait=20)
         elif path == 'note':
@@ -243,7 +257,7 @@ def handler(studio):
                 self.send(picture.read_bytes(),
                           talk.PICTURES[picture.suffix])
             elif path == '/events':
-                self.events()
+                self.events(q.get('page', ''))
             else:
                 self.send({'error': 'Not found.'}, status=404)
 
@@ -253,7 +267,7 @@ def handler(studio):
             self.send(path.read_bytes(),
                       KINDS[path.suffix] + '; charset=utf-8')
 
-        def events(self):
+        def events(self, page):
             """Everything that happens, as it happens."""
             mine = queue.Queue()
             with studio.office.guard:
@@ -273,6 +287,7 @@ def handler(studio):
             finally:
                 with studio.office.guard:
                     studio.office.watchers.discard(mine)
+                studio.office.desktop.gone(page)
 
         def post(self):
             size = int(self.headers.get('Content-Length', 0))
@@ -302,6 +317,8 @@ def serve(port, browser, stand_in):
     server.RequestHandlerClass = handler(studio)
     url = f'http://localhost:{port}/'
     print(f'{url} (Ctrl+C stops it)', flush=True)
+    if not stand_in:
+        studio.office.desktop.address = url
     if browser:
         webbrowser.open(url)
     try:

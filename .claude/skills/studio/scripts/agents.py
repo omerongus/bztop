@@ -21,6 +21,7 @@ import uuid
 from pathlib import Path
 
 import jobs
+import notify
 import places
 import rules
 import sandbox
@@ -57,6 +58,10 @@ and the questions you ask, in a narrow column beside the module "{module}".
 - Write what must be remembered to kb/, as CLAUDE.md says: the conversation
   stays on this computer.
 {place}"""
+HAND_OVER = """This conversation has grown long, so a new one will continue it.
+Write what the new one must know, and nothing else: the goal, what the owner
+decided, what is done and checked, what is left, the files that matter and what
+failed. It sees the project and kb/, but nothing that was said here."""
 IN_A_COPY = """- This conversation is one job. You work in a copy of the project made for it,
   {root}; the owner's folder and other jobs are not affected.
 - Do not commit: the studio saves the copy after every turn.
@@ -98,6 +103,11 @@ class Conversation:
         self.session = saved.get('session')
         self.model = saved.get('model') or about['model']
         self.context = saved.get('context', 0)
+        self.tokens = saved.get('tokens', 0)    # used so far, see spent()
+        self.handover = saved.get('handover', '')   # for the next message
+        self.renewing = False                   # writing the handover now
+        self.began = 0                          # when this turn did
+        self.doing = None                       # {tool, text} right now
         self.client = None
         self.reader = None
         self.state = 'idle'                     # queued, working or waiting
@@ -114,10 +124,16 @@ class Conversation:
         return {'name': self.name, 'agent': self.about['name'],
                 'state': self.state,
                 'model': self.model, 'context': self.context,
+                'tokens': self.tokens, 'began': self.began,
+                'doing': self.doing,
                 'approvals': [{k: v for k, v in w.items() if k != 'future'}
                               for w in self.waiting.values()]}
 
     def set_state(self, state):
+        if state == 'working' and self.state in ('idle', 'queued'):
+            self.began = int(time.time())
+        if state != 'working':
+            self.doing = None
         self.state = state
         self.office.changed()
         self.office.next()
@@ -130,6 +146,9 @@ class Conversation:
     async def send(self, text, pictures=(), attach=None, quiet=False):
         """A message of the owner. pictures: names of kept pictures. What a
         module marked may bring one more."""
+        if self.renewing:
+            raise ValueError('The agent is writing its notes for the new '
+                             'conversation. Send this in a moment.')
         pictures = list(pictures)
         if attach and attach.get('picture'):
             try:
@@ -151,6 +170,7 @@ class Conversation:
     async def go(self):
         """The turn of a queued job has come."""
         ready, self.pending = self.pending, []
+        self.began = int(time.time())
         self.set_state('working')
         self.office.save()
         for message in ready:
@@ -158,6 +178,11 @@ class Conversation:
 
     async def deliver(self, text, pictures, attach):
         content = []
+        if self.handover:
+            content.append({'type': 'text', 'text':
+                            '[Your notes from the conversation before this '
+                            f'one]\n\n{self.handover}'})
+            self.handover = ''
         if attach:
             where = attach.get('module') or self.about.get('module')
             text = (f'[In the module "{where}" the owner '
@@ -217,6 +242,9 @@ class Conversation:
 
     async def broken(self, error):
         self.say('error', text=f'{error}' or type(error).__name__)
+        self.renewing = False
+        self.office.desktop.tell(f'{self.about["title"]}: something failed',
+                                 f'{error}', self.name)
         await self.close()
 
     async def close(self):
@@ -249,6 +277,7 @@ class Conversation:
         """Stops the work, not the conversation."""
         if self.state == 'idle':
             return
+        self.renewing = False
         if self.state == 'queued':
             self.pending = []
             self.office.save()
@@ -264,11 +293,29 @@ class Conversation:
     async def fresh(self):
         """Forgets the conversation and starts a new one."""
         await self.close()
-        self.session, self.context = None, 0
-        self.allowed.clear()
-        self.office.save()
+        self._forget()
         self.say('info', text='New conversation. The agent remembers only '
                               'what is in the project.')
+
+    def _forget(self, handover=''):
+        self.session, self.context, self.handover = None, 0, handover
+        self.allowed.clear()
+        self.office.save()
+        self.office.changed()
+
+    async def renew(self):
+        """A new conversation that starts from the agent's own summary."""
+        if self.state != 'idle' or not self.session:
+            raise ValueError('The agent is still working, or there is nothing '
+                             'to continue.')
+        self.renewing = True
+        self.say('info', text='The agent writes down where it is.')
+        await self.deliver(HAND_OVER, (), None)
+
+    async def _renewed(self, summary):
+        await self.close()
+        self._forget(summary)
+        self.say('handover', text=summary)
 
     async def set_model(self, model):
         if model not in MODELS:
@@ -283,7 +330,7 @@ class Conversation:
         """Writes down one message of Claude Code."""
         kind = type(message).__name__
         nested = getattr(message, 'parent_tool_use_id', None)
-        if kind == 'StreamEvent' and not nested:
+        if kind == 'StreamEvent' and not nested and not self.renewing:
             delta = message.event.get('delta') or {}
             if delta.get('type') == 'text_delta':
                 self.office.tell({'type': 'typing', 'agent': self.name,
@@ -292,12 +339,18 @@ class Conversation:
             for block in message.content:
                 name = type(block).__name__
                 if name == 'TextBlock' and block.text.strip() and not nested:
+                    if self.renewing:
+                        continue                # comes as the handover
                     self.say('agent', text=block.text)
                 elif name == 'ToolUseBlock' and 'mcp__studio__' \
                         not in block.name and block.name != 'AskUserQuestion':
-                    self.say('tool', id=block.id, tool=block.name,
-                             text=action_text(block.name, block.input,
-                                              self.root))
+                    text = action_text(block.name, block.input, self.root)
+                    why = block.input.get('description') or ''
+                    self.say('tool', id=block.id, tool=block.name, text=text,
+                             why=why)
+                    if not nested:
+                        self.doing = {'tool': block.name, 'text': why or text}
+                        self.office.changed()
             usage = getattr(message, 'usage', None)
             if usage and not nested:
                 self.context = sum(usage.get(k) or 0 for k in (
@@ -321,6 +374,20 @@ class Conversation:
                 self.say('info', text='Stopped.')
             elif message.is_error:
                 self.say('error', text=message.result or message.subtype)
+            used = spent(message.usage)
+            self.tokens += used
+            self.office.count(self.about['name'], used)
+            renewing, self.renewing = self.renewing, False
+            if renewing and message.result and not message.is_error:
+                asyncio.get_running_loop().create_task(
+                    self._renewed(message.result))
+                return
+            self.say('turn', tokens=used,
+                     seconds=max(0, int(time.time()) - self.began))
+            if not message.is_error and not (
+                    self.job and self.job['state'] == 'ready'):
+                self.office.desktop.tell(f'{self.about["title"]} answered',
+                                         message.result or '', self.name)
             asyncio.get_running_loop().create_task(self.settle())
 
     def keep_session(self, session):
@@ -369,6 +436,8 @@ class Conversation:
                 'future': asyncio.get_running_loop().create_future()}
         self.waiting[card['id']] = card
         self.set_state('waiting')
+        self.office.desktop.tell(f'{self.about["title"]} asks: allow this?',
+                                 card['text'], self.name)
         try:
             allowed, always, reason = await card['future']
         finally:
@@ -415,7 +484,9 @@ class Conversation:
         self.set_state('waiting')
         self.office.talk_changed()
         try:
-            return await future
+            answer = await future
+            self.say('asked', text=text, answer=answer)
+            return answer
         except asyncio.CancelledError:
             return 'No answer: the owner stopped this. Do not go on.'
         finally:
@@ -439,8 +510,10 @@ class Conversation:
         self.office.jobs.change(
             self.job, state='ready', title=jobs.short_title(title),
             report=report, unchecked=unchecked)
+        self.office.changed()                   # the page shows it right away
         self.say('finish', title=title, text=report, unchecked=unchecked)
-        self.office.changed()
+        self.office.desktop.tell(f'Ready to accept: {title}', report,
+                                 self.name)
         return 'The owner sees it. End your turn with one line.'
 
 
@@ -453,6 +526,8 @@ class Office:
         self.saved = self._load()
         self.asking = {}                        # question -> (agent, future)
         self.limit = None                       # a warning about usage limits
+        self.desktop = notify.Desktop()
+        self.used = places.read(places.LOCAL / 'usage.json', {})
         self.screen = sandbox.Screen()          # starts when it is needed
         self.watchers = set()
         self.guard = threading.Lock()
@@ -504,6 +579,12 @@ class Office:
             raise ValueError(f'There is no agent "{name}".')
         return name
 
+    def title(self, name):
+        try:
+            return self.people[self.person(name)]['title']
+        except ValueError:
+            return name.capitalize()            # an agent in a terminal
+
     def make_client(self, conversation):
         return self._make(conversation)
 
@@ -521,8 +602,12 @@ class Office:
             title = title or (text if text.strip()
                               else (attach or {}).get('text', ''))
             job = self.jobs.create(name, title)
-            self.call(self._open, job)
+            c = self.call(self._open, job)
             name = job['id']
+            if missing := self.jobs.not_in_a_copy():
+                more = f' and {len(missing) - 5} more' if missing[5:] else ''
+                c.say('info', text='Not in this copy, because it is not '
+                      f'committed: {", ".join(missing[:5])}{more}.')
         elif name in self.jobs.all and name not in self.talks:
             return self.send(self.person(name), text, pictures, attach, title)
         self._tell(self.talk(name), text, pictures, attach)
@@ -616,7 +701,16 @@ class Office:
             return                              # `studio.py wait` tells it
         talk_read(question['id'])
 
+    def count(self, agent, tokens):
+        """Adds to what an agent used today."""
+        today = self.used.setdefault(time.strftime('%F'), {})
+        today[agent] = today.get(agent, 0) + tokens
+        places.write(places.LOCAL / 'usage.json', self.used)
+
     def limits(self, info):
+        if info.status != 'allowed' and not self.limit:
+            self.desktop.tell('Claude usage limit',
+                              info.status.replace('_', ' '))
         self.limit = None if info.status == 'allowed' else {
             'status': info.status, 'resets_at': info.resets_at}
         self.changed()
@@ -631,7 +725,8 @@ class Office:
         # Conversations from before there were jobs stay in the file.
         self.saved.update({a.name: {
             'session': a.session, 'model': a.model, 'context': a.context,
-            'pending': a.pending} for a in list(self.talks.values())})
+            'pending': a.pending, 'tokens': a.tokens,
+            'handover': a.handover} for a in list(self.talks.values())})
         places.write(places.LOCAL / 'agents.json', self.saved)
 
     def write(self, agent, kind, **what):
@@ -675,6 +770,7 @@ class Office:
                        for p in self.people.values()],
             'talks': [c.view() for c in list(self.talks.values())],
             'jobs': [j for j in everything if j not in over] + over[:SHOWN],
+            'today': self.used.get(time.strftime('%F'), {}),
             'limit': self.limit}
 
 
@@ -714,6 +810,13 @@ def action_text(tool, what, root, full=False):
     else:
         text = json.dumps(what, ensure_ascii=False)
     return text[:CUT] if full else text.splitlines()[0][:200] if text else ''
+
+
+def spent(usage):
+    """Tokens of a turn that count: new ones and the answer. What is read again
+    from the cache in every step costs a tenth and is left out."""
+    return sum((usage or {}).get(k) or 0 for k in (
+        'input_tokens', 'cache_creation_input_tokens', 'output_tokens'))
 
 
 def result_text(content):

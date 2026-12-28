@@ -56,6 +56,9 @@ class ResultMessage:
     subtype: str = 'success'
     is_error: bool = False
     result: str = ''
+    usage: dict = field(default_factory=lambda: {
+        'input_tokens': 200, 'output_tokens': 100,
+        'cache_read_input_tokens': 9000})
 
 
 class StandIn:
@@ -142,4 +145,4 @@ class StandIn:
                 'type': 'text_delta', 'text': piece + ' '}}))
             await asyncio.sleep(.02)
         self.queue.put_nowait(AssistantMessage([TextBlock(text)]))
-        self.queue.put_nowait(ResultMessage(self.session))
+        self.queue.put_nowait(ResultMessage(self.session, result=text))

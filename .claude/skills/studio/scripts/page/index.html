@@ -7,14 +7,17 @@
 <nav id="agents" aria-label="Agents"></nav>
 <div id="module">
   <pre id="error" role="alert" hidden></pre>
+  <div id="home" hidden></div>
   <div id="changes" hidden></div>
   <div id="views"></div>
 </div>
 <aside id="talk" aria-label="Conversation">
+  <div id="edge" role="separator" aria-orientation="vertical" aria-label="Width of the conversation" tabindex="0"></div>
   <header>
     <strong id="who"></strong>
     <select id="model" aria-label="Model"></select>
     <span id="memory" class="hint" title="How much the agent keeps in mind. A new conversation starts at zero."></span>
+    <button id="wide" aria-pressed="false" title="Only the conversation, without the module">Wide</button>
     <button id="fresh">New conversation</button>
   </header>
   <section id="job" hidden>
@@ -25,7 +28,13 @@
       <button id="drop" class="bad" title="Remove this job and its copy">Drop</button>
     </div>
   </section>
-  <div id="lines" tabindex="0"></div>
+  <p id="heavy" hidden>This conversation is long, so every step costs more.
+    <button id="renew" title="The agent writes down where it is, and a new conversation starts from that">Continue fresh</button></p>
+  <div id="scroll" tabindex="0">
+    <div id="lines"></div>
+    <div id="typing" class="agent"></div>
+  </div>
+  <div id="live" class="hint" hidden></div>
   <div id="cards" aria-live="polite"></div>
   <details id="notes"><summary></summary><ul></ul></details>
   <form id="form">

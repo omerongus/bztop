@@ -1,9 +1,13 @@
 /* The shell of the studio: agents, conversation and the place of the modules. */
 import { el, ask, text } from '/page/tools.js';
+import { conversation, action, clock, thousands } from '/page/turns.js';
+import { home } from '/page/home.js';
 
 const $ = id => document.getElementById(id);
 const MODELS = ['opus', 'sonnet', 'haiku'];
-let state = null, agent = null, view = null;
+const HOME = 'home';
+const HEAVY = 150_000;          // tokens in mind from which a new start is offered
+let state = null, agent = null, view = null, atHome = false;
 const views = {};               // module, or module@job -> { root, page }
 const typing = {};              // agent -> what it is writing now
 const drafts = {};              // agent -> { text, pictures, attach }
@@ -59,13 +63,13 @@ function showAgents() {
   const waits = t => t.approvals.length
     || state.talk.questions.some(q => !q.answered && q.agent === t.name);
   const button = (name, title, tip, now, more = '') => {
-    const b = el('button', { title: tip, className: more, onclick: () => open(name) }, el('strong', { textContent: title }),
+    const b = el('button', { title: tip, className: more, onclick: () => guard(open)(name) }, el('strong', { textContent: title }),
       ...(now ? [el('span', { className: `state hint ${now}`, textContent: words[now] })] : []));
-    b.setAttribute('aria-current', name === agent);
+    b.setAttribute('aria-current', name === (atHome ? HOME : agent));
     return b;
   };
   const now = t => waits(t) ? 'waiting' : t.state === 'idle' && job(t.name)?.state === 'ready' ? 'ready' : t.state;
-  $('agents').replaceChildren(...state.agents.flatMap(a => {
+  $('agents').replaceChildren(button(HOME, 'Home', 'What waits for you, who works, what comes next', ''), ...state.agents.flatMap(a => {
     const t = talkOf(a.name);
     return [button(a.name, a.title, a.description, t && t.state !== 'idle' || t && waits(t) ? now(t) : ''),
       ...state.jobs.filter(j => j.agent === a.name && isOpen(j) && talkOf(j.id)).reverse()
@@ -87,21 +91,35 @@ function showAgents() {
   $('accept').disabled = a.state !== 'idle';
   $('accept').className = j?.state === 'ready' ? 'main' : '';
   $('model').value = a.model;
-  $('memory').textContent = a.context ? `${Math.round(a.context / 1000)}k tokens in mind` : '';
+  $('memory').textContent = a.context ? `${thousands(a.context)} tokens in mind` : '';
+  $('heavy').hidden = !(a.context >= HEAVY && a.state === 'idle');
+  chat.working(a.state === 'working' || a.state === 'waiting');
+  showLive();
+  if (atHome) front.draw();
   $('stop').hidden = a.state === 'idle';
+  report();
 }
 
 /* Open an agent and its module, and show something in it */
 async function open(name, show = null) {
+  atHome = name === HOME;
+  if (atHome) name = about('producer') ? 'producer' : state.agents[0].name;
   const a = about(name);
   if (!a) return;
   if (agent && agent !== name) draft().text = $('text').value;
   const changed = agent !== name;
   agent = name;
   if (changed) $('changes').hidden = true;
-  history.replaceState(null, '', '#' + name);
+  history.replaceState(null, '', '#' + (atHome ? HOME : name));
   showAgents(); showCards(); showNotes();
   if (changed) { showDraft(); await showLines(); }
+  $('home').hidden = !atHome;
+  if (atHome) {
+    for (const v of Object.values(views)) v.root.hidden = true;
+    view = null;
+    return guard(front.show)();
+  }
+  if (changed && job(name)?.state === 'ready') guard(showChanges)();
   await openModule(moduleOf(name), show);
 }
 const openModule = guard(async (name, show) => {
@@ -128,7 +146,8 @@ const openModule = guard(async (name, show) => {
 });
 
 /* The conversation */
-const names = { you: 'You', agent: 'Agent' };
+const chat = conversation($('lines'), $('scroll'), { card });
+const front = home($('home'), { state: () => state, open: (...a) => guard(open)(...a), title: name => person(name)?.title || name });
 let late = null;                // lines heard while the history loads
 async function showLines() {
   const mine = agent, heard = late = [];
@@ -139,62 +158,45 @@ async function showLines() {
   // What was said while the history was on its way may not be in it.
   const known = new Set(lines.slice(-50).map(x => JSON.stringify(x)));
   lines.push(...heard.filter(x => !known.has(JSON.stringify(x))));
-  $('lines').replaceChildren(...(lines.length && !talkOf(mine) && !job(mine) ? [el('div', { className: 'info', textContent: 'A conversation from before there were jobs:' })] : []));
-  for (const line of lines) addLine(line);
+  if (lines.length && !talkOf(mine) && !job(mine)) lines.unshift({ kind: 'info', text: 'A conversation from before there were jobs:' });
+  const now = about(mine).state;
+  chat.fill(lines, now === 'working' || now === 'waiting');
   showTyping();
-  $('lines').scrollTop = $('lines').scrollHeight;
 }
-function addLine(line) {
-  const box = $('lines'), down = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-  const last = $('typing')?.previousElementSibling ?? ($('typing') ? null : box.lastElementChild);
-  if (line.kind === 'tool' || line.kind === 'result') {
-    let work = last?.matches('details.work') ? last : null;
-    if (line.kind === 'result') {
-      const row = work?.querySelector(`[data-id="${CSS.escape(line.id)}"]`) || box.querySelector(`[data-id="${CSS.escape(line.id)}"]`);
-      if (row && line.text) row.append(el('pre', { textContent: (line.bad ? 'Failed: ' : '') + line.text }));
-      return;
-    }
-    if (!work) {
-      work = el('details', { className: 'work' }, el('summary'), el('div'));
-      insert(work);
-    }
-    const row = el('div', { textContent: `${line.tool}: ${line.text}` });
-    row.dataset.id = line.id;
-    work.lastChild.append(row);
-    const n = work.lastChild.childElementCount;
-    work.firstChild.textContent = `${n} action${n > 1 ? 's' : ''}, last: ${line.text || line.tool}`.slice(0, 90);
-  } else if (line.kind === 'approval') {
-    insert(el('div', { className: 'approval', textContent: `${line.allowed ? 'You allowed' : 'Not allowed'}: ${line.text.split('\n')[0]}` + (line.reason ? ` (${line.reason})` : '') }));
-  } else {
-    const node = el('div', { className: line.kind });
-    if (line.attach) node.append(pointer(line.attach));
-    if (line.kind === 'finish') {
-      node.append(el('h3', { textContent: `Done: ${line.title}` }), ...text(line.text),
-        ...(line.unchecked ? [el('p', {}, el('strong', { textContent: 'Not checked: ' }), line.unchecked)] : []));
-    } else if (line.kind === 'agent') node.append(...text(line.text));
-    else node.append(line.text || '');
-    for (const p of line.pictures || (line.picture ? [line.picture] : []))
-      node.append(el('a', { href: '/picture?name=' + p, target: '_blank' }, el('img', { src: '/picture?name=' + p, alt: line.text || 'Picture', onload: () => { if (down) box.scrollTop = box.scrollHeight; } })));
-    if (line.show) node.append(el('button', { textContent: 'Show it in the module', onclick: () => open(agent, line.show) }));
-    insert(node);
-  }
-  if (down) box.scrollTop = box.scrollHeight;
+/* One line that is not a step */
+function card(line, later) {
+  const node = el('div', { className: line.kind });
+  if (line.attach) node.append(pointer(line.attach));
+  if (line.kind === 'approval') node.append(`${line.allowed ? 'You allowed' : 'Not allowed'}: ${line.text.split('\n')[0]}` + (line.reason ? ` (${line.reason})` : ''));
+  else if (line.kind === 'asked') node.append(el('div', { className: 'hint', textContent: line.text }), el('strong', { textContent: line.answer }));
+  else if (line.kind === 'handover') node.append(el('details', {}, el('summary', { textContent: 'New conversation. It starts from these notes of the agent:' }), ...text(line.text)));
+  else if (line.kind === 'finish') node.append(...done(line));
+  else if (line.kind === 'agent') node.append(...text(line.text));
+  else node.append(line.text || '');
+  for (const p of line.pictures || (line.picture ? [line.picture] : [])) node.append(picture(p, line.text, later));
+  if (line.show) node.append(el('button', { textContent: 'Show it in the module', onclick: () => guard(open)(agent, line.show) }));
+  return node;
 }
-function insert(node) {
-  if ($('typing')) $('typing').before(node); else $('lines').append(node);
+const done = line => [el('h3', { textContent: `Done: ${line.title}` }), ...text(line.text),
+  ...(line.unchecked ? [el('p', {}, el('strong', { textContent: 'Not checked: ' }), line.unchecked)] : [])];
+function picture(name, alt, later = img => img) {
+  const src = '/picture?name=' + name;
+  return el('a', { href: src, target: '_blank' }, later(el('img', { src, alt: alt || 'Picture' })));
 }
 function pointer(attach) {
   const owner = module(attach.module)?.agent === person(agent)?.name ? agent : module(attach.module)?.agent;
-  return el('div', { className: 'about' }, attach.text, ' ', ...(attach.data && owner ? [el('button', { type: 'button', textContent: 'Show', onclick: () => open(owner, attach.data) })] : []));
+  return el('div', { className: 'about' }, attach.text, ' ', ...(attach.data && owner ? [el('button', { type: 'button', textContent: 'Show', onclick: () => guard(open)(owner, attach.data) })] : []));
 }
+/* What the agent writes now, and what it does */
 function showTyping() {
-  const now = typing[agent];
-  if (!now) return $('typing')?.remove();
-  const box = $('lines'), down = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-  if (!$('typing')) box.append(el('div', { id: 'typing', className: 'agent' }));
-  $('typing').replaceChildren(...text(now));
-  if (down) box.scrollTop = box.scrollHeight;
+  chat.follow(() => $('typing').replaceChildren(...text(typing[agent] || '')));
 }
+function showLive() {
+  const a = about(agent), on = a.state === 'working';
+  $('live').hidden = !on;
+  if (on) $('live').textContent = `${a.doing ? action(a.doing).split('\n')[0].slice(0, 90) : 'Thinking'} · ${clock(Math.max(0, Math.floor(Date.now() / 1000) - a.began))}`;
+}
+setInterval(() => { if (!state || !agent) return; showLive(); if (atHome) front.tick(); }, 1000);
 
 /* Questions and approvals: what waits for the owner */
 function showCards() {
@@ -224,7 +226,7 @@ function question(q) {
     ...q.options.map((o, i) => el('div', { className: 'option' }, el('strong', { textContent: o.title }),
       ...(o.detail ? [el('div', { className: 'hint', textContent: o.detail })] : []),
       ...(o.picture ? [el('a', { href: '/picture?name=' + o.picture, target: '_blank' }, el('img', { src: '/picture?name=' + o.picture, alt: o.title }))] : []),
-      el('div', { className: 'row' }, ...(o.show ? [el('button', { textContent: 'Look', onclick: () => open(place, o.show) })] : []),
+      el('div', { className: 'row' }, ...(o.show ? [el('button', { textContent: 'Look', onclick: () => guard(open)(place, o.show) })] : []),
         el('button', { textContent: 'Choose this', onclick: say(i) })))),
     comment, el('button', { textContent: q.options.length ? 'None of these' : 'Answer', onclick: say(null) }));
 }
@@ -277,15 +279,22 @@ $('text').onkeydown = e => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); deliver('/send')(); }
 };
 $('stop').onclick = guard(() => ask('/stop', { agent }));
+$('renew').onclick = guard(() => ask('/renew', { agent }));
 $('fresh').onclick = guard(async () => {
   if (confirm('Start a new conversation? The agent forgets this one, but not what is in the project.')) await ask('/fresh', { agent });
 });
 /* A job: what changed, and its end */
-$('see').onclick = guard(async () => {
-  if (!$('changes').hidden) { $('changes').hidden = true; return; }
-  const c = await ask('/changes?agent=' + agent);
+async function showChanges() {
+  const mine = agent, j = job(mine);
+  const c = await ask('/changes?agent=' + mine);
+  if (mine !== agent) return;
   const parts = c.diff.split(/^(?=diff --git )/m).filter(Boolean);
-  $('changes').replaceChildren(el('h1', { textContent: c.files.length ? `${c.files.length} file${c.files.length > 1 ? 's' : ''} changed` : 'Nothing changed yet' }),
+  const shown = chat.pictures().slice(-4);
+  $('changes').replaceChildren(el('h1', { textContent: j.title }),
+    ...(j.report ? [el('div', { className: 'report' }, ...text(j.report),
+      ...(j.unchecked ? [el('p', {}, el('strong', { textContent: 'Not checked: ' }), j.unchecked)] : []))] : []),
+    ...(shown.length ? [el('div', { className: 'pictures' }, ...shown.map(l => el('figure', {}, picture(l.picture, l.text), el('figcaption', { className: 'hint', textContent: l.text }))))] : []),
+    el('h2', { textContent: c.files.length ? `${c.files.length} file${c.files.length > 1 ? 's' : ''} changed` : 'Nothing changed yet' }),
     ...(c.files.length ? [el('p', { className: 'hint', textContent: `Accepting makes one commit on ${c.into || 'the current commit'}.` })] : []),
     ...c.files.map(f => {
       const mine = parts.find(p => p.split('\n', 1)[0].endsWith(` b/${f.name}`));
@@ -295,7 +304,9 @@ $('see').onclick = guard(async () => {
           className: { '+': 'plus', '-': 'minus', '@': 'place' }[line[0]] || '', textContent: line + '\n' }))));
     }));
   $('changes').hidden = false;
-});
+  document.body.classList.remove('wide');
+}
+$('see').onclick = guard(async () => { if ($('changes').hidden) await showChanges(); else $('changes').hidden = true; });
 $('accept').onclick = guard(async () => {
   const mine = agent, title = prompt('Accept this job as one commit. Its message:', job(mine).title);
   if (title === null) return;
@@ -329,9 +340,9 @@ function hear(e) {
     if (e.agent === agent) showTyping();
   } else if (e.type === 'line') {
     if (e.line.kind !== 'result') delete typing[e.agent];
-    if (e.agent === agent) { showTyping(); if (late) late.push(e.line); else addLine(e.line); }
+    if (e.agent === agent) { showTyping(); if (late) late.push(e.line); else chat.add(e.line); if (e.line.kind === 'finish') guard(showChanges)(); }
   } else if (e.type === 'agents') {
-    for (const k of ['agents', 'talks', 'jobs', 'limit']) state[k] = e[k];
+    for (const k of ['agents', 'talks', 'jobs', 'limit', 'today']) state[k] = e[k];
     for (const t of e.talks) if (t.state === 'idle') delete typing[t.name];
     showTyping(); showAgents(); showCards();
   } else if (e.type === 'talk') {
@@ -350,12 +361,43 @@ async function load() {
   if (!state.agents.length) return fail('There are no agents in .claude/agents/.');
   const asked = location.hash.slice(1);
   agent = null;
-  const first = state.modules.map(m => m.agent).find(about) || state.agents[0].name;
-  await open(talkOf(asked) || person(asked) ? asked : first);
+  await open(talkOf(asked) || person(asked) ? asked : HOME);
 }
-const events = new EventSource('/events');
+/* How wide the conversation is: dragged, or alone on the page */
+const widest = () => innerWidth - 480;
+function setWidth(px) {
+  px = Math.round(Math.max(300, Math.min(px, widest())));
+  document.body.style.setProperty('--talk', `${px}px`);
+  $('edge').setAttribute('aria-valuenow', px);
+  localStorage.talk = px;
+}
+if (localStorage.talk) setWidth(+localStorage.talk);
+$('edge').onpointerdown = e => { $('edge').setPointerCapture(e.pointerId); e.preventDefault(); };
+$('edge').onpointermove = e => { if ($('edge').hasPointerCapture(e.pointerId)) setWidth(innerWidth - e.clientX); };
+$('edge').onkeydown = e => {
+  const step = { ArrowLeft: 40, ArrowRight: -40 }[e.key];
+  if (step) setWidth($('talk').offsetWidth + step);
+};
+$('wide').onclick = () => {
+  const on = document.body.classList.toggle('wide');
+  $('wide').setAttribute('aria-pressed', on);
+};
+
+/* The studio sends desktop notes only while no page is in front. */
+const page = Math.random().toString(36).slice(2);
+let front_ = null;
+function report() {
+  const now = document.visibilityState === 'visible' && document.hasFocus();
+  if (now === front_) return;
+  front_ = now;
+  ask('/looking', { page, front: now }).catch(() => { front_ = null; });
+}
+for (const what of ['focus', 'blur']) addEventListener(what, report);
+document.addEventListener('visibilitychange', report);
+
+const events = new EventSource('/events?page=' + page);
 let away = false;
-events.onopen = () => { if (!away) return; away = false; load().then(() => fail(), fail); };
+events.onopen = () => { front_ = null; report(); if (!away) return; away = false; load().then(() => fail(), fail); };
 events.onmessage = e => { if (state) hear(JSON.parse(e.data)); };
 events.onerror = () => { away = true; fail('The studio is not running. This page continues by itself when it is back.'); };
 load().catch(fail);

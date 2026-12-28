@@ -13,7 +13,7 @@ $S notes                   # from a terminal: open notes and questions
 $S ask "Which one?" --option "As now" --option "Bigger|+20 %|b.png" --wait
 ```
 
-Needs `uv`, Claude Code, `bubblewrap` and `socat`; Xvfb for pictures of the game. Left: the agents and their jobs. Middle: the module. Right: the conversation. What the owner points at in a module goes with the next message.
+Needs `uv`, Claude Code, `bubblewrap` and `socat`; Xvfb for pictures of the game. Left: Home, the agents and their jobs. Middle: Home or the module. Right: the conversation; drag its edge, or press Wide. What the owner points at in a module goes with the next message.
 
 ## Jobs
 
@@ -76,4 +76,4 @@ A tool that opens a window uses `game.screen(size)`: Xvfb cannot start in the sa
 
 ## Changing the shared part
 
-`studio.py` server and commands, `agents.py` agents and conversations, `jobs.py` jobs and their copies, `rules.py` permissions, `sandbox.py` where commands run, `talk.py` notes and questions, `modules.py` and `host.py` the module processes, `game.py` the copy of the game that tools run, `page/` the page. Tests: `uv run --with pytest pytest .claude/skills/studio/tests`; they use `stand_in.py`, no tokens.
+`studio.py` server and commands, `agents.py` agents and conversations, `jobs.py` jobs and their copies, `rules.py` permissions, `sandbox.py` where commands run, `talk.py` notes and questions, `modules.py` and `host.py` the module processes, `game.py` the copy of the game that tools run, `notify.py` desktop notes, `page/` the page (`studio.js`, `turns.js` the conversation, `home.js` Home). Tests: `uv run --with pytest pytest .claude/skills/studio/tests`; they use `stand_in.py`, no tokens.

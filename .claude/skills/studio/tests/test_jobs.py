@@ -235,3 +235,12 @@ def test_before_is_where_the_job_began(site, project):  # noqa: F811
         env={**os.environ, 'STUDIO_HOME': str(project)},
         capture_output=True, text=True).stdout.strip()
     assert seen == first != git('rev-parse', 'HEAD', folder=folder).strip()
+
+
+def test_it_says_what_the_copy_lacks(site, project):  # noqa: F811
+    (project / 'a.txt').write_text('changed')
+    (project / 'TODO.md').write_text('changed')     # notes need no warning
+    name = start(site)
+    quiet(site, name)
+    said = lines(site, 'info', name)[0]['text']
+    assert 'a.txt' in said and 'TODO.md' not in said
