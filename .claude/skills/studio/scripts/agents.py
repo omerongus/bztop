@@ -17,6 +17,7 @@ from pathlib import Path
 
 import places
 import rules
+import sandbox
 import talk
 
 IDLE_CLOSE = 30 * 60                            # seconds; it resumes by itself
@@ -35,11 +36,14 @@ and the questions you ask, in a narrow column beside the module "{module}".
 - To ask something, use the tool ask_owner, one decision per question, with a
   picture or something to look at in the module for each option if you can.
 - To show a picture you made, use show_owner.
-- Some actions wait until the owner allows them. If one is refused, do not try
-  it another way. Do not make the owner allow what you can do freely: read and
-  search the project, change its files with Edit and Write (a script that
-  edits files asks), run the scripts of the skills. Put drafts and pictures in
-  build/, which git ignores; everything outside the project asks.
+- Your commands run in a sandbox: they write only in the project and in
+  $TMPDIR (what they write in the home folder is lost), and reach no network
+  but the Python packages. Inside it, work freely. Files in .claude/skills can
+  only be changed with Edit and Write. Drafts and pictures go to build/, which git ignores.
+- These wait until the owner allows them: deleting outside build/ and $TMPDIR,
+  anything that changes git, installing, files that decide what agents may do,
+  and leaving the sandbox (only for a commit the owner asked for). If one is
+  refused, do not try it another way.
 - Do not commit, push or delete unless the owner asks.
 - Write what must be remembered to kb/, as CLAUDE.md says: the conversation
   stays on this computer.
@@ -374,6 +378,7 @@ class Office:
         self.saved = self._load()
         self.asking = {}                        # question -> (agent, future)
         self.limit = None                       # a warning about usage limits
+        self.screen = sandbox.Screen()          # starts when it is needed
         self.watchers = set()
         self.guard = threading.Lock()
         self.agents = {}
@@ -420,6 +425,7 @@ class Office:
                 if a.client:
                     await a.close()
         self.do(all_of_them(), wait=30)
+        self.screen.stop()
 
     def taken(self, me):
         """{file: agent} of what the others are changing."""
@@ -599,6 +605,8 @@ def claude(agent):
         can_use_tool=may, include_partial_messages=True,
         mcp_servers={'studio': sdk.create_sdk_mcp_server(
             'studio', tools=[ask_owner, show_owner])},
+        sandbox=sandbox.settings(),
         strict_mcp_config=True, max_buffer_size=MESSAGE_LIMIT,
         env={'MCP_TOOL_TIMEOUT': str(NEVER * 1000),
-             'STUDIO_AGENT': agent.name}))
+             'STUDIO_AGENT': agent.name,
+             'STUDIO_DISPLAY': agent.office.screen.start()}))

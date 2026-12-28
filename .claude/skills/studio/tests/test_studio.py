@@ -223,13 +223,13 @@ def test_other_actions_wait_for_the_owner(site, allowed):
 
 
 def test_allowing_for_good_is_for_exactly_that_command(site):
-    say(site, 'run make')
+    say(site, 'run gh pr list')
     call(site, '/approve', {'agent': 'one', 'id': card(site)['id'],
                             'allowed': True, 'always': True})
     until(lambda: state(site) == 'idle')
-    say(site, 'run make')
+    say(site, 'run gh pr list')
     until(lambda: len(lines(site, 'agent')) == 2)
-    say(site, 'run make all')
+    say(site, 'run gh pr view 1')
     card(site)
 
 

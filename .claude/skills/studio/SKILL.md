@@ -13,7 +13,7 @@ $S notes                   # from a terminal: open notes and questions
 $S ask "Which one?" --option "As now" --option "Bigger|+20 %|b.png" --wait
 ```
 
-Needs `uv` and Claude Code. Left: the agents. Middle: the module. Right: the conversation. What the owner points at in a module goes with the next message.
+Needs `uv`, Claude Code, `bubblewrap` and `socat`; Xvfb for pictures of the game. Left: the agents. Middle: the module. Right: the conversation. What the owner points at in a module goes with the next message.
 
 ## What belongs where
 
@@ -56,10 +56,15 @@ The module runs in its own process and starts again when code of its skill chang
 
 ## What agents may do alone
 
-`scripts/rules.py`, one function, with a test for every promise. Free: reading the project, editing it, running its tools and tests. Everything else waits for the owner; deleting, pushing and installing ask every time. An agent cannot change the rules, the agents or the studio without asking. This stops mistakes, it is not a sandbox: an agent can edit a project script and then run it.
+Two parts, each with a test for every promise:
 
-A new tool in `.claude/skills/*/scripts/*.py` is free by its place. So it must not delete or publish anything by itself.
+- `scripts/sandbox.py`, the wall: commands write only in the project, the game's copy and `$TMPDIR`; they do not see the home folder and reach no network but the Python packages. Not even there may they write `.git`, the agents, the studio or the settings.
+- `scripts/rules.py`, what asks: deleting outside `build/` and `$TMPDIR`, git changes, installing, stopping programs, protected files, leaving the sandbox.
+
+This stops mistakes. A script can still delete files of the project without asking.
+
+A tool that opens a window uses `game.screen(size)`: Xvfb cannot start in the sandbox.
 
 ## Changing the shared part
 
-`studio.py` server and commands, `agents.py` conversations, `rules.py` permissions, `talk.py` notes and questions, `modules.py` and `host.py` the module processes, `game.py` the copy of the game that tools run, `page/` the page. Tests: `uv run --with pytest pytest .claude/skills/studio/tests`; they use `stand_in.py`, no tokens.
+`studio.py` server and commands, `agents.py` conversations, `rules.py` permissions, `sandbox.py` where commands run, `talk.py` notes and questions, `modules.py` and `host.py` the module processes, `game.py` the copy of the game that tools run, `page/` the page. Tests: `uv run --with pytest pytest .claude/skills/studio/tests`; they use `stand_in.py`, no tokens.

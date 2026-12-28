@@ -1,5 +1,12 @@
 # Log
 
+## 2026-12-28 (studio team, stage 1) - Branch studio-team, on top of studio
+- Done: agents' commands run in a sandbox and no longer ask, but for deleting,
+  git, installing and protected files. Why, tests and limits:
+  decisions/2026-12-28-studio-team.md.
+- Pending: stages 2 to 5 of that entry. The studio must be started again to use
+  this.
+
 ## 2026-12-28 (selecting units away) - Branch studio
 - Done: five drafts, new screen `away`.
   experiments/2026-12-28-selecting-units-away.md. Fixed a test of screens.py

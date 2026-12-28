@@ -53,6 +53,16 @@ def command(*args, headless=True, copy=None):
             '--path', str(copy or CACHE / 'game'), *map(str, args)]
 
 
+def screen(size):
+    """What to put before a command so that its window opens on a virtual
+    screen: the one the studio gives to its agents, or a new one."""
+    if name := os.environ.get('STUDIO_DISPLAY'):
+        return ['env', f'DISPLAY={name}']
+    if not shutil.which('xvfb-run'):
+        raise ValueError('This needs xvfb-run.')
+    return ['xvfb-run', '-a', '-s', f'-screen 0 {size}x24']
+
+
 def script(path, *args):
     """Godot's arguments to run a node script once the autoloads exist. The
     script finds args after its own path in OS.get_cmdline_user_args()."""

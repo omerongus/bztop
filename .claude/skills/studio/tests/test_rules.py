@@ -7,6 +7,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parents[1] / 'scripts'))
 import rules  # noqa: E402
 
+rules.SCRATCH = '/tmp/scratch-of-the-tests'     # pytest works in the real one
+
 
 @pytest.fixture
 def root(tmp_path):
@@ -17,51 +19,38 @@ def root(tmp_path):
 
 
 FREE = [
-    'ls -la data', 'git status && git log --oneline -5', 'cat a.gd | head -20',
-    "sed -n '10,20p' units/unit.gd", 'grep -rn "speed" data 2>/dev/null',
-    'tools/run_tests.sh --suite=net', 'git diff HEAD~1 -- data',
-    'python3 .claude/skills/balance/scripts/balance.py duel brute scout --set '
-    'brute.max_health=300',
-    'uv run -q --offline .claude/skills/graphics/scripts/workbench.py brute',
-    'uv run --with pytest,numpy pytest .claude/skills/balance/tests -q',
-    'timeout 60 tools/run_tests.sh', 'find . -name "*.gd"',
-    'time ls | head', 'ls > notes.txt 2>&1', 'cd . ; ls', 'cat a \\\n b', 'tr a-z A-Z',
-    'which godot; nproc; free -g', 'git check-ignore scratch', 'set -e; ls',
-    'cat data/{a,b}.tres', "grep -n 'a{2}$' data/a.gd", "grep '`x`' a.gd",
-    'S=.claude/skills/balance; cat $S/SKILL.md',
-    'W="uv run .claude/skills/graphics/scripts/workbench.py"\n$W brute',
-    'D=build/drafts/a; mkdir -p $D/ui; cp data/a.gd ${D}/ui/a.gd',
-    'mkdir build', 'cp data/a.gd data/b.gd build/',
+    'ls -la data', 'git status && git log --oneline -5', 'git -C . diff HEAD~1',
+    'git --no-pager log', 'sed -i s/a/b/ x', 'awk 1 x', 'bash x.sh',
+    'tools/run_tests.sh --suite=net 2>&1 | tail -5', 'python3 x.py',
+    'uv run --with pillow python sheet.py', 'uv run -q x.py', 'echo $(ls)',
+    'for f in a b; do cp $f build/; done', 'find . -name "*.gd" -exec cat {} +',
+    'set -e\nD=build/x; mkdir -p $D\ncat > a.gd <<\'E\'\nvar a := 1\nE\nls',
+    "cat > kb/a.md <<'E'\nrm it, then\ngit push\nE",
+    "python3 - <<'E'\np = open('a').read()\ngit = 1\nrm = 2\nE",
+    'grep -rn "git push" kb', 'cat form.gd', 'ls firm; echo rm', 'git grep x',
+    'rm build/x.png', 'rm -rf build/drafts/a build/probe',
+    'D=build/x; rm -r $D/old', f'rm {rules.SCRATCH}/a.png', 'rm $TMPDIR/a',
+    'rm -f ${TMPDIR}/a 2>/dev/null', 'timeout 60 tools/run_tests.sh',
 ]
 ASKS = [
+    # deleting, also behind something else
     'rm a.gd', 'rm -rf .', 'ls; rm a', 'ls && rm a', 'ls | xargs rm',
-    'ls\nrm a', 'ls & rm a', '(rm a)', 'echo $(rm a)', 'echo `rm a`',
-    'cat <(rm a)', 'git push', 'git commit -m x', 'git checkout .',
-    'git reset --hard', 'git clean -fd', 'git branch -D x', 'git -C / status',
-    'git log --output=x', 'git diff --ext-diff', 'pip install x',
-    'uv pip install x', 'sudo ls', 'curl http://x', 'find . -delete',
-    'find . -exec rm {} +', 'sort -o a b', 'sort -oa b', 'sort --output=a b',
-    'sed -i s/a/b/ x', "sed -n 'w out' x", "sed -n 1p -i x", 'awk 1 x',
-    'rg --pre=x y', 'cat /etc/passwd', 'cat ~/.ssh/id_rsa', 'cat ../x',
-    'cat .env', 'ls > /tmp/x', 'ls > .git/config', 'ls >> .claude/settings.json',
-    'cat < /etc/passwd', 'python3 -c 1', 'python3 x.py', 'bash x.sh',
-    'uv run x.py', 'uv run python -c 1', 'uv run --with x bash',
-    'uv run --with pytest pytest /tmp/t', 'FOO=1 ls', 'cd /; ls', 'cd data; ls',
-    'cat way_out/x', 'cat $HOME/x', 'cat "unclosed', 'eval ls', 'timeout 5 rm a',
-    'cat a >| b/../../x', 'tools/run_tests.sh; tools/export.sh',
-    '.claude/skills/x/scripts/../../../../tools/export.sh', 'ls 2> /etc/x',
-    'cat {/etc/passwd,x}', 'cat ${HOME}/x',
-    'uv run --with pytest,evil pytest .claude/skills/x/tests',
-    'grep x --file=/etc/passwd', 'ls &> /tmp/x', 'env rm a', 'tee x',
-    'cat {..,x}/y', 'cat .en{v,w}', '{rm,ls} a', 'cat /{etc,x}/passwd',
-    'cat a{b,$(rm a)}', '''echo "it's $(rm a) it's"''', '''echo "'`rm a`'"''',
-    "echo \\'$(rm a)\\'", 'S=/etc; cat $S/passwd', 'S=rm; $S a',
-    'S=data; S=/etc; cat $S/passwd', 'ls; S=/etc; cat $S/x', 'S=$(rm a); ls',
-    'S="a;rm b"; ls', 'PATH=build; ls', 'LD=x ls', 'S=~; cat $S/x',
-    'mkdir /tmp/x', 'mkdir .git/x', 'cp a /tmp/a', 'cp /etc/passwd a',
-    'cp data/CLAUDE.md .', 'cp a .claude/settings.json', 'cp -r a b',
-    'cp .env a', 'cp data/* .', 'cp a', 'cp a way_out/b', 'set -o history',
-    'time git push', 'time -o x ls', 'time',
+    'ls | xargs -0 rm -f', 'ls\nrm a', 'ls & rm a', '(rm a)', 'echo $(rm a)',
+    'echo `rm a`', 'timeout 5 rm a', 'env rm a', 'A=1 rm a', '/bin/rm a',
+    '\\rm a', 'time rm a', 'if true; then rm a; fi', 'S=rm; $S a',
+    'for f in *; do rm $f; done', "bash -c 'rm a'", 'bash <<E\nrm a\nE',
+    'rm build/../a', 'rm -r build', 'rm build/a b', 'rm $X/a', 'rm way_out/x',
+    'D=data; rm $D/a', 'rm \\\n a', 'rmdir data', 'unlink a', 'find . -delete',
+    'find . -exec rm {} +', "python3 -c 'import os; os.remove(1)'",
+    "python3 - <<'E'\nimport shutil\nshutil.rmtree('data')\nE",
+    'python3 - <<E\nPath("a").unlink()\nE', '"rm" a',
+    # git, the internet, programs, the system
+    'git push', 'git commit -m x', 'git add -A', 'git checkout .',
+    'git reset --hard', 'git clean -fd', 'git branch -D x', 'git stash',
+    'git -C /x push', 'git -c a=b commit', 'time git push', 'gh pr merge 1',
+    'pip install x', 'uv pip install x', 'uv tool install x', 'uv add x',
+    'npm i x', 'sudo ls', 'pacman -S x', 'pkill godot', 'kill 1',
+    'systemctl --user stop x', 'systemd-run --user x',
 ]
 
 
@@ -76,7 +65,14 @@ def test_commands_that_ask(root, command):
     assert verdict == 'ask' and why
 
 
+def test_leaving_the_sandbox_asks(root):
+    verdict, why = rules.decide('Bash', {
+        'command': 'ls', 'dangerouslyDisableSandbox': True}, root)
+    assert verdict == 'ask' and why
+
+
 @pytest.mark.parametrize('path, verdict', [
+    (f'{rules.SCRATCH}/a.png', 'allow'), (f'{rules.SCRATCH}/../x', 'ask'),
     ('data/a.tres', 'allow'), ('new/deep/file.gd', 'allow'),
     ('../x', 'ask'), ('/etc/x', 'ask'), ('way_out/x', 'ask'),
     ('.git/config', 'ask'), ('.claude/settings.json', 'ask'),

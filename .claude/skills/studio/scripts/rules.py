@@ -1,14 +1,15 @@
 """What an agent may do without asking the owner.
 
-Free: reading the project, editing its files, running its own tools. All the
-rest waits for the owner. When in doubt the answer is ASK, never "allow".
+Free: reading the project, editing its files, and running commands, because
+they run in a sandbox (sandbox.py) that lets them write only in the project.
+What asks is what the sandbox cannot judge: deleting, everything that changes
+git or leaves this computer, installing, and stopping programs.
 
-This protects from mistakes. It is not a sandbox: an agent can edit a script of
-the project and then run it.
+The sandbox is the wall. The list below is about commands that say plainly what
+they do; a script can delete files of the project without asking.
 """
 import os
 import re
-import shlex
 from pathlib import Path
 
 ALLOW, ASK = 'allow', 'ask'
@@ -25,36 +26,8 @@ PROTECTED = ('.git', '.github', '.mcp.json', '.claude/settings.json',
              '.claude/settings.local.json', '.claude/agents',
              '.claude/skills/studio', 'CLAUDE.md', 'AGENTS.md', '.studio')
 SECRET = re.compile(r'(^|/)(\.env(\..*)?|credentials.*|.*\.pem|id_[a-z0-9]+)$')
-
-# Commands that only read, whatever their arguments, but for these options.
-READERS = {
-    'ls': (), 'cat': (), 'head': (), 'tail': (), 'wc': (), 'grep': (),
-    'cut': (), 'tr': (), 'diff': (), 'echo': (), 'printf': (), 'pwd': (),
-    'stat': (), 'file': ('-C', '--compile'), 'du': (), 'basename': (),
-    'dirname': (), 'true': (), 'nl': (), 'cmp': (), 'realpath': (),
-    'which': (), 'nproc': (), 'free': (),
-    'rg': ('--pre', '--hostname-bin'), 'jq': (),
-    'sort': ('-o', '--output', '--compress-program', '-T'),
-    'find': ('-exec', '-execdir', '-ok', '-okdir', '-delete', '-fprint',
-             '-fprint0', '-fprintf', '-fls'),
-}
-GIT_READERS = {'status', 'log', 'diff', 'show', 'blame', 'ls-files',
-               'rev-parse', 'shortlog', 'describe', 'ls-tree', 'cat-file',
-               'check-ignore'}
-GIT_RISKY = ('--output', '--ext-diff', '--textconv', '--exec')
-# Scripts of the project that agents run freely.
-TOOLS = re.compile(r'(\./)?(tools/run_tests\.sh'
-                   r'|\.claude/skills/[\w-]+/scripts/[\w-]+\.py)')
-TESTS = re.compile(r'(\./)?\.claude/skills/[\w-]+/tests(/[\w-]+\.py)?(::\w+)?')
-# Packages that `uv run --with` may fetch for the tests; others ask.
-PACKAGES = {'pytest', 'numpy', 'scipy', 'pillow', 'shapely',
-            'claude-agent-sdk'}
-SEPARATORS = {'|', '||', '&&', ';', '\n'}
-# D=build/shots; at the start: a short name that no program looks at.
-ASSIGN = re.compile(r'''\s*([A-Z]{1,2})=(["']?)([\w./ -]*)\2\s*(?:;|&&|\n)''')
-BRACES = re.compile(r'\{([\w-][\w.-]*(?:,[\w-][\w.-]*)+)\}')
-# Constructions this small reader of shell does not follow.
-OPAQUE = re.compile(r'`|\{|\$\(|\$\{|<\(|>\(|<<|\$[A-Za-z_@*]')
+# Where Claude Code lets commands put temporary files ($TMPDIR).
+SCRATCH = f'/tmp/claude-{os.getuid()}'
 
 
 def inside(path, root):
@@ -66,6 +39,11 @@ def inside(path, root):
         return None
 
 
+def _in_scratch(path, root):
+    full = os.path.realpath(Path(root) / os.path.expanduser(path))
+    return Path(os.path.realpath(SCRATCH)) in Path(full).parents
+
+
 def protected(relative):
     text = relative.as_posix()
     return any(text == p or text.startswith(p + '/') for p in PROTECTED)
@@ -73,6 +51,8 @@ def protected(relative):
 
 def may_read(path, root):
     where = inside(path, root)
+    if where is None and _in_scratch(path, root):
+        return ALLOW, ''
     if where is None:
         return ASK, f'It reads outside the project: {path}'
     if SECRET.search(where.as_posix()):
@@ -84,6 +64,8 @@ def may_write(path, root):
     if not path:
         return ASK, 'It does not say which file'
     where = inside(path, root)
+    if where is None and _in_scratch(path, root):
+        return ALLOW, ''
     if where is None:
         return ASK, f'It writes outside the project: {path}'
     if protected(where) or SECRET.search(where.as_posix()):
@@ -112,202 +94,109 @@ def decide(tool, data, root, taken=None):
         return verdict
     if tool == 'Bash':
         if data.get('dangerouslyDisableSandbox'):
-            return ASK, 'It wants to leave the sandbox'
+            return ASK, 'It runs outside the sandbox'
         return may_run(data.get('command') or '', root)
     return ASK, f'{tool} is not on the free list'
 
 
 # --- Shell ------------------------------------------------------------------
 
+GIT_READERS = {'status', 'log', 'diff', 'show', 'blame', 'ls-files', 'grep',
+               'rev-parse', 'shortlog', 'describe', 'ls-tree', 'cat-file',
+               'check-ignore', 'merge-base', 'rev-list', 'archive', 'help',
+               '--version'}
+# Program: why it asks. An empty reason: only some uses ask, see _judge().
+RISKY = {
+    **dict.fromkeys(('rm', 'rmdir', 'unlink', 'shred', 'truncate'), ''),
+    **dict.fromkeys(('git', 'uv', 'find', 'npm'), ''),
+    **dict.fromkeys(('sudo', 'su', 'doas', 'pkexec'),
+                    'It wants the rights of the administrator'),
+    **dict.fromkeys(('gh', 'glab'), 'It reaches the project on the internet'),
+    **dict.fromkeys(('pip', 'pip3', 'pipx', 'pacman', 'yay', 'paru', 'apt',
+                     'apt-get', 'flatpak', 'cargo'), 'It installs programs'),
+    **dict.fromkeys(('kill', 'pkill', 'killall'), 'It stops programs'),
+    **dict.fromkeys(('systemctl', 'systemd-run', 'crontab'),
+                    'It starts something that outlives this work'),
+}
+DELETE = 'It deletes files'
+# What may stand before a program: "then", "timeout 5", "A=1", "xargs -0"...
+BEFORE = (r'''(?:(?:then|do|else|if|while|until|!|time|env|exec|nohup|command|'''
+          r'''nice|stdbuf|xargs|timeout)\s+(?:-\S+\s+)*(?:[\d.]+[smh]?\s+)?'''
+          r'''|[A-Za-z_]\w*=\S*\s+)*''')
+START = r'''(?:^|[;&|(\n`{]|\$\(|\b(?:ba|z|da)?sh\s+-\w*c\s*["'])\s*'''
+PROGRAM = re.compile(START + BEFORE + r'''(?:\\|["']|\S*/)?('''
+                     + '|'.join(map(re.escape, RISKY))
+                     + r''')(?=["'\s;&|)`]|$)["']?([^;&|\n)`]*)''')
+IN_PYTHON = re.compile(r'\b(os\.(remove|unlink|rmdir|removedirs)|rmtree)\b'
+                       r'|\.(unlink|rmdir)\(')
+# A here-document, and the command that reads it.
+HEREDOC = re.compile(r'''^([^\n]*)<<-?[ \t]*(["']?)(\w+)\2([^\n]*)\n(.*?)(?:^\s*\3\s*$|\Z)''',
+                     re.M | re.S)
+SHELL = re.compile(r'\b(ba|z|da)?sh\b[^|;&]*$')
+# D=build/shots; at the start.
+ASSIGN = re.compile(r'''\s*([A-Za-z_]\w*)=(["']?)([\w./ -]*)\2\s*(?:;|&&|\n)''')
+
+
 def may_run(command, root):
-    """Free only if every part is a known reader or a tool of the project."""
-    command = _fill_in(command)
-    if OPAQUE.search(_active(command)):
-        return ASK, 'The command has parts that cannot be checked'
-    try:
-        lexer = shlex.shlex(command.replace('\\\n', ' ').replace('\n', ' ; '),
-                            posix=True, punctuation_chars='();<>|&')
-        lexer.whitespace_split = True
-        lexer.commenters = ''
-        words = list(lexer)
-    except ValueError:
-        return ASK, 'The command could not be read'
-    part = []
-    for word in [*words, ';']:
-        if word in SEPARATORS:
-            if part:
-                verdict = _may_run_one(part, root)
-                if verdict[0] != ALLOW:
-                    return verdict
-            part = []
-        else:
-            part.extend(_expand(word))
+    """For a command in the sandbox."""
+    command = command.replace('\\\n', ' ')
+    for m in PROGRAM.finditer(_fill_in(_without_texts(command))):
+        if why := _judge(m[1], m[2].split(), root):
+            return ASK, why
+    if re.search(r'\bpython', command) and IN_PYTHON.search(command):
+        return ASK, DELETE
     return ALLOW, ''
+
+
+def _judge(name, args, root):
+    """Why this program with these arguments asks, or ''."""
+    if RISKY[name]:
+        return RISKY[name]
+    if name == 'git':
+        while args and args[0].startswith('-') and args[0] != '--version':
+            args = args[2 if args[0] in ('-C', '-c') else 1:]
+        known = not args or args[0] in GIT_READERS
+        return '' if known else f'git {args[0]} changes the repository'
+    if name == 'uv':
+        good = not args or args[0] in ('run', 'cache', '--version', 'python')
+        return '' if good else 'It installs programs'
+    if name == 'npm':
+        return 'It installs programs' if {'install', 'i', 'ci', 'add'} & set(
+            args) else ''
+    if name == 'find':
+        return DELETE if '-delete' in args or {'rm', 'unlink'} & set(args) \
+            else ''
+    targets = [a.strip('"\'') for a in args
+               if not a.startswith(('-', '2>', '>'))]
+    if targets and all(_throwaway(t, root) for t in targets):
+        return ''
+    return DELETE
+
+
+def _throwaway(path, root):
+    """In build/ or the scratch folder: nobody misses it."""
+    path = path.replace('${TMPDIR}', SCRATCH).replace('$TMPDIR', SCRATCH)
+    if '$' in path or '..' in path:
+        return False
+    full = Path(os.path.realpath(Path(root) / path))
+    return any(home in full.parents for home in (
+        Path(os.path.realpath(root)) / 'build', Path(SCRATCH)))
+
+
+def _without_texts(command):
+    """Leaves out here-documents, unless a shell runs them."""
+    def keep(m):
+        return m[0] if SHELL.search(m[1]) else f'{m[1]}{m[4]}\n'
+    return HEREDOC.sub(keep, command)
 
 
 def _fill_in(command):
     """Puts the values of the first assignments where they are used."""
-    names = {}
-    while (m := ASSIGN.match(command)) and (m[2] or ' ' not in m[3]):
+    names, rest = {}, re.sub(r'^\s*set -\w+\s*(;|&&|\n)', '', command)
+    while (m := ASSIGN.match(rest)) and (m[2] or ' ' not in m[3]):
         names[m[1]] = m[3]
-        command = command[m.end():]
-    if not names or "'" in command:             # not used inside '...'
+        rest = rest[m.end():]
+    if not names:
         return command
-    return re.sub(r'(?<!\\)\$(?:(\w+)|\{(\w+)\})',
-                  lambda m: names.get(m[1] or m[2], m[0]), command)
-
-
-def _active(command):
-    """The command without what is inert: '...' and names in {a,b}."""
-    out, quote, i = [], '', 0
-    while i < len(command):
-        c = command[i]
-        if quote != "'" and c == '\\':
-            out.append(command[i:i + 2])
-            i += 2
-            continue
-        if c in '"\'' and quote in ('', c):
-            quote = '' if quote else c
-        elif quote != "'":
-            out.append(c)
-        i += 1
-    return BRACES.sub('', ''.join(out))
-
-
-def _expand(word):
-    """a{b,c} -> ab ac"""
-    m = BRACES.search(word)
-    if not m:
-        return [word]
-    return [w for name in m[1].split(',')
-            for w in _expand(word[:m.start()] + name + word[m.end():])]
-
-
-def _may_run_one(words, root):
-    words, verdict = _redirections(words, root)
-    if verdict[0] != ALLOW or not words:
-        return verdict
-    if any(set(w) & set('();<>|&') and set(w) <= set('();<>|&')
-           for w in words):
-        return ASK, 'The command has parts that cannot be checked'
-    name, args = words[0], words[1:]
-    if name == 'timeout' and len(args) > 1 and re.fullmatch(r'\d+[smh]?',
-                                                            args[0]):
-        return _may_run_one(args[1:], root)
-    if name == 'time' and args and not args[0].startswith('-'):
-        return _may_run_one(args, root)
-    if name == 'cd':
-        # Later paths would be relative to somewhere else.
-        good = len(args) == 1 and inside(args[0], root) == Path('.')
-        return (ALLOW, '') if good else (ASK, 'It leaves the project folder')
-    if name == 'set' and args == ['-e']:
-        return ALLOW, ''
-    if name in ('mkdir', 'cp'):
-        return _makes(name, args, root)
-    if name in READERS:
-        for a in args:
-            if any(a == r or a.startswith(r + '=') or
-                   (len(r) == 2 and a.startswith(r)) for r in READERS[name]):
-                return ASK, f'{name} {a} can change things'
-        return _reads(args, root)
-    if name == 'sed':
-        plain = (len(args) >= 2 and args[0] == '-n'
-                 and re.fullmatch(r'[\d,$;p ]+', args[1])
-                 and not any(a.startswith('-') for a in args[2:]))
-        return _reads(args[2:], root) if plain else (
-            ASK, 'sed can change files')
-    if name == 'git':
-        if not args or args[0] not in GIT_READERS:
-            return ASK, f'git {args[0] if args else ""} is not on the free list'
-        if any(a.startswith(GIT_RISKY) for a in args):
-            return ASK, 'This git option can run or write something'
-        return _reads(args[1:], root)
-    return _project_tool(words)
-
-
-def _makes(name, args, root):
-    """New folders, and copies of single files, inside the project."""
-    if name == 'mkdir' and args[:1] == ['-p']:
-        args = args[1:]
-    if any(a.startswith('-') for a in args) \
-            or len(args) < (2 if name == 'cp' else 1):
-        return ASK, f'{name} with these options is not on the free list'
-    if name == 'mkdir':
-        written = args
-    else:
-        *sources, target = args
-        for a in sources:
-            if (verdict := may_read(a, root))[0] != ALLOW:
-                return verdict
-        # The target may be a folder.
-        written = [target, *(f'{target}/{Path(a).name}' for a in sources)]
-    for path in written:
-        if any(c in path for c in '*?[') or \
-                (verdict := may_write(path, root))[0] != ALLOW:
-            return ASK, f'{name} writes where it may not: {path}'
-    if name == 'cp' and any(c in a for a in args for c in '*?['):
-        return ASK, 'cp with a pattern is not on the free list'
-    return ALLOW, ''
-
-
-def _project_tool(words):
-    why = ASK, f'{words[0]} is not on the free list'
-    if TOOLS.fullmatch(words[0]):
-        return ALLOW, ''
-    if words[0] == 'python3':
-        good = len(words) > 1 and TOOLS.fullmatch(words[1])
-        return (ALLOW, '') if good else why
-    if words[:2] != ['uv', 'run']:
-        return why
-    rest = words[2:]
-    while rest and rest[0] in ('-q', '--offline'):
-        rest = rest[1:]
-    if rest and TOOLS.fullmatch(rest[0]):
-        return ALLOW, ''
-    while len(rest) > 1 and rest[0] == '--with':
-        names = {re.split('[<>=]', p)[0] for p in rest[1].split(',')}
-        if not names <= PACKAGES:
-            return why
-        rest = rest[2:]
-    if rest and rest[0] == 'pytest':
-        targets = [w for w in rest[1:] if '/' in w]
-        if targets and all(TESTS.fullmatch(t) for t in targets):
-            return ALLOW, ''
-    return why
-
-
-def _redirections(words, root):
-    """Takes "> file" and the like out, and checks what they write."""
-    kept, i = [], 0
-    while i < len(words):
-        w = words[i]
-        if set(w) <= set('<>&') and ('<' in w or '>' in w):
-            if i + 1 == len(words):
-                return kept, (ASK, 'The command could not be read')
-            target = words[i + 1]
-            if kept and kept[-1] in ('1', '2'):
-                kept.pop()                      # the 2 of 2> file
-            if not (w == '>&' and target in ('1', '2')) \
-                    and target != '/dev/null':
-                check = may_write if '>' in w else may_read
-                verdict = check(target, root)
-                if verdict[0] != ALLOW:
-                    return kept, verdict
-            i += 2
-            continue
-        kept.append(w)
-        i += 1
-    return kept, (ALLOW, '')
-
-
-def _reads(args, root):
-    """Every argument that looks like a path must be readable."""
-    for a in args:
-        value = a.split('=', 1)[-1] if a.startswith('-') else a
-        if ('/' in value or value.startswith(('~', '.'))
-                or SECRET.search(value)):
-            # A pattern such as "a/b" of grep counts as a path inside.
-            verdict = may_read(value, root)
-            if verdict[0] != ALLOW:
-                return verdict
-    return ALLOW, ''
+    return re.sub(r'\$(?:(\w+)|\{(\w+)\})',
+                  lambda m: names.get(m[1] or m[2], m[0]), rest)

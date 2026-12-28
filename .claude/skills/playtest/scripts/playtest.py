@@ -148,8 +148,7 @@ def _start(plan_, folder, log, window=False):
         '--rendering-method', 'gl_compatibility', '--resolution', SIZE,
         *([] if window else ['--fixed-fps', 60, '--audio-driver', 'Dummy']),
         *game.script(HERE / 'play.gd', file), headless=False)
-    screen = [] if window else ['xvfb-run', '-a', '-s', '-screen 0 '
-                                + SIZE + 'x24']
+    screen = [] if window else game.screen(SIZE)
     return subprocess.Popen([*screen, *args], stdout=log,
                             stderr=subprocess.STDOUT,
                             env=game.environment(f'play_{folder.name}'
@@ -170,8 +169,8 @@ def new_folder():
 
 def play(situation, options):
     """Plays and records. Returns the report (see report())."""
-    if not shutil.which('xvfb-run') or not shutil.which('ffmpeg'):
-        raise ValueError('This needs xvfb-run and ffmpeg.')
+    if not shutil.which('ffmpeg'):
+        raise ValueError('This needs ffmpeg.')
     ready = plan(situation, options)
     folder = new_folder()
     with tempfile.TemporaryFile('w+') as log:

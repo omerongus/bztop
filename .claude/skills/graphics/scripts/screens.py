@@ -24,7 +24,6 @@ import argparse
 import hashlib
 import json
 import re
-import shutil
 import subprocess
 import sys
 import tomllib
@@ -111,8 +110,7 @@ def shoot(key, version=''):
     ready = base.with_suffix('.json')
     if ready.exists():
         return json.loads(ready.read_text())
-    if not shutil.which('xvfb-run'):
-        raise ValueError('This needs xvfb-run.')
+    screen = game.screen(SIZE)
     picture, plan = base.with_suffix('.png'), base.with_suffix('.plan')
     s = known[key]
     plan.write_text(json.dumps({**s, 'blue': army(s['blue']),
@@ -120,7 +118,7 @@ def shoot(key, version=''):
     with game.copy_of(version) as copy:
         try:
             done = subprocess.run(
-                ['xvfb-run', '-a', '-s', f'-screen 0 {SIZE}x24',
+                [*screen,
                  *game.command('--rendering-method', 'gl_compatibility',
                                '--resolution', SIZE, '--fixed-fps', 60,
                                '--audio-driver', 'Dummy',
