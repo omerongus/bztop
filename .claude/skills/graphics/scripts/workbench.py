@@ -146,6 +146,7 @@ def library_at(commit, folder):
     """
     name = 'sfgfx_' + commit
     for m in LISTS:
+        sys.modules.pop(f'{name}.{m}', None)    # left by an earlier Studio
         path = (SFGFX / f'{m}.py').relative_to(ROOT)
         try:
             text = git('show', f'{commit}:{path}')
@@ -442,22 +443,24 @@ def enlarged(image, width):
 
 
 def rulers(image, place, zoom):
-    """Marks every RULER game px along the top (x) and left (y) edges."""
+    """Marks every RULER game px (or a multiple, on big units) along the top (x) and left (y) edges."""
     d = ImageDraw.Draw(image)
     if place['heading'] % 360:      # the axes are not the picture's
         d.text((4, 4), 'no rulers: heading is not 0', fill=INK)
         return image
     k = place['k'] * zoom
+    step = next(n for n in (RULER, RULER * 2, RULER * 5, RULER * 10)
+                if n * k >= 30 or n == RULER * 10)
     for axis, size in enumerate(image.size):
         origin = place['xy'[axis]] * zoom
-        first = math.ceil(-origin / k / RULER)
-        for i in range(first, int((size - origin) / k / RULER) + 1):
-            at = origin + i * RULER * k
+        first = math.ceil(-origin / k / step)
+        for i in range(first, int((size - origin) / k / step) + 1):
+            at = origin + i * step * k
             line = [(at, 0), (at, 8)] if axis == 0 else [(0, at), (8, at)]
             d.line(line, fill=INK)
             if 20 < at < size - 20:
                 where = (at, 10) if axis == 0 else (11, at)
-                d.text(where, str(i * RULER), fill=INK,
+                d.text(where, str(i * step), fill=INK,
                        anchor='mt' if axis == 0 else 'lm')
     return image
 

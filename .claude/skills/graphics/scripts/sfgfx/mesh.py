@@ -6,7 +6,7 @@ from . import palette as C
 
 
 def _colour(mat, team):
-    if mat == 'team':
+    if mat in C.TEAM_PAINT:
         return C.TEAM[team][2], False
     if mat in C.TEAM_LIT:
         return C.TEAM_LIGHT[team][0], True

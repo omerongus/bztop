@@ -9,8 +9,9 @@ Biomechanical horror, not vehicles and not insects. The faction's signature is t
 banana-shaped dome with a row of ivory teeth and no eyes, about a third of the body. Behind it: bone ribs
 over wet maroon flesh, a beaded spine, ribbed steel hoses fused into the flesh from the skull down the
 back, vertebral tails ending in a bone blade, thin limbs with bulbous knuckles and one curved hook.
-Team colour is a wound, never a shell: thin glowing slits between the ribs, the mouths of the dorsal
-tubes and the throat. Bodies are bent and the gait is mid-stride, never symmetric.
+Team colour is living hide: plates of it down the back, and thin lines of it that run on over the bare
+skull (the owner's choice over a full crest). Lit team colour stays small: the weak point,
+slits and tubes. Bodies are bent and the gait is mid-stride, never symmetric.
 """
 import math
 import random
@@ -190,10 +191,32 @@ def outlined(s, shape, z, mat, bevel, pad=.7):
     s.add(shape, z, mat, bevel)
 
 
+def torn_edge(at, x, half, depth, n=5):
+    """Points across a hide edge, right to left, with n teeth reaching forward. at(u, v) places them."""
+    pts = []
+    for i in range(n):
+        v = half * (1 - 2 * (i + .5) / n)
+        reach = depth * (1.0, .55, 1.2, .7, .9)[i % 5]
+        pts += [at(x, v + half / n), at(x + reach, v)]
+    return pts + [at(x, -half)]
+
+
+def back_plates(s, xs, half, z, sweep=3.0):
+    """Overlapping plates of team hide down the back, front one on top. half: half width of each plate."""
+    for x, w in reversed(list(zip(xs, half))):
+        edge = torn_edge(lambda u, v: (u, v), x, w, 2.2, 3)
+        outlined(s, poly(edge + [(x - sweep, -w * 1.02), (x - sweep * 2.2, -w * .5), (x - sweep * 2.6, 0),
+                                 (x - sweep * 2.2, w * .5), (x - sweep, w * 1.02)]), z, 'hide', 1.8, .5)
+
+
+WIDE_SKULL = 7      # half-width from which a skull carries two lines of hide; on a narrower one they run together
+
+
 def cranium(s, x, y, length, width, z, ang=0.0, jaw=0.0, curve=.06):
     """The faction's signature: a long bone-grey skull, about 3:1, swept back to a flared crest, with a
     dark ridge down the middle, two black socket pits, a jaw line and ivory teeth at the front. jaw > 0
-    opens two mandibles that far apart (the Gorger's mouth). curve bends it like a banana."""
+    opens two mandibles that far apart (the Gorger's mouth). curve bends it like a banana. One thin line of
+    team hide (two on a wide skull) runs along it from the neck, tapering out before the eyes."""
     a = math.radians(ang)
     ca, sa = math.cos(a), math.sin(a)
 
@@ -217,7 +240,13 @@ def cranium(s, x, y, length, width, z, ang=0.0, jaw=0.0, curve=.06):
     s.add(poly([at(-L * .06, -W * .5), at(-L * .08, 0), at(-L * .06, W * .5), at(-L * .1, 0)]), z + .3, 'pit', .1)
     for k in (1, -1):
         s.add(oval(*at(-L * .15, k * W * .44), L * .08, W * .32, ang + 20 * k), z + .4, 'pit', .2)
-    s.add(poly([at(-L * .22, -W * .28), at(-L * .72, -W * .36), at(-L * .76, -W * .26), at(-L * .26, -W * .18)]), z + .7, 'cranium', .2)
+    # At least 4 game px wide at the back, or they vanish in the game.
+    lines, w = ((0,), max(W * .27, 2)) if W < WIDE_SKULL else ((-.5, .5), max(W * .2, 1.7))
+    for v in lines:
+        line = poly([at(-L * .24, W * v * .75), at(-L * .45, W * v + w * .8), at(-L * .8, W * v + w), at(-L * 1.0, W * v * .8 + w),
+                     at(-L * 1.12, W * v * .6), at(-L * 1.0, W * v * .8 - w), at(-L * .8, W * v - w), at(-L * .45, W * v - w * .8)])
+        outlined(s, line, z + .6, 'hide', 1.2, .4)
+    s.add(poly([at(-L * .22, -W * .28), at(-L * .72, -W * .36), at(-L * .76, -W * .26), at(-L * .26, -W * .18)]), z + .5, 'cranium', .2)
     for k in (1, -1):
         for i in range(5):
             u = .4 + i * .1
@@ -318,6 +347,9 @@ def skitter_hull():
         banded(s, [(x0, y0), mid, knuckle, end], 1.9, 1, 6)
     palm = poly([(7, -7.4), (8.4, 0), (7, 7.4), (-2, 8.8), (-8, 6), (-10, 0), (-8, -6), (-2, -8.8)])
     outlined(s, palm, 8, 'cranium', 2.4)
+    cover = poly(torn_edge(lambda u, v: (u, v), knob('skitter/crest', 1.5, -4, 6), 8.4, 3)
+                 + [(-3, -9.4), (-8.6, -6.6), (-13, -1.8), (-13, 1.8), (-8.6, 6.6), (-3, 9.4)])
+    outlined(s, cover, 9, 'hide', 2.4, .5)
     for x, y in ((6, 6), (7.4, 2.4), (7.4, -1.8), (6, -5.6), (-1, 7.6)):
         s.add(circ(x, y, 1.6), 9.2, 'cranium', 1)
     flank_ribs(s, (2, -2), knob('skitter/rib reach', 7.4, 3, 12), 9.2)
@@ -342,6 +374,7 @@ def stalker_hull():
     s.add(poly([(30, 12.6), (38, 9), (41, 2), (35, 6), (30, 8)]).buffer(.4), 10.4, 'cranium', .8)
     banded(s, [(4, -6), (7, -10), (11, -10)], 1.6, 1.2, 9, spur=False)
     flank_ribs(s, (5, 0, -5, -10), knob('stalker/rib reach', 6.4, 3, 11), 10.6)
+    back_plates(s, (4, -2, -8, -13), (6.4, 7, 6, 4), 11)
     spine(s, [(9, 0), (-13, 0)], 1.4, 11.6, 6)
     drips(s, ((-3, 4.4, .8), (-12, -3.6, .6), (2, -5.6, .7)), 11)
     vertebrae(s, [(-13, 0), (-21, -3), (-26, -9), (-24, -16), (-15, -19), (-6, -16)], 3.4, 1.2, 12)
@@ -374,6 +407,7 @@ def brute_hull():
     body = poly([(14, 9), (8, 16), (-6, 19), (-18, 15), (-24, 7), (-25, 0), (-24, -7), (-18, -15), (-6, -19), (8, -16), (14, -9)])
     outlined(s, body, 9, 'chitin', 3)
     s.add(oval(-6, 0, 14, 9, -4), 11, 'chitin', 5)
+    back_plates(s, (8, 0, -8, -16), (15, 17, 16, 12), 10.4, 3.4)
     flank_ribs(s, (10, 4, -2, -8, -14), knob('brute/rib reach', 17, 9, 24), 10.6)
     blisters(s, ((-19, 9, 2.8), (-21, 4.4, 1.8), (-17, 13, 1.8), (-19, -10, 2.2), (4, 15, 2.6), (8, 13, 1.6)), 11.4)
     drips(s, ((-6, -12, .9), (-12, 8, .8), (0, -6, .7)), 12)
@@ -436,6 +470,7 @@ def gorger_hull():
     hoses(s, [(10, 3), (2, 6), (-6, 10)], 13.6, 2, 1.4, .75)
     hoses(s, [(10, -3), (1, -6), (-7, -9)], 13.6, 1, 1.4, .75)
     weak_point(s, -23, -3, knob('gorger/team sac', 3, 1.5, 7), 14.6, feeds=([(-6, -10), (-16, -9), (-21, -6)],))
+    back_plates(s, (6, 1), (8, 9), 14, 2.6)
     vertebrae(s, [(4, 0), (10, 0)], 4.4, 4.4, 10, 3)
     cranium(s, 30, 0, knob('gorger/skull length', 22, 12, 34), knob('gorger/skull width', 6, 3, 11), 12, jaw=knob('gorger/jaw', 5, 1, 10))
     return bend(s, .005)
@@ -485,6 +520,8 @@ def hive_core():
     outlined(s, hump, 10, 'chitin', 12)
     s.add(blob(-20, 14, 30, 22, rng, 20, .2), 15, 'chitin', 8)
     s.add(blob(10, -18, 26, 18, rng, 20, .2), 15, 'chitin', 7)
+    for i, (x, w) in enumerate(((24, 27), (8, 36), (-8, 39), (-24, 36), (-40, 27))):
+        back_plates(s, (x,), (w,), 16 + i * .1, 6)
     for x, y, r, a in ((52, 6, 7, 0), (-30, 50, 6, 100), (-64, -14, 6.4, 190)):
         maw(s, x, y, r * 1.3, a, 12)
     ribs = ((1, 1, 1), (.8, .55, 1), (1.1, 1, .7), (.9, 1, 1.05), (1, .5, .9), (.75, .9, .6))
@@ -522,6 +559,14 @@ def spawning_pit():
     creep(s, 0, 0, 56, 46, 11)
     lip = poly([(30, -8), (24, -22), (6, -31), (-16, -30), (-32, -18), (-36, 0), (-30, 18), (-14, 28), (8, 27), (22, 16), (16, 6), (24, 0)])
     outlined(s, lip, 6, 'chitin', 5)
+    # Torn petals of hide folded back over the lip, uneven, leaving the claw's side bare.
+    for a, w, reach in ((58, 17, 9), (128, 20, 13), (92, 22, 8), (196, 19, 9), (164, 23, 14), (232, 20, 8), (268, 24, 13), (302, 15, 9)):
+        def rim(deg, out):
+            c, d = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+            return -1 + c * (30 + out), -1 + d * (27 + out)
+        petal = poly([rim(a - w, -2), rim(a - w * .8, 4), rim(a - w * .35, reach * .75), rim(a + w * .15, reach), rim(a + w * .4, reach * .5),
+                      rim(a + w * .85, 4), rim(a + w, -2), rim(a, -4)])
+        outlined(s, petal.buffer(.8), 6.3, 'hide', 3.4, .5)
     s.add(lip.buffer(-3.4), 6.4, 'cranium', 1.6)
     hole = poly([(26, -6), (20, -17), (4, -24), (-14, -23), (-26, -13), (-29, 0), (-24, 13), (-10, 21), (6, 20), (14, 11), (10, 4), (22, 0)])
     s.add(hole, 7, 'pit', .2)

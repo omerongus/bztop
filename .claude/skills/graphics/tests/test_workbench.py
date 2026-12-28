@@ -213,3 +213,22 @@ def test_asking_and_waiting_for_the_answer(monkeypatch, capsys, tmp_path):
     text = capsys.readouterr().out
     assert 'answer: v4 - but paler' in text
     assert "--set 'team sac'=4 --save" in text
+
+
+@pytest.mark.parametrize('key', ['skitter', 'stalker', 'brute', 'gorger'])
+def test_team_pixels_keep_their_exact_marker(studio, key):
+    """The game recolours exact marker colours; a blended one stays green.
+    And the side must be plain to see. The ships have 20-36 % team colour; the
+    Brute has less since the owner chose thin lines over a full crest."""
+    c = wb.palette
+    team = [c.ID[m] for m in (*c.TEAM_PAINT, *c.TEAM_LIT)]
+    markers = [*c.MARKERS, *c.KEY_LIGHT.values()]
+    _, hull, top, _ = studio.now.find(key)[1][key]
+    for fn in filter(None, (hull, top)):
+        p = studio.pixels(fn, wb.pixel.ART, 5)[1].at(30)
+        rgba, _ = wb.pixel.frame(p, c.TEMPLATE)
+        found = {tuple(map(int, v)) for v in
+                 np.unique(rgba[np.isin(p.mat, team)][:, :3], axis=0)}
+        assert found <= set(markers)
+    _, mat = studio.measure(key)
+    assert .14 <= np.isin(mat, team).sum() / (mat > 0).sum() <= .36

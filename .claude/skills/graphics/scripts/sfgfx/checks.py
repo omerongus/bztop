@@ -53,7 +53,7 @@ def measure(hull, top, others):
     def share(*names):
         return float(sum((mats == C.ID[m]).sum() for m in names) / total)
     return dict(mirror=overlap(h, affinity.scale(h, 1, -1, origin=(0, 0))), back=overlap(full, affinity.rotate(full, 180, origin=(0, 0))),
-                twin=twin, team=share('team', *C.TEAM_LIT), rust=share('rust'), hazard=share('hazard')), who
+                twin=twin, team=share(*C.TEAM_PAINT, *C.TEAM_LIT), rust=share('rust'), hazard=share('hazard')), who
 
 
 def passes(limits, check, value):

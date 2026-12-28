@@ -1,5 +1,18 @@
 # Log
 
+## 2026-12-27 (Brood team colour) - First step of 6.1
+- Skull lines, back plates and torn petals in team-coloured hide; owner
+  approved on the workbench page. Numbers: findings/brood-team-colour.md.
+- Exported: only the Brood's sheets and icons changed.
+- Checked in Godot 4.8 with the game's shader: skitter, stalker, brute, gorger
+  and spawning_pit, undamaged, in all 7 team colours. Every Brood sheet
+  (damage too) scanned for blended markers.
+- Fixed: a second `Studio` in one process could reuse the old part lists of an
+  earlier one (`library_at`); it made a test depend on the order.
+- Tests: game 263 of 263, workbench 21 of 21.
+- Pending in 6.1: fuse the skull into the body, fewer spikes, lumpier team
+  sac, body brighter than the ground, Skitter's fingers, Brute's scythes.
+
 ## 2026-12-27 (art workbench) - Tool for step 6 of TODO.md
 - Added `workbench.py` / `workbench.html` / `sfgfx/knobs.py` to the graphics
   skill (howto/art-workbench.md); 16 knobs on the four Brood units.

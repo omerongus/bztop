@@ -81,7 +81,7 @@ def colour(p, team=None, worn=True, damage=0):
     yy, xx = np.mgrid[:p.n, :p.n]
     for i in np.unique(p.mat[p.mat > 0]):
         m, s = C.MATERIALS[i - 1], p.mat == i
-        if m == 'team':
+        if m in C.TEAM_PAINT:
             rgb[s] = np.array(C.KEY_RAMP if team == C.TEMPLATE else C.TEAM[team or 'blue'])[level[s]]
         elif m in ('pit', 'bladed'):
             rgb[s] = C.PIT
@@ -127,7 +127,8 @@ def edges(solid):
 def sheen(p, rgb, soft):
     """2 px wet sheen on the lit side: the soft ring (returned as tint and alpha) and the body's own edge pixels next to it."""
     tint, a = np.array(p.rim[:3]) / 255, p.rim[3]
-    inner = p.solid & binary_dilation(soft, CROSS)
+    # Team pixels stay as they are: the game recolours exact marker colours, and a blended one would stay green.
+    inner = p.solid & binary_dilation(soft, CROSS) & ~np.isin(p.mat, [C.ID[m] for m in (*C.TEAM_PAINT, *C.TEAM_LIT)])
     rgb = rgb.copy()
     rgb[inner] = rgb[inner] * (1 - a) + tint * a
     return rgb, tint, a

@@ -42,12 +42,14 @@ BROOD_RAMPS = {k: ramp(v) for k, v in dict(chitin='070a09 142019 26372f 41594f 8
                                            cranium='24221f 4a4740 78746a a8a396 d6d0c0',
                                                 creep='040306 0a070c 120d17 1d1624 30273c').items()}
 RAMPS.update(BROOD_RAMPS)
-MATERIALS += list(BROOD_RAMPS)
+# Living skin in the team's colour: the team ramp, but it never chips down to metal like paint does.
+MATERIALS += list(BROOD_RAMPS) + ['hide']
 ID = {m: i + 1 for i, m in enumerate(MATERIALS)}        # 0 = empty
+TEAM_PAINT = ('team', 'hide')
 PAINTED = ('team', 'hull', 'hazard')                    # these chip and get dirty
 
 # Scanner look: brightness level 0-4 per material, then one ramp per side.
-SCAN_LEVEL = dict(team=3.7, hull=2.35, steel=3.5, dark=1.35, pit=0, rust=1.9, hazard=2.9, concrete=1.5, deck=1.35,
+SCAN_LEVEL = dict(team=3.7, hide=3.0, hull=2.35, steel=3.5, dark=1.35, pit=0, rust=1.9, hazard=2.9, concrete=1.5, deck=1.35,
                   bone=4, tarp=1.8, bolt=2, char=1.2, bladed=.6, scrap=3.2, scrap2=4, soil=.8, scorch=.2,
                   rock0=.85, rock1=1.35, rock2=1.9, chitin=1.5, flesh=2.4, cranium=3.6, creep=.6, tcoil=1.5, tlight=4, amber=4, molten=4, ember=4, heat=4,
                   white=4, eye=4, core=4)
