@@ -2,11 +2,6 @@
 extends McpTestSuite
 ## HUD logic: weapon slot states and the UI scale steps.
 
-class FakeUnit:
-	extends Node2D
-	var stats: UnitStats
-
-
 var weapon: WeaponComponent
 var ammo: AmmoComponent
 
@@ -104,57 +99,6 @@ func test_alert_history_keeps_the_newest_first() -> void:
 	history.free()
 
 
-## A fake unit of the type `type_stats` (freed by the suite's track()).
-func _unit(type_stats: UnitStats) -> FakeUnit:
-	var u := FakeUnit.new()
-	u.stats = type_stats
-	track(u)
-	return u
-
-
-func _type(display_name: String) -> UnitStats:
-	var type_stats := UnitStats.new()
-	type_stats.display_name = display_name
-	return type_stats
-
-
-func test_tiles_one_per_unit_when_they_fit() -> void:
-	var light := _type("Light Tank")
-	var units := [_unit(light), _unit(light), _unit(light)]
-	var tiles := SelectionPanel.tiles_for(units, 5)
-	assert_eq(tiles.size(), 3)
-	for tile in tiles:
-		assert_eq(tile.size(), 1)
-
-
-func test_tiles_group_by_type_when_they_dont_fit() -> void:
-	var a := _type("A")
-	var b := _type("B")
-	var units: Array = []
-	for type_stats in [a, a, b, a, b, a]:
-		units.append(_unit(type_stats))
-	var tiles := SelectionPanel.tiles_for(units, 4)
-	assert_eq(tiles.size(), 2)
-	assert_eq(tiles[0].size(), 4)
-	assert_eq(tiles[0][0].stats, a)  # first-seen type comes first
-	assert_eq(tiles[1].size(), 2)
-	assert_eq(tiles[1][0].stats, b)
-
-
-func test_tiles_overflow_types_share_the_last_tile() -> void:
-	var units: Array = []
-	for label in ["A", "B", "C", "D", "E"]:
-		units.append(_unit(_type(label)))
-	var tiles := SelectionPanel.tiles_for(units, 3)
-	assert_eq(tiles.size(), 3)
-	assert_eq(tiles[2].size(), 3)
-
-
-func test_columns_fit_the_width() -> void:
-	assert_eq(SelectionPanel.columns_for(0.0), 1)
-	assert_eq(SelectionPanel.columns_for(3 * UnitIcon.SIZE.x + 2 * SelectionPanel.TILE_GAP), 3)
-
-
 func test_scale_steps_go_small() -> void:
 	assert_true(Hud.SCALES.min() <= 0.6)
 
@@ -183,35 +127,6 @@ func test_bottom_panel_stays_pinned() -> void:
 		"as tall as its content")
 	root.free()
 
-
-
-func test_roster_groups_types_by_class() -> void:
-	var light := load("res://data/units/light_tank.tres") as UnitStats
-	var heavy := load("res://data/units/heavy_tank.tres") as UnitStats
-	var sentry := load("res://data/units/sentry.tres") as UnitStats
-	var harvester := load("res://data/units/harvester.tres") as UnitStats
-	var foundry := load("res://data/units/foundry.tres") as UnitStats
-	var sections := SelectionPanel.roster_sections(
-		{harvester: 2, light: 3, foundry: 1, heavy: 1, sentry: 4})
-	assert_eq(sections.map(func(s): return s.role), [UnitStats.Role.ATTACK,
-		UnitStats.Role.DEFENSE, UnitStats.Role.CONSTRUCTION, UnitStats.Role.BASE])
-	assert_eq(sections[0].count, 4, "3 light + 1 heavy")
-	assert_eq(sections[0].types, [heavy, light], "types sorted by name")
-	assert_eq(sections[1].types, [sentry])
-	assert_eq(sections[2].count, 2)
-
-
-func test_roster_skips_empty_classes() -> void:
-	var light := load("res://data/units/light_tank.tres") as UnitStats
-	var sections := SelectionPanel.roster_sections({light: 2})
-	assert_eq(sections.size(), 1)
-	assert_eq(sections[0].role, UnitStats.Role.ATTACK)
-
-
-func test_chip_room_is_shared_between_classes() -> void:
-	assert_eq(SelectionPanel.chip_quota([6, 1, 2], 4), [2, 1, 1])
-	assert_eq(SelectionPanel.chip_quota([6, 1, 2], 20), [6, 1, 2], "all fit")
-	assert_eq(SelectionPanel.chip_quota([3, 2], 0), [0, 0])
 
 
 func test_gauge_empties_from_the_top() -> void:

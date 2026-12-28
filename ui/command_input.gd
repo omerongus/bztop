@@ -8,15 +8,16 @@ extends Node
 ##
 ## Hotkeys (any time):  Q select combat units near you (tap again: wider,
 ##                      then everything). Harvesters are selected by
-##                      click/box or control groups; the Foundry by click
-##                      or its roster button (E = drive + deploy there,
+##                      click/box or their squad; the Foundry by click
+##                      or its tile (E = drive + deploy there,
 ##                      H = deploy here).
 ##                      E move to cursor / attack the enemy under it
 ##                      V switch the move mode (Rush / Sweep, see MoveMode);
 ##                      hold Alt while ordering to use the other one once
 ##                      F follow me   H hold   G return to base
 ##                      Esc clear selection (pauses when nothing is selected)
-##                      F1..F8 recall group   Ctrl+F1..F8 assign group
+##                      F1..F8 select squad   Ctrl+F1..F8 make the
+##                      selection a squad that stays together
 ## Constructors:        Z / C / T place a Gun Tower / Scrap Silo / Tech Center
 ##                      (LMB or E confirms, Shift keeps placing, RMB / Esc
 ##                      cancels; weapons hold fire meanwhile).
@@ -250,7 +251,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if Input.is_action_pressed("command_mode"):
 					selection.assign_group(number)
 				else:
-					selection.recall_group(number)
+					selection.recall_group(number, event.shift_pressed)
 				return
 
 
@@ -306,8 +307,8 @@ func _handle_command_mouse(event: InputEventMouseButton, selection: SelectionMan
 				_last_clicked = clicked
 				_last_click_time = now
 			else:
-				# The Foundry is only selected on purpose (click it or its roster
-				# button), so a box over the army never drags the base along.
+				# The Foundry is only selected on purpose (click it or its
+				# tile), so a box over the army never drags the base along.
 				_select_on_screen(Rect2(_press_screen, Vector2.ZERO).expand(_mouse_screen()), selection, event.shift_pressed,
 					func(n): return not n is MobileBuilding)
 	elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:

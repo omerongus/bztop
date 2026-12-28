@@ -88,8 +88,7 @@ static func side_hit(heading: float, direction: Vector2) -> HullSide:
 ## how a team gets scrap once the fields run dry.
 @export var scrap_value := 20
 
-## What a unit is for, as the HUD files it (SelectionPanel's class buttons
-## select a whole class at once). BASE: buildings, no class button.
+## What a unit is for, as the HUD files it. BASE: buildings.
 enum Role { ATTACK, DEFENSE, CONSTRUCTION, BASE }
 
 @export_group("Command")

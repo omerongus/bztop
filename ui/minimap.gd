@@ -3,11 +3,18 @@ extends CanvasLayer
 ## Tactical radar map (bottom-right), in its own bezel with a sweep: obstacles, scrap, Foundries, units,
 ## the camera's view and pings at alert positions.
 ## Left-click selects your units around that spot, left-drag box-selects
-## (Shift adds): remote selection. Right-click orders the selection there. Reads everything from
+## (Shift adds): remote selection. While the command map key is held it opens
+## large, with an icon per unit and a frame per squad. Right-click orders the selection there. Reads everything from
 ## groups, so it needs no wiring beyond the map bounds.
 
 ## Minimap width in px (height follows the map's aspect ratio).
 const WIDTH := 180.0
+## Room (HUD px) the large map leaves for the roll call, the build panel, the
+## top bar and the squad cards.
+const BIG_LEFT := SquadPanel.ROLL_WIDTH + 3.0 * Hud.MARGIN
+const BIG_RIGHT := 232.0
+const BIG_TOP := Hud.TOP_BAR_HEIGHT + Hud.MARGIN
+const BIG_BOTTOM := SquadPanel.HEIGHT + 2.0 * Hud.MARGIN
 ## Gap to the screen edges.
 const MARGIN := 8.0
 ## Seconds an alert ping stays visible.
@@ -37,6 +44,8 @@ const CLICK_SELECT_RADIUS := 300.0
 ## Minimap px of drag before a click becomes a box.
 const DRAG_THRESHOLD := 4.0
 
+## Whether the large command map is open.
+var _open := false
 ## Active pings: [{position, age, urgent}].
 var _pings: Array[Dictionary] = []
 ## Seconds until the next redraw.
@@ -78,11 +87,38 @@ func _layout() -> void:
 	var size := Vector2(WIDTH, WIDTH * map_bounds.size.y / map_bounds.size.x)
 	var screen := get_viewport().get_visible_rect().size
 	_canvas.position = screen - size - Vector2.ONE * (MARGIN + FRAME)
+	if _open:
+		var room := big_room(screen, Hud.ui_scale())
+		size = size * minf(room.size.x / size.x, room.size.y / size.y)
+		_canvas.position = (room.position + Vector2((room.size.x - size.x) * 0.5, 0.0)).floor()
 	_canvas.size = size
 	_frame.position = _canvas.position - Vector2(FRAME, FRAME + HEADER)
 	_frame.size = size + Vector2(FRAME * 2.0, FRAME * 2.0 + HEADER)
 	_title.position = _canvas.position - Vector2(0, HEADER)
 	_title.size = Vector2(size.x, HudHeader.HEIGHT)
+
+
+## Room for the ground of the large map on a `screen`, with the HUD at `scale`.
+static func big_room(screen: Vector2, scale: float) -> Rect2:
+	var from := Vector2(BIG_LEFT, BIG_TOP) * scale + Vector2(FRAME, FRAME + HEADER)
+	var to := screen - Vector2(BIG_RIGHT, BIG_BOTTOM) * scale - Vector2(FRAME, FRAME)
+	return Rect2(from, (to - from).max(Vector2(WIDTH, WIDTH * 0.5)))
+
+
+## Whether the large command map is open.
+static func is_open(tree: SceneTree) -> bool:
+	var minimap := tree.get_first_node_in_group(&"minimap") as Minimap
+	return minimap != null and minimap._open
+
+
+func _set_open(open: bool) -> void:
+	if open == _open:
+		return
+	_open = open
+	_dragging = false  # the spots under the mouse changed
+	_title.title = "COMMAND MAP" if open else "TACMAP"
+	_layout()
+	_canvas.queue_redraw()
 
 
 ## Pings `position` on the minimap of `tree` (e.g. from the alert log).
@@ -107,6 +143,7 @@ func _on_alert(_text: String, position: Vector2, urgent: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	_set_open(Input.is_action_pressed("command_map"))
 	for ping in _pings:
 		ping.age += delta
 	_pings = _pings.filter(func(p): return p.age < PING_TIME)
@@ -246,6 +283,8 @@ func _draw_map() -> void:
 		if unit == null or unit is MobileBuilding or not Visibility.player_sees_node(tree, unit):
 			continue  # Foundries and Factories are drawn above
 		var point := _to_map(unit.global_position)
+		if _open and not unit.is_in_group(Unit.PLAYER_GROUP) and _draw_unit(unit, point, selected.has(unit)):
+			continue
 		if unit.is_in_group(Unit.PLAYER_GROUP):
 			_canvas.draw_circle(point, 3.5, Color.WHITE)
 		elif unit == partner:  # co-op: the other player, a ring
@@ -268,6 +307,8 @@ func _draw_map() -> void:
 		if frame.size() >= 3:
 			frame.append(frame[0])
 			_canvas.draw_polyline(frame, Color(1, 1, 1, 0.5), 1.0)
+	if _open and selection:
+		_draw_squads(selection)
 	for ping in _pings:
 		var t: float = ping.age / PING_TIME
 		var color := Color(1, 0.35, 0.3) if ping.urgent else Color(0.6, 0.85, 1)
@@ -291,3 +332,46 @@ func _draw_scope(area: Rect2) -> void:
 	var sweep := fmod(Time.get_ticks_msec() / 1000.0 / SWEEP_TIME, 1.0) * area.size.x
 	for i in 12:
 		_canvas.draw_rect(Rect2(sweep - i * 2.0, 0, 2.0, area.size.y), Color(HudTheme.PHOSPHOR, 0.11 * (1.0 - i / 12.0)))
+
+
+## A unit on the large map: icon and health. False when it has no icon.
+func _draw_unit(unit: Unit, point: Vector2, chosen: bool) -> bool:
+	const BOX := Vector2(22, 21)
+	var icon := SpriteCatalog.unit_icon(SpriteCatalog.key_of(unit))
+	if icon == null:
+		return false
+	var team := unit.look_team()
+	var box := Rect2((point - BOX * 0.5).floor(), BOX)
+	_canvas.draw_rect(box, Color(HudTheme.INK, 0.85))
+	_canvas.draw_rect(box, HudTheme.ACCENT if chosen else Color(Team.color_of(team), 0.8), false, 2.0 if chosen else 1.0)
+	_canvas.draw_texture_rect(icon, Rect2(box.position + Vector2.ONE, icon.get_size() * 0.5), false,
+		Color.WHITE if team == Hud.player_team(get_tree()) else Team.color_of(team))
+	var ratio := unit.health.ratio()
+	_canvas.draw_rect(Rect2(box.position + Vector2(2, 17), Vector2((BOX.x - 4.0) * ratio, 2)), HitCanvas.health_color(ratio))
+	return true
+
+
+## A frame round each squad on the large map, with its name as on its card.
+func _draw_squads(selection: SelectionManager) -> void:
+	const TAB_HEIGHT := 14.0
+	var font := HudTheme.title_font()
+	var chosen := selection.get_selected()
+	for squad in selection.squads():
+		var box := Rect2(_to_map(squad.units[0].global_position), Vector2.ZERO)
+		for unit: Node2D in squad.units:
+			box = box.expand(_to_map(unit.global_position))
+		box = box.grow_individual(15, 13, 15, 14)
+		var color := HudTheme.PHOSPHOR
+		if squad.units.all(func(u): return chosen.has(u)):
+			color = HudTheme.ACCENT
+		elif SquadPanel.state_of_all(squad.units.map(SquadPanel.state_of)) == "FIGHT":
+			color = HudTheme.WARNING
+		_canvas.draw_rect(box, color, false, 1.0)
+		var title := SquadPanel.name_of(squad)
+		var width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, HudTheme.SMALL_FONT_SIZE).x
+		var tab := Rect2(box.position - Vector2(0, TAB_HEIGHT), Vector2(width + 6.0, TAB_HEIGHT))
+		if tab.position.y < 0.0:
+			tab.position.y = box.end.y
+		_canvas.draw_rect(tab, color)
+		_canvas.draw_string(font, tab.position + Vector2(4, 11), title,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, HudTheme.SMALL_FONT_SIZE, HudTheme.INK)

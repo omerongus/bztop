@@ -39,6 +39,18 @@ title = "One tank selected"
 state = "selected_one"
 blue = "light_tank"
 
+[HUD.away]
+title = "Squads far away, you at the base"
+state = "away"
+
+[HUD.away_none]
+title = "Squads far away, nothing selected"
+state = "away_none"
+
+[HUD.away_map]
+title = "Squads far away, command map open"
+state = "away_map"
+
 [HUD.log]
 title = "Alert log open"
 state = "log"

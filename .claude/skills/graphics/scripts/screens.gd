@@ -89,6 +89,33 @@ func state_selected_one() -> void:
 		return unit is Unit and unit.stats.display_name == "Light Tank")
 
 
+## Squads all over the map of The Crossing, one of them in a fight and one
+## selected, while the player is at the base.
+func state_away() -> void:
+	_squad("4 light_tank, 1 scout", Vector2(150, -330), Team.Id.BLUE)
+	_squad("3 light_tank", Vector2(480, -330), Team.Id.RED)
+	var south := _squad("2 rocket_tank, 1 heavy_tank, 1 artillery", Vector2(-420, 800), Team.Id.BLUE)
+	_squad("2 harvester", Vector2(-1450, -780), Team.Id.BLUE)
+	_squad("3 sentry", Vector2(-1500, 180), Team.Id.BLUE)
+	for scout: Unit in _squad("2 scout", Vector2(900, 700), Team.Id.BLUE):
+		scout.health.current = scout.health.max_health * 0.3
+	await _ticks(90)
+	SelectionManager.of(get_tree()).select_where(func(unit: Node) -> bool: return south.has(unit))
+
+
+## The same with nothing selected.
+func state_away_none() -> void:
+	await state_away()
+	SelectionManager.of(get_tree()).clear()
+
+
+## The same with the large command map open, in drafts that have one.
+func state_away_map() -> void:
+	await state_away()
+	if InputMap.has_action("command_map"):
+		Input.action_press("command_map")
+
+
 func state_on_foot() -> void:
 	Crew.hop(_player())
 
@@ -223,6 +250,17 @@ func _line_up(army: Dictionary, team: Team.Id, side: float) -> void:
 			profile = item.ai_profile
 		UnitFactory.spawn(scene, team, at, SpawnLayers.units(get_tree()),
 				UnitFactory.ControllerKind.AI, profile)
+
+
+## Units like "2 scout, 1 brute" in a line at `at`.
+func _squad(army: String, at: Vector2, team: Team.Id) -> Array:
+	var made := []
+	for part in army.split(", "):
+		var item := load("res://data/buildables/%s.tres" % part.get_slice(" ", 1)) as BuildableData
+		for i in int(part):
+			made.append(UnitFactory.spawn(item.scene, team, at + Vector2(0, made.size() * SPACING),
+					SpawnLayers.units(get_tree()), UnitFactory.ControllerKind.AI, item.ai_profile))
+	return made
 
 
 # --- What is on the picture -------------------------------------------------

@@ -1,5 +1,14 @@
 # Log
 
+## 2026-12-28 (selecting units away) - Branch studio
+- Done: five drafts, new screen `away`.
+  experiments/2026-12-28-selecting-units-away.md. Fixed a test of screens.py
+  that expected the old width of the tank panel.
+- Built the owner's choice into the game: squads, cards, roll call, command map.
+  decisions/2026-12-28-squads.md. Tests: 290 of 290 (the
+  old selection panel and its 7 tests are deleted).
+- Pending: a match by hand, co-op.
+
 ## 2026-12-28 (tank panel) - Branch studio
 - Done: TODO 2.6, first step: hull as a stack of plates, narrower panel,
   respawn countdown visible again. decisions/2026-12-28-tank-panel-gauges.md.

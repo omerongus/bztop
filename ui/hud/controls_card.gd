@@ -19,7 +19,8 @@ const SECTIONS := [
 		["{order_here}", "move / attack at the cursor"],
 		["{order_follow}  {order_hold}  {order_return}", "follow me · hold (buildings: deploy) · back to base"],
 		["{move_mode_toggle}  (Alt)", "move mode Sweep / Rush (Alt: the other one)"],
-		["{command_mode}+F1..F8 / F1..F8", "assign / recall a control group"],
+		["F1..F8", "select a squad (Shift adds) · {command_mode}+F1..F8 tie the selection together"],
+		["{command_map} (hold)", "command map: every squad and unit, large"],
 		["Esc", "clear the selection"],
 	]],
 	["BUILD", [

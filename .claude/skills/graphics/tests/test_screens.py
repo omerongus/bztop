@@ -149,8 +149,8 @@ needs_game = pytest.mark.skipif(
 @needs_game
 def test_a_draft_shows_in_the_real_game(local, drafts):
     text = (places.ROOT / PANEL).read_text()
-    wide = text.replace('const PANEL_WIDTH := 200.0',
-                        'const PANEL_WIDTH := 520.0')
+    wide = re.sub(r'const PANEL_WIDTH := [\d.]+',
+                  'const PANEL_WIDTH := 520.0', text)
     assert wide != text
     drafts('test-wide', PANEL, wide)
     now, draft = screens.shoot('hud'), screens.shoot('hud', 'draft:test-wide')
@@ -158,7 +158,7 @@ def test_a_draft_shows_in_the_real_game(local, drafts):
     a, b = (screens.find_panel(s, 'TankPanel') for s in (now, draft))
     assert b['w'] > a['w'] * 1.3
     left, top, *_ = screens.changed(now, draft)
-    assert left < .1 and top > .7               # only the corner of the panel
+    assert left < .2 and top > .7               # only the corner of the panel
     text, picture = screens.marked('hud', 'draft:test-wide', [[.05, .9]], [])
     assert 'TankPanel' in text and picture.size == (1920, 1080)
 

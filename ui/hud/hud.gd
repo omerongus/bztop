@@ -1,7 +1,7 @@
 class_name Hud
 extends CanvasLayer
 ## Player HUD root: lays out the panels (TopBar, TankPanel, BuildPanel,
-## SelectionPanel, TutorialPanel, ControlsCard, HoverInfo, AlertLogPanel) with the shared
+## SquadPanel, TutorialPanel, ControlsCard, HoverInfo, AlertLogPanel) with the shared
 ## HudTheme, scaled by the UI scale setting (pause menu). Only interactive controls
 ## (buttons, unit icons, the minimap) are in BLOCKING_GROUP: clicking them
 ## never fires the tank's weapons (see PlayerController and blocks_mouse()),
@@ -32,7 +32,7 @@ const TOTALS_WIDTH := 300.0
 var _root: Control
 var _tank: TankPanel
 var _build: BuildPanel
-var _selection: SelectionPanel
+var _squads: SquadPanel
 var _tips: TutorialPanel
 var _log: AlertLogPanel
 ## ENDLESS: what the run's upgrades add up to (hidden under the alert log).
@@ -57,11 +57,10 @@ func _ready() -> void:
 	_build = BuildPanel.new()
 	_place(root, _build, Vector2(1, 0), Vector2(-MARGIN, TOP_BAR_HEIGHT + MARGIN),
 		Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_END)
-	# Selection and tips are positioned each frame by _layout() (centred, but
+	# Squads and tips are positioned each frame by _layout() (centred, but
 	# never over the tank panel, the build panel or the minimap).
-	_selection = SelectionPanel.new()
-	_place(root, _selection, Vector2(0, 1), Vector2(0, -MARGIN),
-		Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_BEGIN)
+	_squads = SquadPanel.new()
+	root.add_child(_squads)
 	_tips = TutorialPanel.new()
 	_place(root, _tips, Vector2(0, 0), Vector2(0, TOP_BAR_HEIGHT + MARGIN + 40.0),
 		Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_END)
@@ -90,17 +89,11 @@ func _process(_delta: float) -> void:
 
 
 ## Keeps the centred panels clear of their neighbours at any UI scale: the
-## selection bar sits between the tank panel and the minimap (its hint text
-## wraps to fit), the tutorial panel left of the build panel.
+## squad cards sit between the tank panel and the minimap, the tutorial panel left of the build panel.
 func _layout() -> void:
 	var width := _root.size.x
 	var minimap := MINIMAP_SPACE / _root.scale.x
-	var left := _tank.get_rect().end.x + MARGIN
-	var right := width - minimap - MARGIN
-	_selection.set_max_width(right - left)
-	_selection.offset_left = centred_x(_selection.size.x, width, left, right)
-	_selection.offset_right = _selection.offset_left
-	pin_bottom(_selection, MARGIN)
+	_squads.set_room(_tank.get_rect().end.x + MARGIN, width - minimap - MARGIN)
 	var build_left := _build.get_rect().position.x if _build.visible else width
 	var log_right := _log.get_rect().end.x + MARGIN if _log.visible else MARGIN
 	_tips.set_max_width(build_left - log_right - 2.0 * MARGIN)

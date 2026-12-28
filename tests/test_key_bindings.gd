@@ -30,8 +30,8 @@ func test_every_action_exists_and_has_its_own_key() -> void:
 
 func test_rebind_changes_the_key_and_the_texts() -> void:
 	assert_eq(KeyBindings.fill("{order_hold}: hold"), "H: hold")
-	assert_eq(KeyBindings.rebind(&"order_hold", _key(KEY_J)), &"")
-	assert_eq(KeyBindings.fill("{order_hold}: hold"), "J: hold")
+	assert_eq(KeyBindings.rebind(&"order_hold", _key(KEY_K)), &"")
+	assert_eq(KeyBindings.fill("{order_hold}: hold"), "K: hold")
 	assert_eq(KeyBindings.fill("{move}"), "W A S D")
 
 
@@ -42,7 +42,7 @@ func test_a_taken_key_swaps() -> void:
 
 
 func test_escape_still_pauses_after_a_rebind() -> void:
-	KeyBindings.rebind(&"pause", _key(KEY_J))
+	KeyBindings.rebind(&"pause", _key(KEY_K))
 	var codes := InputMap.action_get_events(&"pause").map(func(e): return e.keycode)
 	assert_true(codes.has(KEY_ESCAPE) or not ProjectSettings.get_setting("input/pause").events.size() > 1)
 
