@@ -28,11 +28,13 @@ An agent with `copy: yes` in its file changes the game, and works in **jobs**: a
 
 **Plans** (`plans.py`): an agent proposes jobs with the tool `propose_work`; the owner changes and starts them on Home. A job starts when those it comes after are accepted. The agent that proposed the plan hears how it ended.
 
+**Teams** (`team.py`): an agent file with `reports_to: NAME` is not on the page; it works for the agent NAME, and may itself lead others. The studio lets an agent start only those that report to it, and talk (`team_say`, `team_listen`) only with its lead, with those of the same lead, and with its own; the owner hears only the one at the top. Messages arrive with the next action of who gets them. The conversation shows who works and what they told each other. The Campaign designer has such a team, in `.claude/agents/campaign/`. In a terminal nobody enforces this, and there is no `team_say`.
+
 ## What belongs where
 
 | Folder | What |
 |---|---|
-| `.claude/agents/NAME.md` | Who the agent is: title, model, its skill, how it works |
+| `.claude/agents/NAME.md`, `.claude/agents/TEAM/NAME.md` | Who the agent is: title, model, its skill, how it works |
 | `.claude/skills/SKILL/` | What it knows and its command line tool |
 | `.claude/skills/SKILL/module/` | The page of that tool |
 | `docs/studio/` | Notes, questions and who has a task. In git. One for all copies |
@@ -60,7 +62,7 @@ export default async function open(root, studio) {
 ```
 
 4. `module/page.css`, optional: every rule starts with `.module-SKILL`. Colours are variables in `scripts/page/studio.css`.
-5. `.claude/agents/NAME.md` with `skills: SKILL` (the first is loaded at once, others when needed), `order` on the page and, if it changes the game, `copy: yes`, and a section "In the studio" in the skill that says what `show` takes. An agent with `helper: yes` is not on the page: only other agents use it (`scout` searches the project).
+5. `.claude/agents/NAME.md` with `skills: SKILL` (the first is loaded at once, others when needed), `order` on the page and, if it changes the game, `copy: yes`, and a section "In the studio" in the skill that says what `show` takes. An agent with `helper: yes` is not on the page: only other agents use it (`scout` searches the project). A member of a team has `reports_to`, and `tools` with `mcp__studio__team_say, mcp__studio__team_listen`; a lead needs `Agent` as well.
 6. Tests in `SKILL/tests/`, and look at the page with `--stand-in`.
 
 `studio` also has: `post(name, body)`, `url(name, query)`, `send(text, attach, agent, title)`, `write()` (cursor to the message), `agents()`, `talk()` (notes and questions), `go(agent, show)`. `attach` may have `picture`, a name from `places.files()`: the agent sees it.
@@ -80,4 +82,4 @@ A tool that opens a window uses `game.screen(size)`: Xvfb cannot start in the sa
 
 ## Changing the shared part
 
-`studio.py` server and commands, `agents.py` agents and conversations, `jobs.py` jobs and their copies, `checks.py` tests and review, `plans.py` plans, `rules.py` permissions, `sandbox.py` where commands run, `talk.py` notes and questions, `modules.py` and `host.py` the module processes, `game.py` the copy of the game that tools run, `notify.py` desktop notes, `page/` the page (`studio.js`, `turns.js` the conversation, `home.js` and `plans.js` Home). Tests: `uv run --with pytest pytest .claude/skills/studio/tests`; they use `stand_in.py`, no tokens.
+`studio.py` server and commands, `agents.py` agents and conversations, `team.py` who starts and talks to whom, `jobs.py` jobs and their copies, `checks.py` tests and review, `plans.py` plans, `rules.py` permissions, `sandbox.py` where commands run, `talk.py` notes and questions, `modules.py` and `host.py` the module processes, `game.py` the copy of the game that tools run, `notify.py` desktop notes, `page/` the page (`studio.js`, `turns.js` the conversation, `team.js` the team in it, `home.js` and `plans.js` Home). Tests: `uv run --with pytest pytest .claude/skills/studio/tests`; they use `stand_in.py`, no tokens.

@@ -1,0 +1,18 @@
+.module-campaign header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; }
+.module-campaign .missions { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin: 8px 0 16px; }
+.module-campaign .missions button { text-align: left; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.module-campaign [aria-pressed=true] { border-color: var(--main); }
+.module-campaign svg { width: 100%; height: 48px; }
+.module-campaign polyline { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.module-campaign .blue { stroke: var(--a); }
+.module-campaign .red { stroke: var(--bad); }
+.module-campaign section { max-width: 860px; margin: 24px 0; }
+.module-campaign .mission-step { display: grid; grid-template-columns: 24px minmax(0, 1fr) 48px; gap: 12px; width: 100%;
+  text-align: left; padding: 8px 12px; margin-bottom: 4px; }
+.module-campaign .mission-step p, .module-campaign .outro p { margin: 0 0 4px; }
+.module-campaign .waits { border-style: dashed; }
+.module-campaign .number, .module-campaign .time { color: var(--dim); font-variant-numeric: tabular-nums; }
+.module-campaign .time { text-align: right; }
+.module-campaign .warn { color: var(--main); font-size: 13px; }
+.module-campaign .outro { border-left: 2px solid var(--line); padding-left: 12px; margin-top: 12px; }
+.module-campaign pre { white-space: pre-wrap; }

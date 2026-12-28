@@ -2,7 +2,7 @@
 name: levels
 title: Level designer
 description: Designs maps and missions of BZTOP - terrain, routes, chokepoints, scrap and bases - and checks that they are fair and interesting.
-order: 6
+order: 7
 model: opus
 copy: yes
 skills: levels, graphics, analysis, playtest

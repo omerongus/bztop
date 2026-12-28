@@ -75,6 +75,7 @@ The full list of controls is in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#contro
   - `.claude/skills/graphics/`: Art. The code that draws everything, with a live view of a unit, sliders and spots to mark.
   - `.claude/skills/balance/`: Balance. Automatic battles, who beats whom, replays.
   - `.claude/skills/analysis/`: Matches. Whole matches, computer against computer: length, turns, scrap, units that get stuck.
+  - `.claude/skills/campaign/`: Campaign. The missions step by step, what is wrong with them, and a bot that plays them. Its agent leads a team of writers, mission designers and testers.
   - `.claude/skills/levels/`: Maps. A map from above: scrap, routes, narrow places, fairness.
   - `.claude/skills/sound/`: Sounds. Hear, measure and tune the synthesized effects.
   - `.claude/skills/tasks/`: Tasks. `TODO.md` as a list, and handing a task to an agent.

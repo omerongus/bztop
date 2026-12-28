@@ -48,10 +48,10 @@ nav .waiting::before { background: var(--main); }
 
 #talk { position: relative; border-left: 1px solid var(--line); display: flex; flex-direction: column;
         min-height: 0; }
-#talk header { display: flex; gap: 8px; align-items: center; padding: 8px 12px;
+#talk header { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; padding: 8px 12px;
                border-bottom: 1px solid var(--line); }
 #talk header select, #talk header button { padding: 2px 6px; font-size: 13px; }
-#memory { flex: 1; font-size: 12px; }
+#memory { flex: 1; font-size: 12px; white-space: nowrap; }
 #job { padding: 8px 12px; border-bottom: 1px solid var(--line); }
 #job-row { margin-top: 6px; }
 #changes { border-bottom: 1px solid var(--line); margin-bottom: 16px; padding-bottom: 16px; }
@@ -98,6 +98,8 @@ nav .waiting::before { background: var(--main); }
 #lines .steps { color: var(--dim); font-size: 13px; }
 #lines .steps > div { margin: 6px 0 0 12px; }
 #lines .steps > div > * { margin-bottom: 4px; }
+#lines .told { color: var(--text); }
+#lines .told summary strong { color: var(--b); font-weight: 600; }
 #lines .step summary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :is(#lines, #typing, .report) pre.bad { color: var(--bad); }
 
@@ -116,6 +118,23 @@ nav .waiting::before { background: var(--main); }
 .pictures img { max-width: 100%; display: block; }
 .about { font-size: 13px; color: var(--dim); border-left: 2px solid var(--main);
          padding-left: 8px; margin-bottom: 4px; }
+
+#team { border-bottom: 1px solid var(--line); padding: 6px 12px; font-size: 13px; }
+#team[open] { max-height: 60%; overflow-y: auto; }
+#team summary { cursor: pointer; }
+#team > summary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#team .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+                gap: 8px; margin: 8px 0; }
+#team .group button { display: block; width: calc(100% - 12px); margin: 0 0 4px 12px; text-align: left; padding: 4px 8px; }
+#team .group button:first-child { width: 100%; margin-left: 0; font-weight: 600; }
+#team .group .hint { display: block; font-weight: 400; overflow-wrap: anywhere; }
+#team .busy { border-color: var(--a); }
+#team [aria-pressed=true] { background: var(--raised); border-color: var(--main); }
+#team h3 { font-size: 14px; margin: 8px 0 6px; }
+#team .step { margin-bottom: 4px; }
+#team .step summary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#team pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--panel); padding: 8px; margin: 4px 0 8px;
+            font: 12px/1.4 ui-monospace, monospace; }
 
 #cards { max-height: 55%; overflow-y: auto; }
 .card { border: 1px solid var(--main); border-radius: 8px; padding: 12px;

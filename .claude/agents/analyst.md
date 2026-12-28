@@ -2,7 +2,7 @@
 name: analyst
 title: Gameplay analyst
 description: Evaluates how BZTOP plays - pace, fairness, comebacks, economy, what is never used, what gets stuck - by playing many matches and measuring them.
-order: 5
+order: 6
 model: sonnet
 skills: analysis, balance, playtest
 ---

@@ -6,8 +6,12 @@ export const thousands = n => n < 1000 ? `${n}` : n < 1e6 ? `${Math.round(n / 10
 export const long = s => s < 60 ? `${s} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`;
 export const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-const VERBS = { Read: 'Reads', Edit: 'Edits', Write: 'Writes', Bash: '', Skill: 'Loads', Grep: 'Searches', Glob: 'Searches', Agent: 'Asks a helper:', Task: 'Asks a helper:' };
-export const action = ({ tool, text, why }) => `${VERBS[tool] ?? tool + ':'} ${why || text}`.trim();
+const VERBS = { Read: 'Reads', Edit: 'Edits', Write: 'Writes', Bash: '', Skill: 'Loads', Grep: 'Searches', Glob: 'Searches', Agent: 'Asks', Task: 'Asks' };
+export const action = ({ tool, text, why, who }) => `${who ? who + ': ' : ''}${VERBS[tool] ?? tool + ':'} ${why || text}`.trim();
+/* What one agent of a team told another. */
+export const told = ({ by, to, text, how }) => el('details', { className: `step told ${how}` },
+  el('summary', {}, el('strong', { textContent: `${by} ${{ asks: 'asks', reports: 'reports to' }[how] || 'to'} ${to}: ` }), text.split('\n')[0]),
+  el('pre', { textContent: text }));
 
 /* What stays in sight when a turn is over; the rest are steps. */
 const RESULT = new Set(['you', 'finish', 'show', 'error', 'info', 'asked', 'handover', 'check', 'plan', 'ready']);
@@ -31,7 +35,7 @@ export function conversation(list, box, tools) {
   }
 
   function node(turn, line) {
-    if (!turn.nodes.has(line)) turn.nodes.set(line, line.kind === 'tool' ? step(line) : tools.card(line, keepAtEnd));
+    if (!turn.nodes.has(line)) turn.nodes.set(line, line.kind === 'tool' ? step(line) : line.kind === 'team' ? told(line) : tools.card(line, keepAtEnd));
     return turn.nodes.get(line);
   }
   function step(line) {
@@ -59,10 +63,10 @@ export function conversation(list, box, tools) {
       } else if (RESULT.has(line.kind) || line === answer || (working && line.kind === 'agent')) seen.push(node(turn, line));
       else steps.push(node(turn, line));
     }
-    const count = turn.lines.filter(l => l.kind === 'tool').length;
+    const count = turn.lines.filter(l => l.kind === 'tool').length, talk = turn.lines.filter(l => l.kind === 'team').length;
     if (steps.length) {
       turn.steps ??= el('details', { className: 'steps' }, el('summary'), el('div'));
-      turn.steps.firstChild.textContent = [`${count} step${count === 1 ? '' : 's'}`,
+      turn.steps.firstChild.textContent = [`${count} step${count === 1 ? '' : 's'}`, ...(talk ? [`${talk} messages in the team`] : []),
         ...(turn.end ? [long(turn.end.seconds), `${thousands(turn.end.tokens)} tokens`] : [])].join(', ');
       turn.steps.lastChild.replaceChildren(...steps);
     }
@@ -93,6 +97,7 @@ export function conversation(list, box, tools) {
       if (down) toEnd();
     },
     follow(change) { const down = atEnd(); change(); if (down) toEnd(); },
+    team: () => turns.flatMap(t => t.lines).filter(l => l.kind === 'team'),
     pictures: () => turns.flatMap(t => t.lines).filter(l => l.kind === 'show' && l.picture),
   };
 }

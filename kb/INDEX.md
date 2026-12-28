@@ -16,6 +16,8 @@
 - `experiments/2026-12-27-performance.md` - Frame times in big fights, what was slow and what is left
 - `howto/balance-tool.md` - Automatic battles to measure units and factions: timings, and what made fights unreliable
 - `decisions/2026-12-28-balance-tool.md` - Why balance is measured in the real game; the owner's goal for the Brood
+- `decisions/2026-12-28-campaign-team.md` - Campaign designer: a team in groups, how the studio enforces who talks to whom, the bot that plays missions; what was tried
+- `findings/first-contact-played-by-a-bot.md` - The four missions in numbers: short, the base never in danger, the Hive Core dies in 8 s
 - `howto/studio.md` - The page to work with the agents: start it, where things are kept, what was checked, limits
 - `howto/game-screens.md` - See HUD, menus, maps and fights now and before; drafts that do not touch the game
 - `decisions/2026-12-28-studio.md` - Why one page with modules in skills, and why the Agent SDK

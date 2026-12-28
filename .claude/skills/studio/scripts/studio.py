@@ -392,9 +392,11 @@ def work(o):
         import agents
         for m in modules.find().values():
             print(f'{m.name:10} {m.title}, for the agent "{m.agent}"')
-        for path in sorted(places.AGENTS.glob('*.md')):
+        for path in sorted(places.AGENTS.rglob('*.md')):
             a = agents.read_agent(path)
-            print(f'agent {a["name"]}: {a["description"]}')
+            print(f'agent {a["name"]}'
+                  + (f' (of {a["reports_to"]})' if a['reports_to'] else '')
+                  + f': {a["description"]}')
     elif o.command == 'ask':
         options = []
         for text in o.option:
