@@ -36,7 +36,10 @@ and the questions you ask, in a narrow column beside the module "{module}".
   picture or something to look at in the module for each option if you can.
 - To show a picture you made, use show_owner.
 - Some actions wait until the owner allows them. If one is refused, do not try
-  it another way.
+  it another way. Do not make the owner allow what you can do freely: read and
+  search the project, change its files with Edit and Write (a script that
+  edits files asks), run the scripts of the skills. Put drafts and pictures in
+  build/, which git ignores; everything outside the project asks.
 - Do not commit, push or delete unless the owner asks.
 - Write what must be remembered to kb/, as CLAUDE.md says: the conversation
   stays on this computer.

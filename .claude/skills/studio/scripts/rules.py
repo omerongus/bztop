@@ -32,13 +32,15 @@ READERS = {
     'cut': (), 'tr': (), 'diff': (), 'echo': (), 'printf': (), 'pwd': (),
     'stat': (), 'file': ('-C', '--compile'), 'du': (), 'basename': (),
     'dirname': (), 'true': (), 'nl': (), 'cmp': (), 'realpath': (),
+    'which': (), 'nproc': (), 'free': (),
     'rg': ('--pre', '--hostname-bin'), 'jq': (),
     'sort': ('-o', '--output', '--compress-program', '-T'),
     'find': ('-exec', '-execdir', '-ok', '-okdir', '-delete', '-fprint',
              '-fprint0', '-fprintf', '-fls'),
 }
 GIT_READERS = {'status', 'log', 'diff', 'show', 'blame', 'ls-files',
-               'rev-parse', 'shortlog', 'describe', 'ls-tree', 'cat-file'}
+               'rev-parse', 'shortlog', 'describe', 'ls-tree', 'cat-file',
+               'check-ignore'}
 GIT_RISKY = ('--output', '--ext-diff', '--textconv', '--exec')
 # Scripts of the project that agents run freely.
 TOOLS = re.compile(r'(\./)?(tools/run_tests\.sh'
@@ -48,6 +50,9 @@ TESTS = re.compile(r'(\./)?\.claude/skills/[\w-]+/tests(/[\w-]+\.py)?(::\w+)?')
 PACKAGES = {'pytest', 'numpy', 'scipy', 'pillow', 'shapely',
             'claude-agent-sdk'}
 SEPARATORS = {'|', '||', '&&', ';', '\n'}
+# D=build/shots; at the start: a short name that no program looks at.
+ASSIGN = re.compile(r'''\s*([A-Z]{1,2})=(["']?)([\w./ -]*)\2\s*(?:;|&&|\n)''')
+BRACES = re.compile(r'\{([\w-][\w.-]*(?:,[\w-][\w.-]*)+)\}')
 # Constructions this small reader of shell does not follow.
 OPAQUE = re.compile(r'`|\{|\$\(|\$\{|<\(|>\(|<<|\$[A-Za-z_@*]')
 
@@ -116,7 +121,8 @@ def decide(tool, data, root, taken=None):
 
 def may_run(command, root):
     """Free only if every part is a known reader or a tool of the project."""
-    if OPAQUE.search(command):
+    command = _fill_in(command)
+    if OPAQUE.search(_active(command)):
         return ASK, 'The command has parts that cannot be checked'
     try:
         lexer = shlex.shlex(command.replace('\\\n', ' ').replace('\n', ' ; '),
@@ -135,8 +141,46 @@ def may_run(command, root):
                     return verdict
             part = []
         else:
-            part.append(word)
+            part.extend(_expand(word))
     return ALLOW, ''
+
+
+def _fill_in(command):
+    """Puts the values of the first assignments where they are used."""
+    names = {}
+    while (m := ASSIGN.match(command)) and (m[2] or ' ' not in m[3]):
+        names[m[1]] = m[3]
+        command = command[m.end():]
+    if not names or "'" in command:             # not used inside '...'
+        return command
+    return re.sub(r'(?<!\\)\$(?:(\w+)|\{(\w+)\})',
+                  lambda m: names.get(m[1] or m[2], m[0]), command)
+
+
+def _active(command):
+    """The command without what is inert: '...' and names in {a,b}."""
+    out, quote, i = [], '', 0
+    while i < len(command):
+        c = command[i]
+        if quote != "'" and c == '\\':
+            out.append(command[i:i + 2])
+            i += 2
+            continue
+        if c in '"\'' and quote in ('', c):
+            quote = '' if quote else c
+        elif quote != "'":
+            out.append(c)
+        i += 1
+    return BRACES.sub('', ''.join(out))
+
+
+def _expand(word):
+    """a{b,c} -> ab ac"""
+    m = BRACES.search(word)
+    if not m:
+        return [word]
+    return [w for name in m[1].split(',')
+            for w in _expand(word[:m.start()] + name + word[m.end():])]
 
 
 def _may_run_one(words, root):
@@ -156,6 +200,10 @@ def _may_run_one(words, root):
         # Later paths would be relative to somewhere else.
         good = len(args) == 1 and inside(args[0], root) == Path('.')
         return (ALLOW, '') if good else (ASK, 'It leaves the project folder')
+    if name == 'set' and args == ['-e']:
+        return ALLOW, ''
+    if name in ('mkdir', 'cp'):
+        return _makes(name, args, root)
     if name in READERS:
         for a in args:
             if any(a == r or a.startswith(r + '=') or
@@ -175,6 +223,31 @@ def _may_run_one(words, root):
             return ASK, 'This git option can run or write something'
         return _reads(args[1:], root)
     return _project_tool(words)
+
+
+def _makes(name, args, root):
+    """New folders, and copies of single files, inside the project."""
+    if name == 'mkdir' and args[:1] == ['-p']:
+        args = args[1:]
+    if any(a.startswith('-') for a in args) \
+            or len(args) < (2 if name == 'cp' else 1):
+        return ASK, f'{name} with these options is not on the free list'
+    if name == 'mkdir':
+        written = args
+    else:
+        *sources, target = args
+        for a in sources:
+            if (verdict := may_read(a, root))[0] != ALLOW:
+                return verdict
+        # The target may be a folder.
+        written = [target, *(f'{target}/{Path(a).name}' for a in sources)]
+    for path in written:
+        if any(c in path for c in '*?[') or \
+                (verdict := may_write(path, root))[0] != ALLOW:
+            return ASK, f'{name} writes where it may not: {path}'
+    if name == 'cp' and any(c in a for a in args for c in '*?['):
+        return ASK, 'cp with a pattern is not on the free list'
+    return ALLOW, ''
 
 
 def _project_tool(words):

@@ -1,6 +1,6 @@
 ---
 name: graphics
-description: Design and generate all graphics for BZTOP (formerly SCRAPFRONT), the Godot hovertank action-RTS (repo bztop), in its locked pixel art style. Use it whenever the task touches how the game looks - new or changed units, ships, tanks, turrets, buildings, scrap, rocks, wrecks, sprite sheets, icons, effects, first-person models, unit cards, the scanner or target camera look, screen shaders - even if the user only says "add a new unit" or "the tank looks off" without mentioning art.
+description: Design and generate all graphics for BZTOP (formerly SCRAPFRONT), the Godot hovertank action-RTS (repo bztop), in its locked pixel art style. Use it whenever the task touches how the game looks - new or changed units, ships, tanks, turrets, buildings, scrap, rocks, wrecks, sprite sheets, icons, effects, first-person models, unit cards, the scanner or target camera look, screen shaders, the HUD, menus and maps - even if the user only says "add a new unit" or "the tank looks off" without mentioning art.
 ---
 
 # BZTOP graphics
@@ -46,7 +46,7 @@ Use it for every change to a unit. One call gives one picture (before and now, c
 
 ```bash
 W="uv run .claude/skills/graphics/scripts/workbench.py"    # from the repo root
-$W brute --shot a.png                             # last commit against the working files
+$W brute --shot build/shots/a.png                # last commit against the working files
 $W brute --shot a.png --set 'skull width=12'      # try a value; no file changes
 $W brute --shot a.png --sweep 'team sac=4,6,8'    # compare values in one picture
 $W brute --shot a.png --film                      # a glow that breathes: four moments of it
@@ -56,7 +56,7 @@ $W brute --set 'skull width=12' --save            # write the value into the par
 
 Options for `--shot`: `--before COMMIT`, `--lineup` (next to its relatives), `--ground terrain_swamp`, `--damage hurt`, `--team red`, `--heading 90`.
 
-The loop: shot, look at the game-size half first, find the wrong spot on the rulers (they are part-list coordinates), `--at` to find its code, edit, shot again. Write pictures to your scratch folder, not the repo.
+The loop: shot, look at the game-size half first, find the wrong spot on the rulers (they are part-list coordinates), `--at` to find its code, edit, shot again. Write pictures to `build/shots/`, which git ignores.
 
 **Knobs**: write a number as `knob('brute/skull length', 30, 15, 45)` (name, value, min, max) to use it with `--set` and `--sweep`. Outside the workbench it is just the number. Turn it back into a plain number once it is settled.
 
@@ -69,11 +69,30 @@ $W brute --ask 'Which draft?' --picture claws.png --picture jaws.png   # differe
 
 The question appears in BZTOP Studio (skill `studio`), and the answer arrives as a message. From a terminal add `--wait` in the background; `studio.py notes` lists what the owner left. A chosen value is kept with `--set ... --save`. Units whose glow breathes (material `glowhide`) move there. Record a decision that matters in `docs/design/factions.md`.
 
+## Screens: HUD, menus, maps, fights
+
+For everything that Godot draws itself. One call plays the real game up to a screen and gives one picture, before and now:
+
+```bash
+X="uv run .claude/skills/graphics/scripts/screens.py"      # from the repo root
+$X list                                            # screens and drafts
+$X hud --shot build/shots/a.png --panel TankPanel  # last commit against now, one panel enlarged
+$X critical --shot build/shots/a.png --before HEAD~3
+$X hud --panels                                    # panels, their size in px and the file that draws them
+$X hud --at .1 .95                                 # what stands at that spot of the picture
+```
+
+**Drafts.** To compare ideas, do not copy the project and do not change the game. Put the changed files in `build/drafts/NAME/`, each at its path in the project (`build/drafts/plates/ui/hud/tank_panel.gd`), and look at them with `--now draft:plates`, or two of them with `--before draft:a --now draft:b`. Ask the owner with one option per draft: `"show": {"screen": "critical", "panel": "TankPanel", "now": "draft:plates"}`. Then write the chosen one into the project.
+
+Check a change of the HUD in `hud`, `critical`, `selected` and `on_foot` at least. A screen that is missing goes into `scripts/screens.toml`, and how to reach it into a `state_` function of `screens.gd`.
+
 ## In the studio
 
-In the Art module the owner sees the unit now and before, moves the knobs, marks a spot or draws on it. With the message you get the source lines under the mark and a picture with the mark in pink: the drawing says more than the text. To show a unit use `show` in `show_owner` or `ask_owner`: `{"key": "brute", "values": {"brute/skull width": 9}}`, and `x`, `y` for a spot.
+In the Art module the owner sees the unit now and before, moves the knobs, marks a spot or draws on it. With the message you get the source lines under the mark and a picture with the mark in pink: the drawing says more than the text. In its half "Screens" the owner sees a screen of the game now and before; it follows the files as you save them. A mark there comes with the panel and the file that draws it. To show one: `{"screen": "hud", "panel": "TankPanel"}`, and optionally `before` and `now` (a commit or `draft:NAME`).
 
-How it fits together: `Library` is the part lists of one version, `Studio` draws and remembers baked sprites with the same `Scene` as `sf.py`, `report` is the drawing commands, `marked` what the owner points at; `module/` is the page. Tests: `tests/test_workbench.py`.
+To show a unit use `show` in `show_owner` or `ask_owner`: `{"key": "brute", "values": {"brute/skull width": 9}}`, and `x`, `y` for a spot.
+
+How it fits together: `Library` is the part lists of one version, `Studio` draws and remembers baked sprites with the same `Scene` as `sf.py`, `report` is the drawing commands, `marked` what the owner points at; `module/` is the page. `screens.py` takes pictures of the game with `screens.gd` in a copy of the project (`game.py` of the studio). Tests: `tests/`.
 
 ## Adding or changing something
 
@@ -96,4 +115,3 @@ How it fits together: `Library` is the part lists of one version, `Studio` draws
 ## Not settled yet
 
 - Final in-game sizes are set during implementation, but the Foundry stays a little bigger than the Factory.
-- Nothing has been run inside Godot yet. Start with one unit and one shader, and compare with `assets/reference/`.

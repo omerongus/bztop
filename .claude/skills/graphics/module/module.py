@@ -1,9 +1,15 @@
-"""The Art page: a unit now and before, sliders, and spots to point at."""
+"""The Art page: units with sliders, screens of the real game, both now and
+before, and spots to point at."""
 import json
+import threading
 import time
 import uuid
+from collections import defaultdict
+from pathlib import Path
 
+import game
 import places
+import screens
 import workbench as wb
 
 COMMITS = 20                                    # versions offered as "before"
@@ -61,5 +67,56 @@ def save(q):
     return {}
 
 
-GET = {'setup': setup, 'version': version, 'frame': frame}
-POST = {'mark': mark, 'save': save}
+# --- Screens ----------------------------------------------------------------
+
+shooting = defaultdict(threading.Lock)          # one per version of the game
+
+
+def screen_list(q):
+    return {'screens': [{'key': k, 'title': s['title'], 'group': s['group']}
+                        for k, s in screens.screens().items()],
+            'commits': screens.versions(COMMITS)}
+
+
+def screen_stamp(q):
+    """Changes with what the picture would show. Also today's drafts."""
+    return {'stamp': screens.stamp(q.get('version', '')),
+            'drafts': game.drafts()}
+
+
+def screen(q):
+    """One screen: its picture (a name for `picture`), panels and units."""
+    with shooting[q.get('version', '')]:
+        shot = screens.shoot(q['key'], q.get('version', ''))
+    return {**shot, 'picture': Path(shot['picture']).name,
+            'choices': list(dict.fromkeys(
+                p['type'] for p in screens.panels(shot)))}
+
+
+def picture(q):
+    file = places.LOCAL / 'screens' / Path(q['name']).name
+    if file.suffix != '.png' or not file.is_file():
+        raise ValueError('That picture is gone. Reload the page.')
+    return file.read_bytes(), 'image/png'
+
+
+def difference(q):
+    """The part that changed between two versions, or null."""
+    box = screens.changed(*(screens.shoot(q['key'], q.get(v, ''))
+                            for v in ('before', 'now')))
+    return box and list(box)
+
+
+def mark_screen(q):
+    text, marked = screens.marked(q['screen'], q.get('now', ''),
+                                  q.get('spots', []), q.get('strokes', []),
+                                  q.get('panel', ''))
+    name = f'{uuid.uuid4().hex[:12]}.png'
+    marked.save(places.files() / name)
+    return {'text': text, 'picture': name}
+
+
+GET = {'setup': setup, 'version': version, 'frame': frame,
+       'screen_list': screen_list, 'screen_stamp': screen_stamp,
+       'screen': screen, 'picture': picture, 'difference': difference}
+POST = {'mark': mark, 'save': save, 'mark_screen': mark_screen}

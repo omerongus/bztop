@@ -26,6 +26,12 @@ FREE = [
     'uv run --with pytest,numpy pytest .claude/skills/balance/tests -q',
     'timeout 60 tools/run_tests.sh', 'find . -name "*.gd"',
     'time ls | head', 'ls > notes.txt 2>&1', 'cd . ; ls', 'cat a \\\n b', 'tr a-z A-Z',
+    'which godot; nproc; free -g', 'git check-ignore scratch', 'set -e; ls',
+    'cat data/{a,b}.tres', "grep -n 'a{2}$' data/a.gd", "grep '`x`' a.gd",
+    'S=.claude/skills/balance; cat $S/SKILL.md',
+    'W="uv run .claude/skills/graphics/scripts/workbench.py"\n$W brute',
+    'D=build/drafts/a; mkdir -p $D/ui; cp data/a.gd ${D}/ui/a.gd',
+    'mkdir build', 'cp data/a.gd data/b.gd build/',
 ]
 ASKS = [
     'rm a.gd', 'rm -rf .', 'ls; rm a', 'ls && rm a', 'ls | xargs rm',
@@ -47,6 +53,14 @@ ASKS = [
     'cat {/etc/passwd,x}', 'cat ${HOME}/x',
     'uv run --with pytest,evil pytest .claude/skills/x/tests',
     'grep x --file=/etc/passwd', 'ls &> /tmp/x', 'env rm a', 'tee x',
+    'cat {..,x}/y', 'cat .en{v,w}', '{rm,ls} a', 'cat /{etc,x}/passwd',
+    'cat a{b,$(rm a)}', '''echo "it's $(rm a) it's"''', '''echo "'`rm a`'"''',
+    "echo \\'$(rm a)\\'", 'S=/etc; cat $S/passwd', 'S=rm; $S a',
+    'S=data; S=/etc; cat $S/passwd', 'ls; S=/etc; cat $S/x', 'S=$(rm a); ls',
+    'S="a;rm b"; ls', 'PATH=build; ls', 'LD=x ls', 'S=~; cat $S/x',
+    'mkdir /tmp/x', 'mkdir .git/x', 'cp a /tmp/a', 'cp /etc/passwd a',
+    'cp data/CLAUDE.md .', 'cp a .claude/settings.json', 'cp -r a b',
+    'cp .env a', 'cp data/* .', 'cp a', 'cp a way_out/b', 'set -o history',
     'time git push', 'time -o x ls', 'time',
 ]
 

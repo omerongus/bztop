@@ -1,0 +1,121 @@
+# Screens of the game that the Art module and screens.py can show.
+#
+#   [group.key]
+#   title = "..."       what the owner reads
+#   scene = "..."       default: the small skirmish map
+#   state = "hurt"      function state_hurt of screens.gd; default: none
+#   wait = 1.0          seconds in the scene before the state
+#   blue, red = "2 scout + brute"   units beside the player
+#   mission, wave       number of the mission (from 0) or endless wave
+#
+# Whole maps are added by themselves, from world/map_catalog.gd.
+
+[HUD.hud]
+title = "In a match"
+
+[HUD.hurt]
+title = "Damaged, half the ammo"
+state = "hurt"
+
+[HUD.critical]
+title = "Hull and ammo low"
+state = "critical"
+
+[HUD.destroyed]
+title = "Tank destroyed, pilot out"
+state = "destroyed"
+
+[HUD.on_foot]
+title = "Pilot on foot"
+state = "on_foot"
+
+[HUD.selected]
+title = "An army selected"
+state = "selected"
+blue = "5 light_tank + 2 scout + 2 rocket_tank + heavy_tank + artillery + harvester"
+
+[HUD.selected_one]
+title = "One tank selected"
+state = "selected_one"
+blue = "light_tank"
+
+[HUD.log]
+title = "Alert log open"
+state = "log"
+
+[HUD.controls]
+title = "Controls card"
+state = "controls"
+
+[HUD.mission]
+title = "In a campaign mission"
+scene = "res://world/campaign/mission_01.tscn"
+wait = 3.0
+
+[HUD.endless]
+title = "In an endless sector"
+scene = "res://endless/sector.tscn"
+wave = 5
+wait = 3.0
+
+[HUD.upgrades]
+title = "Endless upgrade cards"
+scene = "res://endless/sector.tscn"
+wave = 5
+state = "upgrades"
+
+[Menus.menu]
+title = "Main menu"
+scene = "res://ui/main_menu.tscn"
+wait = 2.0
+
+[Menus.training]
+title = "Training missions"
+scene = "res://ui/main_menu.tscn"
+state = "training"
+
+[Menus.campaign]
+title = "Campaign"
+scene = "res://ui/main_menu.tscn"
+state = "campaign"
+
+[Menus.endless_menu]
+title = "Endless setup"
+scene = "res://ui/main_menu.tscn"
+state = "endless"
+
+[Menus.skirmish]
+title = "Skirmish setup"
+scene = "res://ui/main_menu.tscn"
+state = "skirmish"
+
+[Menus.settings]
+title = "Settings"
+scene = "res://ui/main_menu.tscn"
+state = "settings"
+
+[Menus.pause]
+title = "Pause menu"
+state = "pause"
+
+[Menus.won]
+title = "Match won"
+state = "won"
+wait = 12.0
+
+[Menus.lost]
+title = "Match lost"
+state = "lost"
+wait = 12.0
+
+["The field".battle]
+title = "Two armies in a fight"
+blue = "4 light_tank + 2 rocket_tank + heavy_tank"
+red = "4 light_tank + 2 rocket_tank + heavy_tank"
+wait = 4.0
+
+["The field".brood_fight]
+title = "Core Guard against the Brood"
+blue = "4 light_tank + scout"
+red = "8 skitter + 3 stalker + brute"
+wait = 2.5

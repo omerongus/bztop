@@ -30,3 +30,17 @@
 .module-graphics label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
 .module-graphics select { max-width: 220px; }
 @media (max-width: 1450px) { .module-graphics main { grid-template-columns: 1fr; } }
+.module-graphics .halves { display: flex; gap: 8px; margin-bottom: 14px; }
+.module-graphics .halves [aria-pressed=true] { border-color: var(--main); color: var(--main); }
+.module-graphics [hidden] { display: none !important; }
+.module-graphics .two { display: grid; gap: 16px; }
+.module-graphics .two.beside { grid-template-columns: 1fr 1fr; }
+.module-graphics .screen { position: relative; overflow: hidden; background: var(--panel); min-height: 60px; }
+.module-graphics .screen img { position: absolute; display: block; max-width: none; user-select: none; }
+.module-graphics .screen.large img { image-rendering: pixelated; }
+.module-graphics .screen.busy img { opacity: .55; }
+.module-graphics [data-id=shot-now] { cursor: crosshair; touch-action: none; }
+.module-graphics .over { position: absolute; outline: 1px solid var(--main); pointer-events: none; }
+.module-graphics .over em { position: absolute; left: 0; bottom: 100%; background: #000c; color: #fff;
+       font: 12px/1.5 system-ui; padding: 0 5px; white-space: nowrap; }
+.module-graphics .errors { color: #ff8a70; white-space: pre-wrap; }
