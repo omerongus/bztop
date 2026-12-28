@@ -1,0 +1,70 @@
+{
+ "now": {
+  "rounds": 6,
+  "changes": {},
+  "duels": {
+   "brute": -0.41,
+   "skitter": -0.52,
+   "stalker": -0.4,
+   "heavy_tank": -0.15,
+   "light_tank": -0.57
+  },
+  "brood_vs_core": 0.064
+ },
+ "r40": {
+  "rounds": 6,
+  "changes": {
+   "rockets.splash_radius": 40.0
+  },
+  "duels": {
+   "brute": -0.13,
+   "skitter": -0.4,
+   "stalker": -0.35,
+   "heavy_tank": 0.01,
+   "light_tank": -0.51
+  },
+  "brood_vs_core": 0.058
+ },
+ "r60": {
+  "rounds": 6,
+  "changes": {
+   "rockets.splash_radius": 60.0
+  },
+  "duels": {
+   "brute": 0.1,
+   "skitter": -0.28,
+   "stalker": -0.23,
+   "heavy_tank": 0.19,
+   "light_tank": -0.43
+  },
+  "brood_vs_core": 0.054
+ },
+ "r80": {
+  "rounds": 6,
+  "changes": {
+   "rockets.splash_radius": 80.0
+  },
+  "duels": {
+   "brute": 0.24,
+   "skitter": -0.17,
+   "stalker": -0.22,
+   "heavy_tank": 0.33,
+   "light_tank": -0.39
+  },
+  "brood_vs_core": 0.05
+ },
+ "r110": {
+  "rounds": 6,
+  "changes": {
+   "rockets.splash_radius": 110.0
+  },
+  "duels": {
+   "brute": 0.39,
+   "skitter": -0.01,
+   "stalker": -0.04,
+   "heavy_tank": 0.24,
+   "light_tank": -0.29
+  },
+  "brood_vs_core": 0.03
+ }
+}

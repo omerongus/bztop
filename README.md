@@ -71,7 +71,14 @@ The full list of controls is in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#contro
 
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): running, releases, architecture, modules and conventions.
 - [docs/design/](docs/design/): the campaign and faction design documents.
-- `.claude/skills/graphics/`: the code that draws all the art. `uv run .claude/skills/graphics/scripts/workbench.py brute` opens a live page to design a unit.
+- **BZTOP Studio**: `python3 .claude/skills/studio/scripts/studio.py page` opens one local page to work with the agents of the project (Claude Code, `uv`, `bubblewrap` and `socat` needed). Each kind of work is a module, and each module belongs to a skill with its own command line tool:
+  - `.claude/skills/graphics/`: Art. The code that draws everything, with a live view of a unit, sliders and spots to mark.
+  - `.claude/skills/balance/`: Balance. Automatic battles, who beats whom, replays.
+  - `.claude/skills/analysis/`: Matches. Whole matches, computer against computer: length, turns, scrap, units that get stuck.
+  - `.claude/skills/levels/`: Maps. A map from above: scrap, routes, narrow places, fairness.
+  - `.claude/skills/sound/`: Sounds. Hear, measure and tune the synthesized effects.
+  - `.claude/skills/tasks/`: Tasks. `TODO.md` as a list, and handing a task to an agent.
+  - `.claude/skills/playtest/`: Playtest. Clips and reports of real matches.
 - `tools/`: the map, art and logo generators (`tools/make_logo.py` draws the logo above).
 
 ## License

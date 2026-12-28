@@ -1,0 +1,42 @@
+# The units balance.py compares, by faction. A new faction is a new section:
+# its keys are the file names in data/buildables/ (or the keys of Brood.SCENES).
+# The first unit of a pair in [[goal]] is expected to win at equal scrap.
+
+[core_guard]
+title = "Core Guard"
+units = ["scout", "light_tank", "rocket_tank", "heavy_tank", "assault_tank",
+         "artillery", "sentry"]
+
+# Armies a player of the faction would build, as shares of the scrap.
+# `balance.py mix` fights every one of a faction against every one of another.
+[core_guard.mixes]
+line = {light_tank = 0.5, heavy_tank = 0.5}
+combined = {scout = 0.15, light_tank = 0.35, rocket_tank = 0.2, heavy_tank = 0.3}
+siege = {light_tank = 0.3, assault_tank = 0.5, artillery = 0.2}
+
+[brood]
+title = "Brood"
+units = ["skitter", "stalker", "brute"]
+
+[brood.mixes]
+swarm = {skitter = 0.6, stalker = 0.4}
+pack = {skitter = 0.35, stalker = 0.35, brute = 0.3}
+heavy = {stalker = 0.4, brute = 0.6}
+
+# What the owner wants a match-up to be. `balance.py goals` checks them.
+# Score: -1 (a is wiped out, b untouched) to +1 (the opposite).
+# Only add what is decided, and say where. Two factions instead of two units:
+# the mean of their mixed armies.
+
+[[goal]]
+a = "brood"
+b = "core_guard"
+min = -0.15
+max = 0.15
+why = "Even as a faction, single match-ups may be lopsided (owner, 2026-12-28)"
+
+[[goal]]
+a = "rocket_tank"
+b = "heavy_tank"
+min = 0.2
+why = "Rockets are the counter to armour (kb/experiments/2026-12-27-balance-duels.md)"

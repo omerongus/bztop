@@ -1,5 +1,6 @@
 # Knowledge base index
 
+- `decisions/2026-12-28-studio-team.md` - Studio becomes a team: sandbox instead of approvals, jobs with their own copy, the new page, Producer leads with tests and review, new members; stages and what was tried
 - `gotchas/web-build-no-sound.md` - Web build silent: runtime-added SFX bus silences Master on web; fixed by declaring the bus in default_bus_layout.tres
 - `gotchas/pages-wasm-empty-body.md` - Pages stuck on the loading screen: index.wasm served empty to gzip clients; fixed by a fresh deploy (v0.1.4)
 - `howto/run-tests.md` - `tools/run_tests.sh`: every test headless, in parallel (about 40 s); also runs in CI
@@ -13,6 +14,16 @@
 - `decisions/2026-12-27-todo-owner-calls.md` - Choices made for the owner in TODO 1-5: speed, picks, upgrades, modifiers, directional damage
 - `experiments/2026-12-27-balance-duels.md` - Equal-scrap duels before and after the balance pass; sniping; wall corners
 - `experiments/2026-12-27-performance.md` - Frame times in big fights, what was slow and what is left
+- `howto/balance-tool.md` - Automatic battles to measure units and factions: timings, and what made fights unreliable
+- `decisions/2026-12-28-balance-tool.md` - Why balance is measured in the real game; the owner's goal for the Brood
+- `howto/studio.md` - The page to work with the agents: start it, where things are kept, what was checked, limits
+- `howto/game-screens.md` - See HUD, menus, maps and fights now and before; drafts that do not touch the game
+- `decisions/2026-12-28-studio.md` - Why one page with modules in skills, and why the Agent SDK
+- `experiments/2026-12-28-brood-balance.md` - Why the Brood lose at equal scrap (they die on the way); Blend chosen and applied, waves rescaled
+- `decisions/2026-12-28-tank-panel-gauges.md` - Hull as armour plates, number in the header, why the panel is narrower
+- `experiments/2026-12-28-rocket-splash.md` - Splash on direct rocket hits: 60 px chosen, even with Brutes, a small edge on Heavy Tanks
+- `experiments/2026-12-28-selecting-units-away.md` - Five HUD drafts to select units far away: cards, large map, flags, roll call, cameras
+- `decisions/2026-12-28-squads.md` - Units are selected by squad (cards, roll call, command map): rules, keys, cost, what is not verified
 - `decisions/2026-12-28-issue-79.md` - Salvador's playtest: new tank for a stranded pilot, build limits per step, mission 1 without hard lock
 - `gotchas/units-get-stuck.md` - Harvesters that stop for ever: two causes, the fixes and how it was measured
 - `gotchas/question-mark-key.md` - "?" and other signs: compare the typed character, not the key code

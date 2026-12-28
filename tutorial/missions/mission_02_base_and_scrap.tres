@@ -12,7 +12,7 @@ goal_count = 8
 
 [sub_resource type="Resource" id="s2"]
 script = ExtResource("2_step")
-text = "Your Foundry (west) starts PACKED and builds nothing. {command_mode}+click it, or click its button in the roster at the bottom, then press {order_hold} to deploy it."
+text = "Your Foundry (west) starts PACKED and builds nothing. {command_mode}+click it, or click its tile at the bottom, then press {order_hold} to deploy it."
 keys = "{command_mode}+click  ·  {order_hold}"
 goal = &"foundry_deployed"
 

@@ -1,0 +1,7 @@
+.module-levels header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.module-levels .pictures { display: flex; flex-wrap: wrap; gap: 12px; }
+.module-levels figure { margin: 0; flex: 1 1 420px; }
+.module-levels img { width: 100%; display: block; }
+.module-levels .map { position: relative; cursor: crosshair; }
+.module-levels i { position: absolute; width: 18px; height: 18px; margin: -9px; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px #000; pointer-events: none; }
+.module-levels pre { white-space: pre-wrap; }

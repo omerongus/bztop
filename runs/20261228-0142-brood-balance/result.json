@@ -1,0 +1,1199 @@
+{
+ "commit": "11d506e",
+ "godot": "4.8",
+ "first_seed": 1000,
+ "rounds": 12,
+ "candidates": {
+  "now": {
+   "changes": {},
+   "mean": -0.636,
+   "error": 0.01,
+   "mixes": [
+    {
+     "a": "swarm",
+     "b": "line",
+     "army_a": {
+      "skitter": 24,
+      "stalker": 8
+     },
+     "army_b": {
+      "light_tank": 9,
+      "heavy_tank": 4
+     },
+     "score": -0.601,
+     "error": 0.023,
+     "rounds": 12,
+     "won_a": 0,
+     "seconds": 7.168,
+     "first_hit": 0.61,
+     "alive_a": 0.0,
+     "alive_b": 10.667,
+     "dealt_a": {
+      "skitter": 100,
+      "stalker": 101
+     },
+     "dealt_b": {
+      "heavy_tank": 428,
+      "light_tank": 1069
+     }
+    },
+    {
+     "a": "swarm",
+     "b": "combined",
+     "army_a": {
+      "skitter": 24,
+      "stalker": 8
+     },
+     "army_b": {
+      "scout": 3,
+      "light_tank": 5,
+      "rocket_tank": 2,
+      "heavy_tank": 3
+     },
+     "score": -0.571,
+     "error": 0.025,
+     "rounds": 12,
+     "won_a": 0,
+     "seconds": 8.228,
+     "first_hit": 0.703,
+     "alive_a": 0.0,
+     "alive_b": 10.083,
+     "dealt_a": {
+      "skitter": 111,
+      "stalker": 109
+     },
+     "dealt_b": {
+      "heavy_tank": 405,
+      "light_tank": 638,
+      "rocket_tank": 201,
+      "scout": 196
+     }
+    },
+    {
+     "a": "swarm",
+     "b": "siege",
+     "army_a": {
+      "skitter": 24,
+      "stalker": 8
+     },
+     "army_b": {
+      "light_tank": 4,
+      "assault_tank": 3,
+      "artillery": 3
+     },
+     "score": -0.729,
+     "error": 0.023,
+     "rounds": 12,
+     "won_a": 0,
+     "seconds": 14.299,
+     "first_hit": 0.965,
+     "alive_a": 0.083,
+     "alive_b": 8.417,
+     "dealt_a": {
+      "skitter": 134,
+      "stalker": 108
+     },
+     "dealt_b": {
+      "artillery": 311,
+      "assault_tank": 433,
+      "light_tank": 717
+     }
+    },
+    {
+     "a": "pack",
+     "b": "line",
+     "army_a": {
+      "skitter": 13,
+      "stalker": 7,
+      "brute": 3
+     },
+     "army_b": {
+      "light_tank": 9,
+      "heavy_tank": 4
+     },
+     "score": -0.595,
+     "error": 0.028,
+     "rounds": 12,
+     "won_a": 0,
+     "seconds": 7.019,
+     "first_hit": 0.792,
+     "alive_a": 0.0,
+     "alive_b": 10.583,
+     "dealt_a": {
+      "brute": 149,
+      "skitter": 40,
+      "stalker": 85
+     },
+     "dealt_b": {
+      "heavy_tank": 536,
+      "light_tank": 1268
+     }
+    },
+    {
+     "a": "pack",
+     "b": "combined",
+     "army_a": {
+      "skitter": 13,
+      "stalker": 7,
+      "brute": 3
+     },
+     "army_b": {
+      "scout": 3,
+      "light_tank": 5,
+      "rocket_tank": 2,
+      "heavy_tank": 3
+     },
+     "score": -0.551,
+     "error": 0.028,
+     "rounds": 12,
+     "won_a": 0,
+     "seconds": 9.082,
+     "first_hit": 0.689,
+     "alive_a": 0.0,
+     "alive_b": 9.667,
+     "dealt_a": {
+      "brute": 102,
+      "skitter": 45,
+      "stalker": 83
+     },
+     "dealt_b": {
+      "heavy_tank": 487,
+      "light_tank": 813,
+      "rocket_tank": 293,
+      "scout": 188
+     }
+    },
+    {
+     "a": "pack",
+     "b": "siege",
+     "army_a": {
+      "skitter": 13,
+      "stalker": 7,
+      "brute": 3
+     },
+     "army_b": {
+      "light_tank": 4,
+      "assault_tank": 3,
+      "artillery": 3
+     },
+     "score": -0.711,
+     "error": 0.023,
+     "rounds": 12,
+     "won_a": 0,
+     "seconds": 10.714,
+     "first_hit": 0.951,
+     "alive_a": 0.0,
+     "alive_b": 8.333,
+     "dealt_a": {
+      "brute": 184,
+      "skitter": 33,
+      "stalker": 87
+     },
+     "dealt_b": {
+      "artillery": 289,
+      "assault_tank": 632,
+      "light_tank": 896
+     }
+    },
+    {
+     "a": "heavy",
+     "b": "line",
+     "army_a": {
+      "stalker": 9,
+      "brute": 5
+     },
+     "army_b": {
+      "light_tank": 9,
+      "heavy_tank": 4
+     },
+     "score": -0.642,
+     "error": 0.031,
+     "rounds": 12,
+     "won_a": 0,
+     "seconds": 7.385,
+     "first_hit": 0.726,
+     "alive_a": 0.0,
+     "alive_b": 10.667,
+     "dealt_a": {
+      "brute": 157,
+      "stalker": 63
+     },
+     "dealt_b": {
+      "heavy_tank": 670,
+      "light_tank": 1407
+     }
+    },
+    {
+     "a": "heavy",
+     "b": "combined",
+     "army_a": {
+      "stalker": 9,
+      "brute": 5
+     },
+     "army_b": {
+      "scout": 3,
+      "light_tank": 5,
+      "rocket_tank": 2,
+      "heavy_tank": 3
+     },
+     "score": -0.593,
+     "error": 0.038,
+     "rounds": 12,
+     "won_a": 0,
+     "seconds": 14.632,
+     "first_hit": 0.644,
+     "alive_a": 0.083,
+     "alive_b": 10.083,
+     "dealt_a": {
+      "brute": 194,
+      "stalker": 65
+     },
+     "dealt_b": {
+      "heavy_tank": 569,
+      "light_tank": 888,
+      "rocket_tank": 362,
+      "scout": 222
+     }
+    },
+    {
+     "a": "heavy",
+     "b": "siege",
+     "army_a": {
+      "stalker": 9,
+      "brute": 5
+     },
+     "army_b": {
+      "light_tank": 4,
+      "assault_tank": 3,
+      "artillery": 3
+     },
+     "score": -0.729,
+     "error": 0.039,
+     "rounds": 12,
+     "won_a": 0,
+     "seconds": 19.329,
+     "first_hit": 1.007,
+     "alive_a": 0.167,
+     "alive_b": 8.333,
+     "dealt_a": {
+      "brute": 234,
+      "stalker": 114
+     },
+     "dealt_b": {
+      "artillery": 368,
+      "assault_tank": 726,
+      "light_tank": 949
+     }
+    }
+   ],
+   "defence_left": {
+    "1": 0.79,
+    "2": 0.56,
+    "3": 0.39,
+    "4": 0.14,
+    "5": 0.04,
+    "6": 0.01
+   }
+  },
+  "numbers": {
+   "changes": {
+    "skitter.scrap_value": 8.0,
+    "stalker.scrap_value": 16.0,
+    "brute.scrap_value": 36.0
+   },
+   "mean": 0.021,
+   "error": 0.014,
+   "mixes": [
+    {
+     "a": "swarm",
+     "b": "line",
+     "army_a": {
+      "skitter": 60,
+      "stalker": 20
+     },
+     "army_b": {
+      "light_tank": 9,
+      "heavy_tank": 4
+     },
+     "score": -0.185,
+     "error": 0.025,
+     "rounds": 12,
+     "won_a": 0,
+     "seconds": 23.451,
+     "first_hit": 0.768,
+     "alive_a": 0.167,
+     "alive_b": 4.5,
+     "dealt_a": {
+      "skitter": 497,
+      "stalker": 424
+     },
+     "dealt_b": {
+      "heavy_tank": 1326,
+      "light_tank": 1850
+     }
+    },
+    {
+     "a": "swarm",
+     "b": "combined",
+     "army_a": {
+      "skitter": 60,
+      "stalker": 20
+     },
+     "army_b": {
+      "scout": 3,
+      "light_tank": 5,
+      "rocket_tank": 2,
+      "heavy_tank": 3
+     },
+     "score": -0.051,
+     "error": 0.033,
+     "rounds": 12,
+     "won_a": 4,
+     "seconds": 31.039,
+     "first_hit": 0.725,
+     "alive_a": 3.5,
+     "alive_b": 2.0,
+     "dealt_a": {
+      "skitter": 591,
+      "stalker": 454
+     },
+     "dealt_b": {
+      "heavy_tank": 1092,
+      "light_tank": 1145,
+      "rocket_tank": 369,
+      "scout": 190
+     }
+    },
+    {
+     "a": "swarm",
+     "b": "siege",
+     "army_a": {
+      "skitter": 60,
+      "stalker": 20
+     },
+     "army_b": {
+      "light_tank": 4,
+      "assault_tank": 3,
+      "artillery": 3
+     },
+     "score": -0.076,
+     "error": 0.038,
+     "rounds": 12,
+     "won_a": 4,
+     "seconds": 47.264,
+     "first_hit": 0.957,
+     "alive_a": 4.333,
+     "alive_b": 2.083,
+     "dealt_a": {
+      "skitter": 653,
+      "stalker": 917
+     },
+     "dealt_b": {
+      "artillery": 629,
+      "assault_tank": 1281,
+      "light_tank": 764
+     }
+    },
+    {
+     "a": "pack",
+     "b": "line",
+     "army_a": {
+      "skitter": 35,
+      "stalker": 17,
+      "brute": 7
+     },
+     "army_b": {
+      "light_tank": 9,
+      "heavy_tank": 4
+     },
+     "score": 0.029,
+     "error": 0.054,
+     "rounds": 12,
+     "won_a": 5,
+     "seconds": 36.085,
+     "first_hit": 0.676,
+     "alive_a": 6.333,
+     "alive_b": 1.583,
+     "dealt_a": {
+      "brute": 600,
+      "skitter": 250,
+      "stalker": 378
+     },
+     "dealt_b": {
+      "heavy_tank": 1472,
+      "light_tank": 2090
+     }
+    },
+    {
+     "a": "pack",
+     "b": "combined",
+     "army_a": {
+      "skitter": 35,
+      "stalker": 17,
+      "brute": 7
+     },
+     "army_b": {
+      "scout": 3,
+      "light_tank": 5,
+      "rocket_tank": 2,
+      "heavy_tank": 3
+     },
+     "score": 0.106,
+     "error": 0.033,
+     "rounds": 12,
+     "won_a": 10,
+     "seconds": 42.125,
+     "first_hit": 0.699,
+     "alive_a": 9.167,
+     "alive_b": 1.25,
+     "dealt_a": {
+      "brute": 608,
+      "skitter": 274,
+      "stalker": 287
+     },
+     "dealt_b": {
+      "heavy_tank": 1204,
+      "light_tank": 1258,
+      "rocket_tank": 437,
+      "scout": 212
+     }
+    },
+    {
+     "a": "pack",
+     "b": "siege",
+     "army_a": {
+      "skitter": 35,
+      "stalker": 17,
+      "brute": 7
+     },
+     "army_b": {
+      "light_tank": 4,
+      "assault_tank": 3,
+      "artillery": 3
+     },
+     "score": 0.236,
+     "error": 0.042,
+     "rounds": 12,
+     "won_a": 12,
+     "seconds": 40.375,
+     "first_hit": 0.964,
+     "alive_a": 16.583,
+     "alive_b": 0.5,
+     "dealt_a": {
+      "brute": 989,
+      "skitter": 300,
+      "stalker": 467
+     },
+     "dealt_b": {
+      "artillery": 601,
+      "assault_tank": 1028,
+      "light_tank": 830
+     }
+    },
+    {
+     "a": "heavy",
+     "b": "line",
+     "army_a": {
+      "stalker": 20,
+      "brute": 13
+     },
+     "army_b": {
+      "light_tank": 7,
+      "heavy_tank": 5
+     },
+     "score": -0.091,
+     "error": 0.057,
+     "rounds": 12,
+     "won_a": 3,
+     "seconds": 31.09,
+     "first_hit": 0.917,
+     "alive_a": 3.083,
+     "alive_b": 3.583,
+     "dealt_a": {
+      "brute": 928,
+      "stalker": 286
+     },
+     "dealt_b": {
+      "heavy_tank": 2172,
+      "light_tank": 2342
+     }
+    },
+    {
+     "a": "heavy",
+     "b": "combined",
+     "army_a": {
+      "stalker": 20,
+      "brute": 13
+     },
+     "army_b": {
+      "scout": 3,
+      "light_tank": 5,
+      "rocket_tank": 2,
+      "heavy_tank": 3
+     },
+     "score": 0.019,
+     "error": 0.056,
+     "rounds": 12,
+     "won_a": 7,
+     "seconds": 44.636,
+     "first_hit": 0.633,
+     "alive_a": 5.583,
+     "alive_b": 2.25,
+     "dealt_a": {
+      "brute": 882,
+      "stalker": 247
+     },
+     "dealt_b": {
+      "heavy_tank": 1412,
+      "light_tank": 1712,
+      "rocket_tank": 778,
+      "scout": 321
+     }
+    },
+    {
+     "a": "heavy",
+     "b": "siege",
+     "army_a": {
+      "stalker": 20,
+      "brute": 13
+     },
+     "army_b": {
+      "light_tank": 5,
+      "assault_tank": 3,
+      "artillery": 2
+     },
+     "score": 0.205,
+     "error": 0.03,
+     "rounds": 12,
+     "won_a": 11,
+     "seconds": 45.376,
+     "first_hit": 0.999,
+     "alive_a": 13.25,
+     "alive_b": 1.0,
+     "dealt_a": {
+      "brute": 1410,
+      "stalker": 329
+     },
+     "dealt_b": {
+      "artillery": 609,
+      "assault_tank": 1152,
+      "light_tank": 1537
+     }
+    }
+   ],
+   "defence_left": {
+    "1": 0.76,
+    "2": 0.62,
+    "3": 0.32,
+    "4": 0.16,
+    "5": 0.01,
+    "6": 0.01
+   }
+  },
+  "blitz": {
+   "changes": {
+    "skitter.max_speed": 510.0,
+    "stalker.max_speed": 405.0,
+    "brute.max_speed": 255.0,
+    "skitter.max_health": 55.0,
+    "stalker.max_health": 135.0,
+    "brute.max_health": 390.0,
+    "bite.damage": 30.0,
+    "acid_spit.damage": 48.0,
+    "scythes.damage": 135.0
+   },
+   "mean": 0.06,
+   "error": 0.015,
+   "mixes": [
+    {
+     "a": "swarm",
+     "b": "line",
+     "army_a": {
+      "skitter": 24,
+      "stalker": 8
+     },
+     "army_b": {
+      "light_tank": 9,
+      "heavy_tank": 4
+     },
+     "score": -0.208,
+     "error": 0.023,
+     "rounds": 12,
+     "won_a": 0,
+     "seconds": 18.831,
+     "first_hit": 0.638,
+     "alive_a": 0.167,
+     "alive_b": 5.333,
+     "dealt_a": {
+      "skitter": 440,
+      "stalker": 469
+     },
+     "dealt_b": {
+      "heavy_tank": 801,
+      "light_tank": 1258
+     }
+    },
+    {
+     "a": "swarm",
+     "b": "combined",
+     "army_a": {
+      "skitter": 24,
+      "stalker": 8
+     },
+     "army_b": {
+      "scout": 3,
+      "light_tank": 5,
+      "rocket_tank": 2,
+      "heavy_tank": 3
+     },
+     "score": -0.087,
+     "error": 0.027,
+     "rounds": 12,
+     "won_a": 2,
+     "seconds": 26.561,
+     "first_hit": 0.669,
+     "alive_a": 0.833,
+     "alive_b": 2.917,
+     "dealt_a": {
+      "skitter": 467,
+      "stalker": 543
+     },
+     "dealt_b": {
+      "heavy_tank": 664,
+      "light_tank": 827,
+      "rocket_tank": 226,
+      "scout": 208
+     }
+    },
+    {
+     "a": "swarm",
+     "b": "siege",
+     "army_a": {
+      "skitter": 24,
+      "stalker": 8
+     },
+     "army_b": {
+      "light_tank": 4,
+      "assault_tank": 3,
+      "artillery": 3
+     },
+     "score": -0.016,
+     "error": 0.053,
+     "rounds": 12,
+     "won_a": 6,
+     "seconds": 34.238,
+     "first_hit": 0.881,
+     "alive_a": 3.75,
+     "alive_b": 1.417,
+     "dealt_a": {
+      "skitter": 701,
+      "stalker": 798
+     },
+     "dealt_b": {
+      "artillery": 416,
+      "assault_tank": 769,
+      "light_tank": 476
+     }
+    },
+    {
+     "a": "pack",
+     "b": "line",
+     "army_a": {
+      "skitter": 13,
+      "stalker": 7,
+      "brute": 3
+     },
+     "army_b": {
+      "light_tank": 9,
+      "heavy_tank": 4
+     },
+     "score": 0.025,
+     "error": 0.052,
+     "rounds": 12,
+     "won_a": 7,
+     "seconds": 26.361,
+     "first_hit": 0.753,
+     "alive_a": 2.75,
+     "alive_b": 2.0,
+     "dealt_a": {
+      "brute": 707,
+      "skitter": 182,
+      "stalker": 326
+     },
+     "dealt_b": {
+      "heavy_tank": 874,
+      "light_tank": 1357
+     }
+    },
+    {
+     "a": "pack",
+     "b": "combined",
+     "army_a": {
+      "skitter": 13,
+      "stalker": 7,
+      "brute": 3
+     },
+     "army_b": {
+      "scout": 3,
+      "light_tank": 5,
+      "rocket_tank": 2,
+      "heavy_tank": 3
+     },
+     "score": 0.048,
+     "error": 0.046,
+     "rounds": 12,
+     "won_a": 8,
+     "seconds": 28.41,
+     "first_hit": 0.682,
+     "alive_a": 3.25,
+     "alive_b": 1.167,
+     "dealt_a": {
+      "brute": 559,
+      "skitter": 169,
+      "stalker": 417
+     },
+     "dealt_b": {
+      "heavy_tank": 715,
+      "light_tank": 970,
+      "rocket_tank": 320,
+      "scout": 156
+     }
+    },
+    {
+     "a": "pack",
+     "b": "siege",
+     "army_a": {
+      "skitter": 13,
+      "stalker": 7,
+      "brute": 3
+     },
+     "army_b": {
+      "light_tank": 4,
+      "assault_tank": 3,
+      "artillery": 3
+     },
+     "score": 0.34,
+     "error": 0.03,
+     "rounds": 12,
+     "won_a": 12,
+     "seconds": 15.036,
+     "first_hit": 0.883,
+     "alive_a": 8.75,
+     "alive_b": 0.0,
+     "dealt_a": {
+      "brute": 1118,
+      "skitter": 291,
+      "stalker": 398
+     },
+     "dealt_b": {
+      "artillery": 291,
+      "assault_tank": 572,
+      "light_tank": 522
+     }
+    },
+    {
+     "a": "heavy",
+     "b": "line",
+     "army_a": {
+      "stalker": 9,
+      "brute": 5
+     },
+     "army_b": {
+      "light_tank": 9,
+      "heavy_tank": 4
+     },
+     "score": 0.015,
+     "error": 0.073,
+     "rounds": 12,
+     "won_a": 7,
+     "seconds": 16.344,
+     "first_hit": 0.701,
+     "alive_a": 2.583,
+     "alive_b": 2.167,
+     "dealt_a": {
+      "brute": 879,
+      "stalker": 293
+     },
+     "dealt_b": {
+      "heavy_tank": 932,
+      "light_tank": 1584
+     }
+    },
+    {
+     "a": "heavy",
+     "b": "combined",
+     "army_a": {
+      "stalker": 9,
+      "brute": 5
+     },
+     "army_b": {
+      "scout": 3,
+      "light_tank": 5,
+      "rocket_tank": 2,
+      "heavy_tank": 3
+     },
+     "score": 0.05,
+     "error": 0.045,
+     "rounds": 12,
+     "won_a": 8,
+     "seconds": 33.925,
+     "first_hit": 0.658,
+     "alive_a": 2.833,
+     "alive_b": 1.75,
+     "dealt_a": {
+      "brute": 788,
+      "stalker": 325
+     },
+     "dealt_b": {
+      "heavy_tank": 725,
+      "light_tank": 1123,
+      "rocket_tank": 369,
+      "scout": 263
+     }
+    },
+    {
+     "a": "heavy",
+     "b": "siege",
+     "army_a": {
+      "stalker": 9,
+      "brute": 5
+     },
+     "army_b": {
+      "light_tank": 4,
+      "assault_tank": 3,
+      "artillery": 3
+     },
+     "score": 0.369,
+     "error": 0.038,
+     "rounds": 12,
+     "won_a": 12,
+     "seconds": 18.283,
+     "first_hit": 0.935,
+     "alive_a": 8.333,
+     "alive_b": 0.083,
+     "dealt_a": {
+      "brute": 1374,
+      "stalker": 400
+     },
+     "dealt_b": {
+      "artillery": 296,
+      "assault_tank": 606,
+      "light_tank": 626
+     }
+    }
+   ],
+   "defence_left": {
+    "1": 0.51,
+    "2": 0.0,
+    "3": 0.0,
+    "4": 0.0,
+    "5": 0.0,
+    "6": 0.0
+   }
+  },
+  "blend": {
+   "changes": {
+    "skitter.scrap_value": 12.0,
+    "stalker.scrap_value": 24.0,
+    "brute.scrap_value": 54.0,
+    "skitter.max_health": 45.0,
+    "stalker.max_health": 115.0,
+    "brute.max_health": 340.0,
+    "bite.damage": 15.0,
+    "acid_spit.damage": 24.0,
+    "scythes.damage": 68.0,
+    "skitter.max_speed": 410.0,
+    "stalker.max_speed": 325.0,
+    "brute.max_speed": 205.0
+   },
+   "mean": 0.05,
+   "error": 0.015,
+   "mixes": [
+    {
+     "a": "swarm",
+     "b": "line",
+     "army_a": {
+      "skitter": 40,
+      "stalker": 13
+     },
+     "army_b": {
+      "light_tank": 7,
+      "heavy_tank": 5
+     },
+     "score": -0.167,
+     "error": 0.035,
+     "rounds": 12,
+     "won_a": 2,
+     "seconds": 20.186,
+     "first_hit": 0.806,
+     "alive_a": 0.5,
+     "alive_b": 3.833,
+     "dealt_a": {
+      "skitter": 553,
+      "stalker": 517
+     },
+     "dealt_b": {
+      "heavy_tank": 1501,
+      "light_tank": 1183
+     }
+    },
+    {
+     "a": "swarm",
+     "b": "combined",
+     "army_a": {
+      "skitter": 40,
+      "stalker": 13
+     },
+     "army_b": {
+      "scout": 3,
+      "light_tank": 5,
+      "rocket_tank": 2,
+      "heavy_tank": 3
+     },
+     "score": -0.107,
+     "error": 0.029,
+     "rounds": 12,
+     "won_a": 1,
+     "seconds": 27.597,
+     "first_hit": 0.647,
+     "alive_a": 0.583,
+     "alive_b": 3.583,
+     "dealt_a": {
+      "skitter": 505,
+      "stalker": 450
+     },
+     "dealt_b": {
+      "heavy_tank": 997,
+      "light_tank": 1057,
+      "rocket_tank": 258,
+      "scout": 261
+     }
+    },
+    {
+     "a": "swarm",
+     "b": "siege",
+     "army_a": {
+      "skitter": 40,
+      "stalker": 13
+     },
+     "army_b": {
+      "light_tank": 5,
+      "assault_tank": 3,
+      "artillery": 2
+     },
+     "score": -0.086,
+     "error": 0.045,
+     "rounds": 12,
+     "won_a": 3,
+     "seconds": 41.307,
+     "first_hit": 0.914,
+     "alive_a": 3.25,
+     "alive_b": 2.167,
+     "dealt_a": {
+      "skitter": 671,
+      "stalker": 892
+     },
+     "dealt_b": {
+      "artillery": 333,
+      "assault_tank": 1123,
+      "light_tank": 831
+     }
+    },
+    {
+     "a": "pack",
+     "b": "line",
+     "army_a": {
+      "skitter": 24,
+      "stalker": 12,
+      "brute": 4
+     },
+     "army_b": {
+      "light_tank": 7,
+      "heavy_tank": 5
+     },
+     "score": -0.057,
+     "error": 0.056,
+     "rounds": 12,
+     "won_a": 2,
+     "seconds": 30.397,
+     "first_hit": 0.733,
+     "alive_a": 2.583,
+     "alive_b": 3.0,
+     "dealt_a": {
+      "brute": 607,
+      "skitter": 234,
+      "stalker": 358
+     },
+     "dealt_b": {
+      "heavy_tank": 1565,
+      "light_tank": 1604
+     }
+    },
+    {
+     "a": "pack",
+     "b": "combined",
+     "army_a": {
+      "skitter": 24,
+      "stalker": 12,
+      "brute": 4
+     },
+     "army_b": {
+      "scout": 3,
+      "light_tank": 5,
+      "rocket_tank": 2,
+      "heavy_tank": 3
+     },
+     "score": 0.049,
+     "error": 0.054,
+     "rounds": 12,
+     "won_a": 8,
+     "seconds": 25.993,
+     "first_hit": 0.729,
+     "alive_a": 5.0,
+     "alive_b": 1.417,
+     "dealt_a": {
+      "brute": 594,
+      "skitter": 210,
+      "stalker": 327
+     },
+     "dealt_b": {
+      "heavy_tank": 870,
+      "light_tank": 1326,
+      "rocket_tank": 434,
+      "scout": 214
+     }
+    },
+    {
+     "a": "pack",
+     "b": "siege",
+     "army_a": {
+      "skitter": 24,
+      "stalker": 12,
+      "brute": 4
+     },
+     "army_b": {
+      "light_tank": 5,
+      "assault_tank": 3,
+      "artillery": 2
+     },
+     "score": 0.237,
+     "error": 0.03,
+     "rounds": 12,
+     "won_a": 12,
+     "seconds": 42.924,
+     "first_hit": 0.921,
+     "alive_a": 13.0,
+     "alive_b": 0.667,
+     "dealt_a": {
+      "brute": 874,
+      "skitter": 318,
+      "stalker": 585
+     },
+     "dealt_b": {
+      "artillery": 303,
+      "assault_tank": 843,
+      "light_tank": 850
+     }
+    },
+    {
+     "a": "heavy",
+     "b": "line",
+     "army_a": {
+      "stalker": 13,
+      "brute": 9
+     },
+     "army_b": {
+      "light_tank": 9,
+      "heavy_tank": 4
+     },
+     "score": 0.091,
+     "error": 0.042,
+     "rounds": 12,
+     "won_a": 8,
+     "seconds": 40.178,
+     "first_hit": 0.688,
+     "alive_a": 5.083,
+     "alive_b": 1.583,
+     "dealt_a": {
+      "brute": 984,
+      "stalker": 318
+     },
+     "dealt_b": {
+      "heavy_tank": 1208,
+      "light_tank": 2405
+     }
+    },
+    {
+     "a": "heavy",
+     "b": "combined",
+     "army_a": {
+      "stalker": 13,
+      "brute": 9
+     },
+     "army_b": {
+      "scout": 3,
+      "light_tank": 5,
+      "rocket_tank": 2,
+      "heavy_tank": 3
+     },
+     "score": 0.187,
+     "error": 0.06,
+     "rounds": 12,
+     "won_a": 11,
+     "seconds": 37.993,
+     "first_hit": 0.637,
+     "alive_a": 7.917,
+     "alive_b": 0.917,
+     "dealt_a": {
+      "brute": 934,
+      "stalker": 282
+     },
+     "dealt_b": {
+      "heavy_tank": 987,
+      "light_tank": 1448,
+      "rocket_tank": 440,
+      "scout": 277
+     }
+    },
+    {
+     "a": "heavy",
+     "b": "siege",
+     "army_a": {
+      "stalker": 13,
+      "brute": 9
+     },
+     "army_b": {
+      "light_tank": 4,
+      "assault_tank": 3,
+      "artillery": 3
+     },
+     "score": 0.306,
+     "error": 0.038,
+     "rounds": 12,
+     "won_a": 12,
+     "seconds": 40.154,
+     "first_hit": 0.953,
+     "alive_a": 11.167,
+     "alive_b": 0.667,
+     "dealt_a": {
+      "brute": 1368,
+      "stalker": 357
+     },
+     "dealt_b": {
+      "artillery": 713,
+      "assault_tank": 925,
+      "light_tank": 839
+     }
+    }
+   ],
+   "defence_left": {
+    "1": 0.71,
+    "2": 0.38,
+    "3": 0.04,
+    "4": 0.0,
+    "5": 0.01,
+    "6": 0.0
+   }
+  }
+ }
+}

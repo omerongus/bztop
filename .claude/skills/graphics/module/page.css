@@ -1,0 +1,46 @@
+/* The Art module. */
+.module-graphics header { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center;
+         padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.module-graphics main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px;
+       padding: 16px; }
+.module-graphics .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+        margin-bottom: 16px; }
+.module-graphics .pair.single { grid-template-columns: 1fr; }
+.module-graphics .pair.single .old { display: none; }
+.module-graphics figure { margin: 0; min-width: 0; }
+.module-graphics figcaption { color: var(--dim); margin-bottom: 4px; }
+.module-graphics .shot { position: relative; background: var(--panel); min-height: 80px; }
+.module-graphics .shot img { display: block; width: 100%; image-rendering: pixelated; }
+.module-graphics .shot.busy img { opacity: .55; }
+.module-graphics .close-now { cursor: crosshair; touch-action: none; }
+.module-graphics .close-now img { user-select: none; }
+.module-graphics .ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+       fill: none; stroke: #ff50c8; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.module-graphics .pin { position: absolute; width: 22px; height: 22px; margin: -11px;
+       border-radius: 50%; background: var(--main); color: #1a1200;
+       font: 600 12px/22px system-ui; text-align: center; pointer-events: none; }
+.module-graphics aside h2 { font-size: 15px; margin: 0 0 8px; color: var(--main); }
+.module-graphics aside section { margin-bottom: 24px; }
+.module-graphics .knob { display: grid; grid-template-columns: 1fr auto; margin-bottom: 8px; }
+.module-graphics .knob input { grid-column: 1 / -1; width: 100%; }
+.module-graphics .knob.moved span:last-child { color: var(--main); }
+.module-graphics header { padding: 0 0 12px; border: 0; }
+.module-graphics header h1 { margin: 0; }
+.module-graphics main { padding: 0; grid-template-columns: minmax(0, 1fr) 240px; }
+.module-graphics label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
+.module-graphics select { max-width: 220px; }
+@media (max-width: 1450px) { .module-graphics main { grid-template-columns: 1fr; } }
+.module-graphics .halves { display: flex; gap: 8px; margin-bottom: 14px; }
+.module-graphics .halves [aria-pressed=true] { border-color: var(--main); color: var(--main); }
+.module-graphics [hidden] { display: none !important; }
+.module-graphics .two { display: grid; gap: 16px; }
+.module-graphics .two.beside { grid-template-columns: 1fr 1fr; }
+.module-graphics .screen { position: relative; overflow: hidden; background: var(--panel); min-height: 60px; }
+.module-graphics .screen img { position: absolute; display: block; max-width: none; user-select: none; }
+.module-graphics .screen.large img { image-rendering: pixelated; }
+.module-graphics .screen.busy img { opacity: .55; }
+.module-graphics [data-id=shot-now] { cursor: crosshair; touch-action: none; }
+.module-graphics .over { position: absolute; outline: 1px solid var(--main); pointer-events: none; }
+.module-graphics .over em { position: absolute; left: 0; bottom: 100%; background: #000c; color: #fff;
+       font: 12px/1.5 system-ui; padding: 0 5px; white-space: nowrap; }
+.module-graphics .errors { color: #ff8a70; white-space: pre-wrap; }

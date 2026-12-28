@@ -1,0 +1,33 @@
+/* The Balance module. Blue is army a, orange is army b, everywhere. */
+.module-balance { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+                  gap: 16px 28px; align-items: start; }
+.module-balance > header { grid-column: 1 / -1; display: flex; flex-wrap: wrap;
+                           gap: 8px 18px; align-items: center; }
+.module-balance > header h1 { margin: 0; }
+.module-balance .numbers input { background: var(--panel); }
+@media (max-width: 1700px) { .module-balance { grid-template-columns: minmax(0, 1fr); } }
+.module-balance .scroll { overflow-x: auto; }
+.module-balance .matrix { border-spacing: 2px; font-variant-numeric: tabular-nums; }
+.module-balance .matrix th { font-weight: 400; color: var(--dim); font-size: 12px; }
+.module-balance .matrix thead th { vertical-align: bottom; padding: 2px 4px; max-width: 50px; }
+.module-balance .matrix tbody th { text-align: right; padding-right: 8px; white-space: nowrap; }
+.module-balance .matrix td { padding: 0; }
+.module-balance .matrix td button { width: 47px; height: 32px; font-size: 13px; padding: 0; border: 0; color: #fff; }
+.module-balance .matrix td button.picked { outline: 2px solid #fff; }
+.module-balance .matrix .edge { border-left: 10px solid var(--back); }
+.module-balance .matrix tr.edge > * { border-top: 10px solid var(--back); }
+.module-balance .matrix tr.edge button { vertical-align: top; }
+.module-balance .scale { display: flex; align-items: center; gap: 8px; margin: 8px 0 16px; }
+.module-balance .scale i { width: 160px; height: 10px; border-radius: 3px; }
+.module-balance .armies { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.module-balance .side { border-top: 3px solid var(--a); padding-top: 8px; }
+.module-balance .side.b { border-color: var(--b); }
+.module-balance .side > input { width: 100%; }
+.module-balance .numbers { width: 100%; font-size: 13px; }
+.module-balance .numbers input { width: 76px; padding: 1px 4px; text-align: right; }
+.module-balance .numbers td:last-child { text-align: right; }
+.module-balance .numbers .moved { color: #fff; font-weight: 600; }
+.module-balance canvas { display: block; width: 100%; background: var(--panel); margin-top: 8px; }
+.module-balance .play { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.module-balance .play input { flex: 1; padding: 0; }
+.module-balance .tried { margin-top: 16px; }

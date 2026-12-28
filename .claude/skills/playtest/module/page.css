@@ -1,0 +1,24 @@
+/* The Playtest module. */
+.module-playtest { max-width: 1100px; }
+.module-playtest h1 { margin: 0 0 10px; }
+.module-playtest form { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-bottom: 14px; }
+.module-playtest label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
+.module-playtest label[hidden], .module-playtest .armies[hidden] { display: none; }
+.module-playtest input[type=number] { width: 72px; }
+.module-playtest .armies { display: flex; flex-wrap: wrap; gap: 10px 18px; flex-basis: 100%; }
+.module-playtest .armies input { width: 240px; }
+.module-playtest .row { display: flex; gap: 10px; align-items: center; flex-basis: 100%; }
+.module-playtest .row[hidden] { display: none; }
+.module-playtest .row input[type=range] { flex: 1; }
+.module-playtest .screen { position: relative; cursor: crosshair; margin-bottom: 8px; }
+.module-playtest .screen video, .module-playtest .screen img { display: block; width: 100%; }
+.module-playtest .screen [hidden] { display: none; }
+.module-playtest .screen i { position: absolute; width: 44px; height: 44px; margin: -22px; border: 3px solid #ff50c8;
+                             border-radius: 50%; pointer-events: none; }
+.module-playtest .errors { border: 1px solid var(--bad); border-radius: 8px; padding: 10px 12px; }
+.module-playtest .errors pre { white-space: pre-wrap; max-height: 160px; overflow: auto; }
+.module-playtest .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 5px 0 0; }
+.module-playtest .dot.blue { background: var(--a); }
+.module-playtest .dot.red { background: var(--bad); }
+.module-playtest .plays { display: grid; gap: 6px; }
+.module-playtest .plays button { text-align: left; }

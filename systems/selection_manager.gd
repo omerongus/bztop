@@ -1,7 +1,7 @@
 @tool
 class_name SelectionManager
 extends Node
-## The player's current selection and control groups. Pure bookkeeping: it
+## The player's current selection and squads (see Squads). Pure bookkeeping: it
 ## does not read input (see ui/command_input.gd) so it can be unit-tested.
 ## Only "commandable" nodes can be selected: by default, the team's own
 ## AI units that accept orders (not the player's tank, not Harvesters).
@@ -11,8 +11,10 @@ signal selection_changed(selected: Array[Node2D])
 
 ## Group used to find the match's SelectionManager (see SelectionManager.of()).
 const GROUP := "selection_manager"
-## Number of control groups (F1..F8).
+## Squads with a function key (F1..F8).
 const GROUP_COUNT := 8
+## Seconds between two searches for squads.
+const SQUAD_INTERVAL := 0.25
 
 ## Team whose units can be selected.
 @export var team: Team.Id = Team.Id.BLUE
@@ -25,8 +27,9 @@ var commandable: Callable = _is_commandable_unit
 
 ## Currently selected nodes.
 var _selected: Array[Node2D] = []
-## Control groups: group number (1..GROUP_COUNT) -> Array[Node2D].
-var _groups := {}
+## Your units in squads, and when (s, engine time) they were last searched.
+var _squads := Squads.new()
+var _squads_time := -INF
 
 
 func _ready() -> void:
@@ -44,11 +47,23 @@ func get_selected() -> Array[Node2D]:
 	return _selected.duplicate()
 
 
-## Units in control group `number`, with destroyed units removed.
+## Your squads by number: units that stand together, and those tied together
+## with assign_group(). Buildings are in none unless you tie them.
+func squads() -> Array[Squads.Band]:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _squads_time >= SQUAD_INTERVAL:
+		_squads_time = now
+		var all := _candidates()
+		_squads.update(all.filter(func(n): return not n is MobileBuilding), all)
+	return _squads.current()
+
+
+## Units in squad `number`.
 func get_group(number: int) -> Array[Node2D]:
-	_prune()
 	var members: Array[Node2D] = []
-	members.assign(_groups.get(number, []))
+	for squad in squads():
+		if squad.number == number:
+			members.assign(squad.units)
 	return members
 
 
@@ -98,18 +113,19 @@ func clear() -> void:
 	selection_changed.emit(get_selected())
 
 
-## Stores the current selection as control group `number`.
+## Ties the selection together as squad `number`: it stays one squad when its
+## units spread out. With nothing selected, unties that squad.
 func assign_group(number: int) -> void:
-	_prune()
-	_groups[number] = _selected.duplicate()
+	_squads.fix(number, get_selected())
+	_squads_time = -INF
 
 
-## Selects control group `number`. Returns false when the group is empty.
-func recall_group(number: int) -> bool:
+## Selects squad `number`. Returns false when there is none.
+func recall_group(number: int, additive := false) -> bool:
 	var members := get_group(number)
 	if members.is_empty():
 		return false
-	_select(members, false)
+	_select(members, additive)
 	return true
 
 
@@ -133,8 +149,6 @@ func _is_valid(node: Node2D) -> bool:
 func _prune() -> void:
 	var alive := func(n): return is_instance_valid(n) and not n.is_queued_for_deletion()
 	_selected.assign(_selected.filter(alive))
-	for number in _groups:
-		_groups[number] = _groups[number].filter(alive)
 
 
 func _all_units() -> Array:

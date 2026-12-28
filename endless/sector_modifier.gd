@@ -33,7 +33,7 @@ const NIGHT_TINT := Color(0.62, 0.68, 0.86)
 const RICH_SCRAP := 1.5
 const RICH_WAVES := 1.25
 const NEST_INTERVAL := 0.65
-const NEST_SALVAGE := 0.6
+const NEST_SALVAGE := 1.0
 const SILENCE_WARNING := 8.0
 const SILENCE_WAVES := 0.85
 

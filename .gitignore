@@ -9,3 +9,4 @@
 /SCRAPFRONT.*
 /libwebrtc_native.*
 __pycache__/
+/.studio/

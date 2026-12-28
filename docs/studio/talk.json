@@ -1,0 +1,347 @@
+{
+ "notes": [],
+ "questions": [
+  {
+   "id": 1,
+   "date": "2026-12-28 01:46",
+   "agent": "gameplay",
+   "module": "balance",
+   "text": "How should the Brood become even with the Core Guard? Today they lose every mixed fight: most die on the way, before they bite. I recommend Blend. Nothing changes in the game until you choose. Details: kb/experiments/2026-12-28-brood-balance.md",
+   "options": [
+    {
+     "title": "As now",
+     "detail": "Mean of 9 mixed fights -0.64. 13 skitter + 7 stalker + 3 brute against 3 scout + 5 light_tank + 2 rocket_tank + 3 heavy_tank: score -0.55, left 0.0 and 9.7.",
+     "picture": "",
+     "show": {
+      "a": "13 skitter + 7 stalker + 3 brute",
+      "b": "3 scout + 5 light_tank + 2 rocket_tank + 3 heavy_tank",
+      "changes": {},
+      "replay": "e2223eb2d130",
+      "title": "As now"
+     }
+    },
+    {
+     "title": "Blend",
+     "detail": "40 % cheaper, 20 % faster, 30 % tougher, 50 % more damage. Mean +0.05. Missions then need about a third fewer Brood. 24 skitter + 12 stalker + 4 brute against 3 scout + 5 light_tank + 2 rocket_tank + 3 heavy_tank: score +0.05, left 5.0 and 1.4.",
+     "picture": "",
+     "show": {
+      "a": "24 skitter + 12 stalker + 4 brute",
+      "b": "3 scout + 5 light_tank + 2 rocket_tank + 3 heavy_tank",
+      "changes": {
+       "skitter.scrap_value": 12.0,
+       "stalker.scrap_value": 24.0,
+       "brute.scrap_value": 54.0,
+       "skitter.max_health": 45.0,
+       "stalker.max_health": 115.0,
+       "brute.max_health": 340.0,
+       "bite.damage": 15.0,
+       "acid_spit.damage": 24.0,
+       "scythes.damage": 68.0,
+       "skitter.max_speed": 410.0,
+       "stalker.max_speed": 325.0,
+       "brute.max_speed": 205.0
+      },
+      "replay": "64e97754756c",
+      "title": "Blend"
+     }
+    },
+    {
+     "title": "Numbers",
+     "detail": "Same units at 40 % of the price. Mean +0.02. Missions stay as hard as now, but armies of up to 80 units may be slow to draw. 35 skitter + 17 stalker + 7 brute against 3 scout + 5 light_tank + 2 rocket_tank + 3 heavy_tank: score +0.11, left 9.2 and 1.2.",
+     "picture": "",
+     "show": {
+      "a": "35 skitter + 17 stalker + 7 brute",
+      "b": "3 scout + 5 light_tank + 2 rocket_tank + 3 heavy_tank",
+      "changes": {
+       "skitter.scrap_value": 8.0,
+       "stalker.scrap_value": 16.0,
+       "brute.scrap_value": 36.0
+      },
+      "replay": "e543181dac8e",
+      "title": "Numbers"
+     }
+    },
+    {
+     "title": "Blitz",
+     "detail": "50 % faster and tougher, triple damage, same price. Mean +0.06. Missions need less than half the Brood. 13 skitter + 7 stalker + 3 brute against 3 scout + 5 light_tank + 2 rocket_tank + 3 heavy_tank: score +0.05, left 3.2 and 1.2.",
+     "picture": "",
+     "show": {
+      "a": "13 skitter + 7 stalker + 3 brute",
+      "b": "3 scout + 5 light_tank + 2 rocket_tank + 3 heavy_tank",
+      "changes": {
+       "skitter.max_speed": 510.0,
+       "stalker.max_speed": 405.0,
+       "brute.max_speed": 255.0,
+       "skitter.max_health": 55.0,
+       "stalker.max_health": 135.0,
+       "brute.max_health": 390.0,
+       "bite.damage": 30.0,
+       "acid_spit.damage": 48.0,
+       "scythes.damage": 135.0
+      },
+      "replay": "3da3cbbdf9ce",
+      "title": "Blitz"
+     }
+    }
+   ],
+   "answered": true,
+   "choice": 1,
+   "comment": "",
+   "read": true
+  },
+  {
+   "id": 2,
+   "date": "2026-12-28 09:10",
+   "agent": "gameplay",
+   "module": "balance",
+   "text": "How much scrap should dead Brood leave in endless? With Blend they cost less scrap and endless waves are smaller, so their wrecks now pay the player only about 40 % of what they did. The threat should be about the same (estimated from test fights). I recommend 80 % of a unit's value.",
+   "options": [
+    {
+     "title": "80 % of their value (recommended)",
+     "detail": "Wrecks pay about 80 % of what they did before Blend. They still leave less than the unit's value. In NEST sectors I would raise it from 60 % to 100 %, so that sector still pays more.",
+     "picture": "",
+     "show": null
+    },
+    {
+     "title": "Leave it at 40 %",
+     "detail": "No change. Wrecks pay about 40 % of what they did, so endless gets poorer and the scrap fields matter more.",
+     "picture": "",
+     "show": null
+    },
+    {
+     "title": "100 % of their value",
+     "detail": "Wrecks pay about the same as before Blend. It drops the rule that Brood wrecks leave less than their value, and NEST sectors lose their bonus.",
+     "picture": "",
+     "show": null
+    }
+   ],
+   "answered": true,
+   "choice": 0,
+   "comment": "",
+   "read": true
+  },
+  {
+   "id": 3,
+   "date": "2026-12-28 09:32",
+   "agent": "design",
+   "module": "graphics",
+   "text": "Task 2.6: which symbol for the hull bar? Everything else is the same in the three pictures. Each shows the hull at 100, 65, 40 and 15 %: game size on top, enlarged below. The bar empties from the top, like the shells, and turns amber, then red.",
+   "options": [
+    {
+     "title": "Tank from above",
+     "detail": "Says 'your tank' most clearly; on foot it would become a man. Busiest shape. My pick.",
+     "picture": "08f40df1c206.png",
+     "show": null
+    },
+    {
+     "title": "Shield",
+     "detail": "Simple and bold, and works for any vehicle. Its tip is small, so little is lit when the hull is low.",
+     "picture": "81b4d354ec2d.png",
+     "show": null
+    },
+    {
+     "title": "Armour plates",
+     "detail": "Riveted plates, the closest match to the shells and the narrowest. Least symbolic.",
+     "picture": "89a6260bb715.png",
+     "show": null
+    }
+   ],
+   "answered": true,
+   "choice": 2,
+   "comment": "",
+   "read": true
+  },
+  {
+   "id": 4,
+   "date": "2026-12-28 09:45",
+   "agent": "design",
+   "module": "graphics",
+   "text": "Keep the exact hull points as a small number? The panel has the same size either way.",
+   "options": [
+    {
+     "title": "With the number",
+     "detail": "Hull points in the header, where the three ticks were. You see exactly how much is left. My pick, as big tanks have more points per plate.",
+     "picture": "49a84603886b.png",
+     "show": null
+    },
+    {
+     "title": "Only the plates",
+     "detail": "Same as the ammo: no number, one plate is 10 %.",
+     "picture": "2554533d7d9e.png",
+     "show": null
+    }
+   ],
+   "answered": true,
+   "choice": 0,
+   "comment": "",
+   "read": true
+  },
+  {
+   "id": 5,
+   "date": "2026-12-28 10:00",
+   "agent": "gameplay",
+   "module": "balance",
+   "text": "How big should the splash of rockets be? A rocket would also hurt what stands around its target. 80 px is a little more than an artillery shell (75 px). I recommend 80 px.",
+   "options": [
+    {
+     "title": "80 px",
+     "detail": "Beats Brutes and Heavy Tanks, still loses to Skitters and Stalkers. 6 rocket_tank against 9 brute: score +0.24, left 2.0 and 0.5.",
+     "picture": "",
+     "show": {
+      "a": "6 rocket_tank",
+      "b": "9 brute",
+      "changes": {
+       "rockets.splash_radius": 80.0
+      },
+      "replay": "6d795f542eeb",
+      "title": "80 px"
+     }
+    },
+    {
+     "title": "60 px",
+     "detail": "Even with Brutes, a small edge on Heavy Tanks. 6 rocket_tank against 9 brute: score +0.10, left 1.5 and 1.7.",
+     "picture": "",
+     "show": {
+      "a": "6 rocket_tank",
+      "b": "9 brute",
+      "changes": {
+       "rockets.splash_radius": 60.0
+      },
+      "replay": "4bc4b4ee0d3e",
+      "title": "60 px"
+     }
+    },
+    {
+     "title": "No splash",
+     "detail": "As now, loses to Brutes. 6 rocket_tank against 9 brute: score -0.41, left 0.0 and 7.2.",
+     "picture": "",
+     "show": {
+      "a": "6 rocket_tank",
+      "b": "9 brute",
+      "changes": {},
+      "replay": "ffdad4a5fe03",
+      "title": "No splash"
+     }
+    }
+   ],
+   "answered": true,
+   "choice": 1,
+   "comment": "",
+   "read": true
+  },
+  {
+   "id": 6,
+   "date": "2026-12-28 10:09",
+   "agent": "design",
+   "module": "graphics",
+   "text": "Which idea should I continue from? Same moment in all five: you are at the base, one squad is fighting in the middle, and four units in the south are selected. They replace today's bottom panel. If you like parts of two, pick one and write which part of the other.",
+   "options": [
+    {
+     "title": "1. Squad cards",
+     "detail": "The game groups units that stand together. Each card: where, what they do, health. Click it or press F1-F8, so you can keep driving. Weak spot: numbers may jump when squads join or split, and F1-F8 would stop being your own groups. My pick.",
+     "picture": "b2fbbc166df9.png",
+     "show": {
+      "screen": "away",
+      "now": "draft:sq-cards"
+     }
+    },
+    {
+     "title": "2. Command map",
+     "detail": "Hold a key and the map opens large, with a icon per unit. Drag to select, right-click to order. Clean screen the rest of the time. Weak spot: it covers your view while open.",
+     "picture": "05fcdd8a0d46.png",
+     "show": {
+      "screen": "away",
+      "now": "draft:sq-map"
+     }
+    },
+    {
+     "title": "3. Flags at the edge",
+     "detail": "No panel. Each squad has a flag at the edge of the screen, in its direction; click it. Weak spot: flags move as you drive, and sit on the field.",
+     "picture": "e176ed48bbf2.png",
+     "show": {
+      "screen": "away",
+      "now": "draft:sq-flags"
+     }
+    },
+    {
+     "title": "4. Roll call",
+     "detail": "One row per unit: health, what it does, where. Drag down the rows to take several. Best to pick single units. Weak spot: long with a big army, and much to read.",
+     "picture": "0a79f63d7eea.png",
+     "show": {
+      "screen": "away",
+      "now": "draft:sq-roster"
+     }
+    },
+    {
+     "title": "5. Field cameras",
+     "detail": "A small live picture of up to four squads. Drag on it to select, right-click on it to order there. You see the fight. Weak spot: takes the most room, and may cost frame rate (not measured).",
+     "picture": "df054a14135a.png",
+     "show": {
+      "screen": "away",
+      "now": "draft:sq-feeds"
+     }
+    }
+   ],
+   "answered": true,
+   "choice": null,
+   "comment": "",
+   "read": true
+  },
+  {
+   "id": 7,
+   "date": "2026-12-28 10:44",
+   "agent": "design",
+   "module": "graphics",
+   "text": "While you drive, with the map closed: should a selected card unfold the list of its units?",
+   "options": [
+    {
+     "title": "Unfold over the card",
+     "detail": "Pick single units of a squad, or drag over several, without opening the map. Covers a bit more of the field: one row per unit, 10 at most. My pick.",
+     "picture": "bf4a1ed2589a.png",
+     "show": {
+      "screen": "away",
+      "now": "draft:sq-command"
+     }
+    },
+    {
+     "title": "Only cards",
+     "detail": "Cleaner while driving. To pick single units you open the map, where the full list is.",
+     "picture": "c9e7ecc9bc66.png",
+     "show": {
+      "screen": "away",
+      "now": "draft:sq-command-plain"
+     }
+    }
+   ],
+   "answered": true,
+   "choice": 0,
+   "comment": "",
+   "read": true
+  },
+  {
+   "id": 8,
+   "date": "2026-12-28 10:53",
+   "agent": "design",
+   "module": "graphics",
+   "text": "Today F1-F8 recall groups you made yourself with Ctrl+F1-F8. In the new system F1-F8 select the squads the game finds. What happens to your own groups?",
+   "options": [
+    {
+     "title": "Ctrl+F makes a fixed squad",
+     "detail": "Select units, press Ctrl+F2: they become squad F2 and stay together as one card, even when they spread out. All other units are still grouped by the game. My pick.",
+     "picture": "",
+     "show": null
+    },
+    {
+     "title": "Only automatic squads",
+     "detail": "Simplest: nothing to manage. But two groups that stand together become one, and you cannot keep them apart.",
+     "picture": "",
+     "show": null
+    }
+   ],
+   "answered": true,
+   "choice": 0,
+   "comment": "",
+   "read": true
+  }
+ ]
+}

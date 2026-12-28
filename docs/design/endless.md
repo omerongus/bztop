@@ -56,12 +56,13 @@ on) and PR C (online co-op) follow.
   - the first after 75 s, then every 55 s;
   - each Maw announced 12 s ahead on the tacmap;
   - the budget is 60 + 30 per wave + 60 per sector, × 0.7 / 1.0 / 1.35 by
-    difficulty;
+    difficulty, × `wave_scale` 0.4 since the Brood got cheaper and stronger
+    (2026-12-28);
   - units unlock by wave: Skitter 1, Stalker 3, Brute 7;
   - at most 45 wave units alive;
   - Gorgers from wave 3, 2 at most.
 
-  Pits send small waves of their own (2 every 70 s, at most 4 alive), and a
+  Pits send small waves of their own (2 every 105 s, at most 3 alive), and a
   new pit grows every 150 s.
 - `RunState` (static) holds the run: seed, depth, waves sent and wiped out,
   and kills. The best run is saved in `settings.cfg`.
@@ -201,7 +202,8 @@ said ship after fixes, the FPS player said don't ship as is):
     income.
   - The player's free respawned tank, which dropped 50 per death.
 
-  Fixed: Brood wrecks leave `brood_salvage` = 40% of their value (Gorger
+  Fixed: Brood wrecks leave `brood_salvage` = 40% of their value (80% since
+  2026-12-28, as the units got cheaper; 100% in NEST sectors) (Gorger
   cargo still drops whole, since it is eaten scrap). In endless, the
   respawned tank leaves nothing (`Respawner.wreck_salvage` = 0).
   Since 2026-12-27 a tank that respawns free leaves nothing in any mode.

@@ -1,33 +1,35 @@
 class_name TankPanel
 extends PanelContainer
-## Bottom-left panel for the player's own tank: a header with the vehicle
-## state, one small info line (cockpit, terrain, altitude, mines), the hull and
-## ammo bars, cargo when carried, and one line naming the weapons and saying
-## plainly whether each fires now and, if not, why (reloading, no ammo, target
-## out of range or too close; see weapon_state()). Hull and ammo blink as
-## warnings when low. A respawn countdown while destroyed.
+## Bottom-left panel for the player's own tank, between two upright gauges:
+## hull plates on the left, ammo shells on the right. A header with the vehicle
+## state and the hull points, a line with the ground and altitude, a line with the mines and the
+## cockpit key (or what is running low), cargo when carried, and one line naming
+## the weapons and saying plainly whether each fires now and, if not, why
+## (reloading, no ammo, target out of range or too close; see weapon_state()).
+## Hull and ammo blink when low. A respawn countdown while destroyed.
 
 ## Weapon slot levels (weapon_state()).
 enum Level { READY, CAUTION, BLOCKED }
 
-## Below this hull ratio the hull bar turns amber (PHOSPHOR at or above it).
+## Below this hull ratio the plates turn amber (PHOSPHOR at or above it).
 const HULL_CAUTION := 0.5
-## Below this hull ratio the hull bar turns red and blinks.
+## Below this hull ratio the plates turn red and blink.
 const LOW_HULL := 0.25
 ## Ammo for fewer than this many main-gun shots counts as low.
 const LOW_AMMO_SHOTS := 3
-## Width (px) of the bar titles, so all the bars line up in one column.
-const BAR_TITLE_WIDTH := 40.0
-## Width (px) of the panel, so the hull and ammo bars stay long.
-const PANEL_WIDTH := 200.0
+## Least width (px) of the panel: it fits two ready weapons, so the panel keeps
+## its size while they reload.
+const PANEL_WIDTH := 226.0
 ## Most letters kept of a one-word weapon name on the weapons line.
 const MAX_SHORT_WORD := 6
 
 ## Vehicle state: the name, then " · ON FOOT" / " · DISGUISED" as they apply.
 var _header: HudHeader
-## Cockpit, terrain, altitude and mines (small line; warns on slow ground).
+## Terrain and altitude (small line; warns on slow ground).
+var _ground: Label
+## Mines and the cockpit key, or a warning, or the respawn countdown.
 var _info: Label
-var _hull := StatBar.new("HULL", HudTheme.PHOSPHOR)
+var _hull := HullStack.new()
 var _ammo := AmmoStack.new()
 var _cargo := StatBar.new("CARGO", Color(0.75, 0.7, 0.55))
 ## Row naming the primary and the secondary weapon.
@@ -45,16 +47,17 @@ func _ready() -> void:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(row)
+	row.add_child(_hull)
 	row.add_child(column)
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(_ammo)
 	_header = HudHeader.new()
 	column.add_child(_header)
+	_ground = HudTheme.label("", true, HudTheme.DIM_COLOR)
+	column.add_child(_ground)
 	_info = HudTheme.label("", true, HudTheme.DIM_COLOR)
 	column.add_child(_info)
-	for bar in [_hull, _cargo]:
-		column.add_child(bar)
-		bar.title_width = BAR_TITLE_WIDTH
+	column.add_child(_cargo)
 	_weapons = HBoxContainer.new()
 	_weapons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_weapons)
@@ -71,11 +74,12 @@ func _process(_delta: float) -> void:
 	_hull.visible = alive
 	_ammo.visible = alive and unit.ammo != null
 	_cargo.visible = alive and unit.cargo != null and unit.cargo.amount > 0.0
-	_info.visible = alive
+	_ground.visible = alive
 	_weapons.visible = alive
 	if not alive:
 		_header.title = "DESTROYED"
 		_header.color = HudTheme.WARNING
+		_header.note = ""
 		_info.text = "respawn in %.1f s" % _respawn_time()
 		_info.add_theme_color_override("font_color", HudTheme.WARNING)
 		return
@@ -86,21 +90,22 @@ func _process(_delta: float) -> void:
 		title += " · DISGUISED"
 	_header.title = title
 	_header.color = HudTheme.ACCENT
-	_update_info(unit)
+	_header.note = "%d/%d" % [ceili(unit.health.current - 0.01), roundi(unit.health.max_health)]
+	_update_ground(unit)
 	var blink := fmod(Time.get_ticks_msec() / 1000.0, 0.8) < 0.5
 	var ratio: float = unit.health.ratio()
 	var low_hull := ratio < LOW_HULL
-	_set_title(_hull, "HULL LOW" if low_hull and blink else "HULL")
-	_hull.fill_color = HudTheme.WARNING if low_hull else (HudTheme.PHOSPHOR if ratio >= HULL_CAUTION else HudTheme.ACCENT)
-	_hull.set_values(unit.health.current, unit.health.max_health)
+	var hull_color := HudTheme.PHOSPHOR if ratio >= HULL_CAUTION else HudTheme.ACCENT
+	_hull.set_level(ratio, HudTheme.WARNING if low_hull and blink else hull_color)
+	var low_ammo := false
 	if unit.ammo:
 		var shot_cost := unit.primary.data.ammo_cost if unit.primary and unit.primary.data else 0.0
-		var low_ammo := shot_cost > 0.0 and unit.ammo.current < shot_cost * LOW_AMMO_SHOTS
-		_ammo.set_ammo(unit.ammo.current / unit.ammo.max_ammo,
-			(HudTheme.WARNING if blink else HudTheme.ACCENT) if low_ammo else HudTheme.ACCENT)
-		if low_ammo:
-			_info.text = "AMMO LOW · back to base"
-			_info.add_theme_color_override("font_color", HudTheme.WARNING)
+		low_ammo = shot_cost > 0.0 and unit.ammo.current < shot_cost * LOW_AMMO_SHOTS
+		_ammo.set_level(unit.ammo.current / unit.ammo.max_ammo,
+			HudTheme.WARNING if low_ammo and blink else HudTheme.ACCENT)
+	var warning := low_warning(low_hull, low_ammo)
+	_info.text = warning if warning != "" else _info_text(unit)
+	_info.add_theme_color_override("font_color", HudTheme.WARNING if warning != "" else HudTheme.DIM_COLOR)
 	if unit.cargo:
 		_cargo.set_values(unit.cargo.amount, unit.cargo.capacity,
 			"FULL" if unit.cargo.is_full() else "")
@@ -110,28 +115,36 @@ func _process(_delta: float) -> void:
 	_separator.visible = primary_shown and secondary_shown
 
 
-## Fills the info line for the living `unit`: cockpit state, terrain, altitude
-## and mines. The line warns while the terrain slows the tank.
-func _update_info(unit: Unit) -> void:
-	var parts := PackedStringArray()
+## Fills the ground line for the living `unit`: terrain and altitude. The line
+## warns while the terrain slows the tank.
+func _update_ground(unit: Unit) -> void:
+	_ground.text = unit.terrain.display_name if unit.terrain else "Open ground"
+	var field := Terrain.heights(get_tree())
+	if field and not field.is_flat():
+		_ground.text += " · alt %+d m" % roundi(field.height_at(unit.global_position) * 0.1)
+	var slowed := unit.terrain != null and unit.terrain.speed_multiplier < 1.0
+	_ground.add_theme_color_override("font_color", HudTheme.WARNING if slowed else HudTheme.DIM_COLOR)
+
+
+## The mines of the living `unit`'s team and the key to get out or in.
+func _info_text(unit: Unit) -> String:
 	if unit.stats.on_foot:
 		var respawner := Respawner.following(unit)
 		var left := respawner.recall_left() if respawner else INF
-		if not is_finite(left):
-			parts.append(KeyBindings.fill("{hop_out} in"))
-		else:
-			parts.append(KeyBindings.fill("{hop_out} new tank") if left <= 0.0 else "new tank in %d s" % ceili(left))
-	elif unit.cockpit:
-		parts.append(KeyBindings.fill("{hop_out} out"))
-	parts.append(unit.terrain.display_name if unit.terrain else "Open ground")
-	var field := Terrain.heights(get_tree())
-	if field and not field.is_flat():
-		parts.append("alt %+d m" % roundi(field.height_at(unit.global_position) * 0.1))
-	if not unit.stats.on_foot:
-		parts.append("mines %d/%d" % [Mine.count(get_tree(), unit.team), Mine.limit_for(get_tree(), unit.team)])
-	_info.text = " · ".join(parts)
-	var slowed := unit.terrain != null and unit.terrain.speed_multiplier < 1.0
-	_info.add_theme_color_override("font_color", HudTheme.WARNING if slowed else HudTheme.DIM_COLOR)
+		if is_finite(left):
+			return "new tank in %d s" % ceili(left) if left > 0.0 else KeyBindings.fill("{hop_out} new tank")
+		return KeyBindings.fill("{hop_out} in")
+	var mines := "mines %d/%d" % [Mine.count(get_tree(), unit.team), Mine.limit_for(get_tree(), unit.team)]
+	return mines + (KeyBindings.fill(" · {hop_out} out") if unit.cockpit else "")
+
+
+## What is running low and what to do about it; empty when nothing is.
+static func low_warning(low_hull: bool, low_ammo: bool) -> String:
+	if low_hull and low_ammo:
+		return "HULL LOW · AMMO LOW"
+	if low_hull:
+		return "HULL LOW · back to base"
+	return "AMMO LOW · back to base" if low_ammo else ""
 
 
 ## Shows `weapon` as a coloured "MG READY" label (see weapon_state()); hides it
@@ -175,12 +188,6 @@ static func short_label(weapon_name: String) -> String:
 			initials += word.substr(0, 1)
 		return initials.to_upper()
 	return weapon_name.to_upper().substr(0, MAX_SHORT_WORD)
-
-
-func _set_title(bar: StatBar, title: String) -> void:
-	if bar.title != title:
-		bar.title = title
-		bar.queue_redraw()
 
 
 func _respawn_time() -> float:

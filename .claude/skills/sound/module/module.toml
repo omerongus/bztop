@@ -1,0 +1,4 @@
+title = "Sounds"
+agent = "sound"
+order = 28
+requires = ["numpy", "pillow"]

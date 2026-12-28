@@ -28,6 +28,7 @@ const GROUPS := [
 	["COMMAND", [
 		[&"command_mode", "Command mode (hold)"],
 		[&"select_near", "Select units near you"],
+		[&"command_map", "Command map (hold)"],
 		[&"order_here", "Move / attack at the cursor"],
 		[&"order_follow", "Follow me"],
 		[&"order_hold", "Hold / deploy"],

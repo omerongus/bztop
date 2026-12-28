@@ -4,11 +4,9 @@ uv run --with pytest,numpy,scipy,pillow,'shapely>=2.1' \
     pytest .claude/skills/graphics/tests
 """
 import base64
-import http.client
 import io
 import json
 import sys
-import threading
 from pathlib import Path
 
 import numpy as np
@@ -16,6 +14,10 @@ import pytest
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parents[1] / 'scripts'))
+sys.path.append(str(Path(__file__).parents[2] / 'studio/scripts'))
+import modules  # noqa: E402
+import places  # noqa: E402
+import talk  # noqa: E402
 import workbench as wb  # noqa: E402
 
 KEY = 'skitter'
@@ -32,9 +34,11 @@ def studio():
 
 @pytest.fixture(autouse=True)
 def own_folders(monkeypatch, tmp_path):
-    """Commands mark what they print as read: keep off the owner's notes."""
-    monkeypatch.setattr(wb, 'ASKED', tmp_path / 'asked')
-    monkeypatch.setattr(wb, 'NOTES', tmp_path / 'notes')
+    """Keeps the tests off the owner's questions and notes."""
+    monkeypatch.setattr(places, 'TALK', tmp_path / 'talk.json')
+    monkeypatch.setattr(places, 'LOCAL', tmp_path / 'local')
+    # The module is a process of its own: it only sees the environment.
+    monkeypatch.setenv('STUDIO_STAND_IN', 'yes')
 
 
 def picture(out):
@@ -123,36 +127,6 @@ def test_every_knob_in_the_part_lists_can_be_saved(studio, tmp_path):
                 wb.save_knobs({name: hi}, tmp_path)
 
 
-def test_notes_keep_their_text(tmp_path):
-    notes = [{'id': 1, 'text': 'cráneo más ancho', 'done': False}]
-    wb.save_notes(KEY, notes, tmp_path)
-    assert wb.load_notes(KEY, tmp_path) == notes
-    with pytest.raises(ValueError):
-        wb.notes_path('../x', tmp_path)
-
-
-def test_only_the_page_itself_may_talk_to_the_server(studio):
-    wb.Handler.studio = studio
-    server = wb.ThreadingHTTPServer(('127.0.0.1', 0), wb.Handler)
-    server.start = KEY
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    port = server.server_address[1]
-
-    def status(path, **headers):
-        c = http.client.HTTPConnection('127.0.0.1', port, timeout=20)
-        c.request('GET', path, headers=headers)
-        r = c.getresponse()
-        return r.status, json.loads(r.read())
-    try:
-        assert status('/setup')[0] == 200
-        assert status('/setup', Host='evil.example')[0] == 403
-        assert status('/setup', Origin='http://evil.example')[0] == 403
-        assert status('/frame?key=nope&view=game')[0] == 400
-    finally:
-        server.shutdown()
-        server.server_close()
-
-
 def run(monkeypatch, *args):
     monkeypatch.setattr(sys, 'argv', ['workbench.py', *map(str, args)])
     return wb.main()
@@ -185,40 +159,41 @@ def test_wrong_knobs_explain_themselves(monkeypatch):
             run(monkeypatch, KEY, '--shot', 'x.png', '--set', bad)
 
 
-def test_a_drawing_reaches_the_agent(studio, monkeypatch, capsys, tmp_path):
-    png = io.BytesIO()
-    Image.new('RGB', (3000, 100), 'red').save(png, 'png')
-    monkeypatch.setattr(wb, 'NOTES', tmp_path)
-    wb.add_note(studio, {
-        'key': KEY, 'strokes': [[[-5, -3], [-3, -2.6], [0, -2]]],
-        'values': {KNOB: 6.5},
-        'reference': base64.b64encode(png.getvalue()).decode()}, tmp_path)
-    wb.print_notes(KEY)
-    text = capsys.readouterr().out
-    assert 'weak_point(' in text and f'{KNOB} = 6.5' in text
-    for kind in ('picture', 'reference'):
-        path = text.split(kind + ': ')[1].splitlines()[0]
-        assert max(Image.open(path).size) <= 1200
-    ink = (np.array(Image.open(tmp_path / f'{KEY}-1.png')) == (255, 80, 200))
+def test_what_the_owner_marks_leads_to_the_code(studio):
+    text, image = wb.marked(studio, KEY, -3, -2.6, values={KNOB: 6.5},
+                            strokes=[[[-5, -3], [-3, -2.6], [0, -2]]])
+    assert 'weak_point(' in text and 'team sac = 6.5' in text
+    assert 'spot (-3, -2.6)' in text
+    ink = np.array(image) == wb.MARK
     assert ink.all(2).sum() > 50     # a line 5 units long, 4 px thick
-    with pytest.raises(ValueError, match='not a picture'):
-        wb.picture_from('aGVsbG8=')
 
 
-def test_asking_and_waiting_for_the_answer(monkeypatch, capsys, tmp_path):
+def test_the_module_answers_the_page():
+    art = modules.find()['graphics']
+
+    def ask(method, name, data):
+        status, _, body = art.ask(method, name, data)
+        return status, json.loads(body)
+    try:
+        assert 'brute' in str(ask('GET', 'setup', {})[1]['pools'])
+        out = ask('GET', 'frame', {'key': KEY, 'view': 'close'})[1]
+        assert picture(out).shape[:2] == (200, 256)
+        out = ask('POST', 'mark', {'key': KEY, 'x': -3, 'y': -2.6})[1]
+        assert 'weak_point(' in out['text']
+        assert out['picture'].endswith('.png')
+        status, out = ask('GET', 'frame', {'key': 'nope', 'view': 'game'})
+        assert status == 400 and 'nope' in out['error']
+    finally:
+        art.stop()
+
+
+def test_asking_puts_pictures_and_values_on_the_page():
     wb.ask(KEY, 'Which?', [(f'v{i}', {KNOB: i}, Image.new('RGB', (9, 9)))
                            for i in (3, 4)])
-    waiter = threading.Thread(target=wb.wait, args=(1,))
-    waiter.start()
-    wb.time.sleep(.5)
-    questions = wb.load_questions()
-    questions[0]['answer'] = {'choice': 1, 'text': 'but paler'}
-    wb.save_questions(questions)
-    waiter.join(5)
-    assert not waiter.is_alive()
-    text = capsys.readouterr().out
-    assert 'answer: v4 - but paler' in text
-    assert "--set 'team sac'=4 --save" in text
+    q = talk.load()['questions'][0]
+    assert q['module'] == 'graphics'
+    assert q['options'][1]['show'] == {'key': KEY, 'values': {KNOB: 4}}
+    assert talk.picture_path(q['options'][1]['picture']).exists()
 
 
 @pytest.mark.parametrize('key', ['skitter', 'stalker', 'brute', 'gorger'])
@@ -238,40 +213,6 @@ def test_team_pixels_keep_their_exact_marker(studio, key):
         assert found <= set(markers)
     _, mat = studio.measure(key)
     assert .14 <= np.isin(mat, team).sum() / (mat > 0).sum() <= .36
-
-
-def test_a_note_sent_while_nobody_waits_is_not_missed(studio, monkeypatch,
-                                                      capsys):
-    """An owner's second note came between two --wait and was never printed."""
-    wb.add_note(studio, {'key': KEY, 'text': 'first'})
-    wb.wait(1)
-    assert 'first' in capsys.readouterr().out
-    wb.add_note(studio, {'key': KEY, 'text': 'second'})
-    wb.wait(1)                      # ends at once
-    text = capsys.readouterr().out
-    assert 'second' in text and 'first' not in text
-    assert not wb.tell_news()
-
-
-def test_any_command_prints_unread_notes_of_any_unit(studio, monkeypatch,
-                                                     capsys):
-    wb.add_note(studio, {'key': 'brute', 'text': 'longer claws'})
-    assert [n['read'] for n in wb.notes_for_page('brute')] == [False]
-    run(monkeypatch, KEY, '--at', '-3,-2.6')
-    assert 'longer claws' in capsys.readouterr().out
-    assert [n['read'] for n in wb.notes_for_page('brute')] == [True]
-    run(monkeypatch, KEY, '--at', '-3,-2.6')
-    assert 'longer claws' not in capsys.readouterr().out
-    run(monkeypatch, 'brute', '--notes')
-    assert 'longer claws' in capsys.readouterr().out
-
-
-def test_a_reply_is_kept_with_the_note(studio, monkeypatch, capsys):
-    wb.add_note(studio, {'key': KEY, 'text': 'paler'})
-    run(monkeypatch, KEY, '--reply', '1', 'Built')
-    assert wb.notes_for_page(KEY)[0]['reply'] == 'Built'
-    with pytest.raises(SystemExit, match='no note #7'):
-        run(monkeypatch, KEY, '--reply', '7', 'Built')
 
 
 def test_the_glow_breathes_and_the_loop_closes(studio):
@@ -298,7 +239,8 @@ def test_film_and_moving_questions(monkeypatch, capsys, tmp_path):
         run(monkeypatch, 'scout', '--shot', out, '--film')
     monkeypatch.setattr(wb, 'MOTION', 3)
     run(monkeypatch, KEY, '--ask', 'Like this?', '--sweep', 'team sac=3,4')
-    assert Image.open(wb.ASKED / 'question-1-0.png').n_frames == 3
+    name = talk.load()['questions'][0]['options'][0]['picture']
+    assert Image.open(talk.picture_path(name)).n_frames == 3
 
 
 def test_a_film_is_the_same_as_drawing_every_moment(studio):

@@ -30,7 +30,7 @@ goal = &"targets_destroyed"
 keys = "{fire_primary} cannon  ·  {fire_secondary} machine gun"
 marker = "Ambush"
 action = &"spawn_wave"
-action_arg = "skitter,skitter,skitter"
+action_arg = "skitter,skitter"
 action_marker = "Ambush"
 action_target = "NorthField"
 
@@ -64,7 +64,7 @@ text = "Raid on the Foundry: destroy every attacker."
 goal = &"targets_destroyed"
 marker = "Home"
 action = &"spawn_wave"
-action_arg = "skitter,skitter,skitter,skitter,stalker,stalker"
+action_arg = "skitter,skitter,skitter,stalker"
 action_marker = "RaidFrom"
 
 [resource]

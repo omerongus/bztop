@@ -1,6 +1,6 @@
 @tool
 extends McpTestSuite
-## SelectionManager: radius/rect/click selection, control groups, pruning.
+## SelectionManager: radius/rect/click selection, squads, pruning.
 
 
 class FakeUnit:
@@ -81,8 +81,8 @@ func test_groups_assign_and_recall() -> void:
 	selection.click_select(b)
 	assert_true(selection.recall_group(1))
 	assert_eq(selection.get_selected(), [a])
-	assert_false(selection.recall_group(2), "empty group")
-	assert_eq(selection.get_selected(), [a], "recalling an empty group keeps the selection")
+	assert_false(selection.recall_group(8), "no such squad")
+	assert_eq(selection.get_selected(), [a], "recalling no squad keeps the selection")
 
 
 func test_destroyed_units_are_pruned() -> void:

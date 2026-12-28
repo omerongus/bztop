@@ -1,5 +1,89 @@
 # Log
 
+## 2026-12-28 (issue 79 merged) - Branch studio-team
+- Done: merged `issue-79` (PR 80) and solved the conflicts in the tank panel,
+  its tests and the campaign design. The panel's info line counts down to the
+  new tank. Tests: 299 of 299.
+
+## 2026-12-28 (studio team, stage 5) - Branch studio-team
+- Done: Gameplay analyst, Gameplay designer, Level designer, Sound; skills
+  `analysis`, `gameplay`, `levels`, `sound`; modules Matches, Maps, Sounds.
+  decisions/2026-12-28-studio-team.md.
+- Pending: the owner's trial of the page. 3 of 5 AI matches
+  on map_01 have no winner after 20 min (runs/20261228-1406-matches-stuck).
+
+## 2026-12-28 (studio team, stage 4) - Branch studio-team
+- Done: plans that the owner starts, tests and review of every finished job,
+  Engineer, Reviewer and the helper scout, skills `engineering` and `review`.
+  decisions/2026-12-28-studio-team.md, howto/studio.md.
+- Pending: stage 5 (analyst, designer, levels, sound).
+
+## 2026-12-28 (studio team, stage 3) - Branch studio-team
+- Done: Home, conversation in turns and as wide as wanted, live line, desktop
+  notes, tokens per turn and day, "Continue fresh", a warning about what a new
+  job lacks. decisions/2026-12-28-studio-team.md, howto/studio.md.
+- Pending: stages 4 (Producer leads), 5 (new members).
+
+## 2026-12-28 (studio team, stage 2) - Branch studio-team
+- Done: jobs. Design and Gameplay work in a copy of the project per piece of
+  work; the owner accepts it as one commit or drops it.
+  decisions/2026-12-28-studio-team.md, howto/studio.md.
+- Pending: stages 3 (page), 4 (Producer leads), 5 (new members).
+
+## 2026-12-28 (studio team, stage 1) - Branch studio-team, on top of studio
+- Done: agents' commands run in a sandbox and no longer ask, but for deleting,
+  git, installing and protected files. Why, tests and limits:
+  decisions/2026-12-28-studio-team.md.
+- Pending: stages 2 to 5 of that entry. The studio must be started again to use
+  this.
+
+## 2026-12-28 (selecting units away) - Branch studio
+- Done: five drafts, new screen `away`.
+  experiments/2026-12-28-selecting-units-away.md. Fixed a test of screens.py
+  that expected the old width of the tank panel.
+- Built the owner's choice into the game: squads, cards, roll call, command map.
+  decisions/2026-12-28-squads.md. Tests: 290 of 290 (the
+  old selection panel and its 7 tests are deleted).
+- Pending: a match by hand, co-op.
+
+## 2026-12-28 (tank panel) - Branch studio
+- Done: TODO 2.6, first step: hull as a stack of plates, narrower panel,
+  respawn countdown visible again. decisions/2026-12-28-tank-panel-gauges.md.
+- Tests: 285 of 285. Not committed; the owner ticks the task.
+
+## 2026-12-28 - Studio: Art shows the whole game, not only units
+- Art module: new half "Screens" (HUD, menus, maps, fights from the real game,
+  now and before), panels to click, drafts in `build/drafts/`. howto/game-screens.md.
+- Agents: harmless commands no longer ask (`which`, `mkdir` and `cp` inside the
+  project, `S=folder; cat $S/x`). Works after the studio is started again.
+- Pending: restart the studio when no agent is working.
+
+## 2026-12-28 (Brood balance) - Branch studio
+- Done: Blend applied to the Brood; endless and mission waves rescaled to keep
+  the difficulty. experiments/2026-12-28-brood-balance.md.
+- Tests: 283 of 283 game tests, 27 of 27 balance tests. Brood committed as
+  aefbd3c, the rockets in the commit after 88bbe97.
+- Rockets: direct hits can splash (`WeaponData.splash_radius`), 60 px chosen by
+  the owner. experiments/2026-12-28-rocket-splash.md. 286 of 286 game tests.
+- Pending: missions by hand.
+
+## 2026-12-28 (studio) - Branch studio, on top of balance-skill
+- Done: BZTOP Studio, one page for the conversation with four agents (Design,
+  Gameplay, Producer, Tester), approvals, questions and notes, with modules Art,
+  Balance, Tasks and Playtest. New skills `studio`, `tasks`, `playtest`.
+  Why: decisions/2026-12-28-studio.md. How: howto/studio.md.
+- Brood balance (5.2) measured with mixed armies: -0.64 now. Three candidates
+  wait for the owner as question 1 in the studio; no game number changed.
+  experiments/2026-12-28-brood-balance.md.
+- Pending: the old page `graphics/scripts/workbench.html` is not used any more
+  and can be deleted. A maps module. Merge of the branch.
+
+## 2026-12-28 (balance skill) - Branch balance-skill, on top of todo-endless-coop
+- Done: balance skill with headless battles, page with table, replays, notes and
+  questions. First table: every Core Guard tank beats every Brood unit at equal
+  scrap by 0.35 to 0.87. Rockets do not counter Heavy Tanks (experiment corrected).
+- Tests: 283 of 283 game tests, 29 of 29 balance tests. Page tried in Chromium.
+- Pending: Brood balance (5.2). No game number changed yet.
 ## 2026-12-28 (issue 79) - Branch issue-79, from main
 - Done: every point of Salvador's playtest. decisions/2026-12-28-issue-79.md,
   gotchas/units-get-stuck.md, gotchas/question-mark-key.md.

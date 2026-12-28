@@ -1,0 +1,8 @@
+title = "Art"
+agent = "design"
+order = 10
+requires = ["numpy", "scipy", "pillow", "shapely>=2.1"]
+# The part lists reload in place, so sliders and pictures stay as they are.
+live = ["scripts/sfgfx/kit.py", "scripts/sfgfx/props.py",
+        "scripts/sfgfx/units.py", "scripts/sfgfx/buildings.py",
+        "scripts/sfgfx/brood.py"]

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>BZTOP Studio</title>
+<link rel="stylesheet" href="/page/studio.css">
+<nav id="agents" aria-label="Agents"></nav>
+<div id="module">
+  <pre id="error" role="alert" hidden></pre>
+  <div id="home" hidden>
+    <h1>Home</h1>
+    <div id="plans"></div>
+    <div id="rest"></div>
+  </div>
+  <div id="changes" hidden></div>
+  <div id="views"></div>
+</div>
+<aside id="talk" aria-label="Conversation">
+  <div id="edge" role="separator" aria-orientation="vertical" aria-label="Width of the conversation" tabindex="0"></div>
+  <header>
+    <strong id="who"></strong>
+    <select id="model" aria-label="Model"></select>
+    <span id="memory" class="hint" title="How much the agent keeps in mind. A new conversation starts at zero."></span>
+    <button id="wide" aria-pressed="false" title="Only the conversation, without the module">Wide</button>
+    <button id="fresh">New conversation</button>
+  </header>
+  <section id="job" hidden>
+    <strong id="job-title"></strong> <span id="job-state" class="hint"></span>
+    <div id="job-row" class="row">
+      <button id="see">What changed</button>
+      <button id="accept" title="One commit with this work, in your folder">Accept</button>
+      <button id="drop" class="bad" title="Remove this job and its copy">Drop</button>
+    </div>
+  </section>
+  <p id="heavy" hidden>This conversation is long, so every step costs more.
+    <button id="renew" title="The agent writes down where it is, and a new conversation starts from that">Continue fresh</button></p>
+  <div id="scroll" tabindex="0">
+    <div id="lines"></div>
+    <div id="typing" class="agent"></div>
+  </div>
+  <div id="live" class="hint" hidden></div>
+  <div id="cards" aria-live="polite"></div>
+  <details id="notes"><summary></summary><ul></ul></details>
+  <form id="form">
+    <div id="attached"></div>
+    <textarea id="text" aria-label="Message" placeholder="Message. Enter sends, Shift+Enter starts a line. You can paste pictures."></textarea>
+    <div class="row">
+      <button id="send" class="main">Send</button>
+      <button type="button" id="stop" class="bad" hidden>Stop</button>
+      <button type="button" id="later" title="Keep it as a note, without starting the agent">Save as note</button>
+      <label class="button">Picture<input id="file" type="file" accept="image/*" multiple></label>
+    </div>
+  </form>
+</aside>
+<script type="module" src="/page/studio.js"></script>
+</html>

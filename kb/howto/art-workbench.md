@@ -9,21 +9,14 @@ related: [.claude/skills/graphics/scripts/workbench.py, .claude/skills/graphics/
 # Use
 - Agents: `workbench.py KEY --shot a.png` and the other one-call commands in
   `.claude/skills/graphics/SKILL.md`, Workbench. No browser or server.
-- Ask the owner with pictures: `--ask 'Which?' --sweep ... --wait`, in the
-  background, with the page running. Checked end to end in Chromium.
-- On the page: drag to draw, click to mark a spot, paste a reference picture.
-- The page: `uv run .claude/skills/graphics/scripts/workbench.py brute`
-  (first time on a machine: about 60 MB of packages, no system install).
-- Open notes, for an agent or on the other machine: same command with
-  `--notes [KEY]`. Notes are in `docs/design/art-notes/KEY.json`; commit them.
-- Tests: the command at the top of `tests/test_workbench.py` (about 65 s in one go, 32 s in four parts with `-k`).
+- Ask the owner with pictures: `--ask 'Which?' --sweep ...`. The page is the
+  Art module of the studio (howto/studio.md): drag to draw, click to mark.
+- Tests: the command at the top of `tests/test_workbench.py` (about 75 s).
 
 # Notes and answers
-- Any agent command prints what the owner sent since the last one, and marks it
-  read in `.workbench/read.json` (per machine, not in git: on another machine
-  all open notes count as unread). `--wait` ends at once if something is unread.
-- `--reply N TEXT` answers note N on the page. `--film` shows the glow through a
-  breath in one still picture.
+- In the studio, with those of the other agents. Notes from before 2026-12-28:
+  `docs/design/art-notes/`. `--film` shows the glow through a breath in one
+  still picture.
 
 # Timings (12-thread desktop, Brute, Chromium)
 - `--shot`: 11 s. A sweep of three values: 15 s. `--at`: about 1 s.
