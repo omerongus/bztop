@@ -21,7 +21,7 @@ related: [kb/decisions/2026-12-28-studio.md, .claude/skills/studio/scripts/sandb
   Gameplay analyst.
 
 # Stages
-- [x] 1 sandbox  [ ] 2 jobs  [ ] 3 page  [ ] 4 Producer leads  [ ] 5 members
+- [x] 1 sandbox  [x] 2 jobs  [ ] 3 page  [ ] 4 Producer leads  [ ] 5 members
 
 # Stage 1, sandbox: what was tried (Claude Code 2.1.358, real agents, `haiku`)
 - Writes outside the project, to `.git`, `.github`, the agents and the studio
@@ -34,7 +34,26 @@ related: [kb/decisions/2026-12-28-studio.md, .claude/skills/studio/scripts/sandb
 - The 68 logged actions, with `/tmp` as the scratch folder: 5 still ask (four
   git, one delete).
 
+# Stage 2, jobs: how and why
+- A git worktree per job (0.3 s, 80 MB, plus the game's import cache). Options:
+  one shared folder with warnings (what we had); full clones (branches would
+  have to be fetched).
+- The studio commits, not the agent: `.git` stays closed to the sandbox, and
+  every turn can be undone.
+- Accept: the project is merged into the copy, then the copy's files become one
+  commit on top of the owner's branch, moved forward only (`merge --ff-only`).
+  So the owner's own changes are never touched: if they are in the same file,
+  Accept stops and says which.
+- `TODO.md`, `kb/` and `docs/studio/` that both sides changed: the owner's part
+  first goes into a commit "Notes and tasks". `kb/log.md` and `kb/INDEX.md`
+  merge by joining lines (`.gitattributes`).
+- A job that waits for the owner leaves its place in the queue.
+- Checked with a real agent (`haiku`) in a throwaway clone, from message to
+  commit, and the page in Chromium with the stand-in: two jobs in the same file,
+  conflict, drop, a task handed over.
+
 # Limits
+- The module of a job runs outside the sandbox, with code of the copy.
 - A script can delete files of the project without asking.
 - Claude Code itself refuses commands that write in `.claude/skills`; Edit and
   Write work there.

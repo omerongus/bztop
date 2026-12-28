@@ -31,7 +31,7 @@ def setup(q):
 
 
 def version(q):
-    head = wb.git('rev-parse', 'HEAD')          # "last commit" moves with it
+    head = game.commit()                        # "before" moves with it
     return str(hash((head, frozenset(studio.stamps().items()))))
 
 

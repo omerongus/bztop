@@ -82,12 +82,13 @@ export default async function open(root, studio) {
   const about = t => ({ text: `task ${t.id} of TODO.md: ${t.text}`, data: { id: t.id } });
 
   async function hand(t, agent, wish) {
-    await studio.send(`Please do task ${t.id} of TODO.md. Read what it points to first. `
+    const out = await studio.send(`Please do task ${t.id} of TODO.md. Read what it points to first. `
       + 'Ask me before you decide something that is a matter of taste. When it is done and checked, tell me; '
-      + 'I tick it.' + (wish.trim() ? `\n\n${wish.trim()}` : ''), about(t), agent);
+      + 'I tick it.' + (wish.trim() ? `\n\n${wish.trim()}` : ''), about(t), agent,
+      `${t.id} ${main(t.text)[0].replaceAll('*', '').split(/[.:] /)[0]}`);
     studio.attach(null);
     await change('hand', { id: t.id, agent });
-    await studio.go(agent);
+    await studio.go(out.agent);
   }
 
   all.onchange = () => draw();

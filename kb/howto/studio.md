@@ -8,7 +8,10 @@ related: [.claude/skills/studio/SKILL.md, kb/decisions/2026-12-28-studio.md, .cl
 
 - Start: `python3 .claude/skills/studio/scripts/studio.py page`, then
   http://localhost:8020. Adding a module: `.claude/skills/studio/SKILL.md`.
-- Conversations and recorded plays are in `.studio/` (this computer, not in
+- Design and Gameplay work in jobs: What changed, Accept (one commit), Drop. A
+  job starts from the last commit: what is not committed is not in it.
+- Bring back a job after its end: `git branch again refs/studio/design-3`.
+- Conversations, jobs and recorded plays are in `.studio/` (this computer, not in
   git). Notes and questions are in `docs/studio/` (in git: commit them).
 - The Claude process of an agent ends after 30 min without work; the next
   message resumes the conversation. So does a restart of the studio.

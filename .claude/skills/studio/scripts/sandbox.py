@@ -21,6 +21,10 @@ SCREEN = '2560x1440x24'
 SCREEN_WAIT = 10                                # seconds for Xvfb to start
 
 
+# Of .studio, what the tools write. Conversations and jobs are the studio's.
+SHARED = ('files', 'locks', 'plays', 'replays', 'screens')
+
+
 def git_folder():
     """The repository of this folder, which may be a worktree of it."""
     r = subprocess.run(['git', '-C', str(places.ROOT), 'rev-parse',
@@ -29,16 +33,21 @@ def git_folder():
     return r.stdout.strip() or str(places.ROOT / '.git')
 
 
-def settings():
-    """The sandbox of one agent, for ClaudeAgentOptions."""
-    root = places.ROOT
-    game.CACHE.mkdir(parents=True, exist_ok=True)
-    fixed = [p for p in rules.PROTECTED if p != '.studio']
-    # Conversations are the studio's; the tools write beside them.
-    fixed += [p.relative_to(root).as_posix()
-              for p in [places.LOCAL / 'agents.json',
-                        *places.LOCAL.glob('*.jsonl')]
-              if p.is_relative_to(root) and p.exists()]
+def settings(root, only=()):
+    """The sandbox of one agent that works in the folder root, for
+    ClaudeAgentOptions. only: what it may write there, if not everything."""
+    cache = game.cache(root)
+    shared = [places.TALK.parent, *(places.LOCAL / n for n in SHARED)]
+    for folder in (cache, *shared):
+        folder.mkdir(parents=True, exist_ok=True)
+    fixed = {root / p for p in rules.PROTECTED if p != '.studio'}
+    if only:
+        fixed |= {p for p in root.iterdir()
+                  if p.name not in (*only, '.studio', 'docs')}
+        fixed |= {p for p in (root / 'docs').glob('*')
+                  if p != places.TALK.parent}
+    if places.LOCAL.is_relative_to(root):
+        fixed |= {p for p in places.LOCAL.glob('*') if p not in shared}
     return {
         'enabled': True, 'failIfUnavailable': True,
         'autoAllowBashIfSandboxed': True,
@@ -50,11 +59,12 @@ def settings():
             # which could start programs outside, are hidden below.
             'allowAllUnixSockets': True},
         'filesystem': {
-            'allowWrite': [str(game.CACHE), str(HOME / '.cache/uv')],
-            'denyWrite': [git_folder(), *(str(root / p) for p in fixed)],
+            'allowWrite': [str(cache), str(HOME / '.cache/uv'),
+                           *map(str, shared)],
+            'denyWrite': [git_folder(), *sorted(map(str, fixed))],
             'denyRead': [str(HOME), f'/run/user/{os.getuid()}'],
             'allowRead': [str(root), str(places.LOCAL), git_folder(),
-                          str(game.CACHE), rules.SCRATCH,
+                          str(places.TALK.parent), str(cache), rules.SCRATCH,
                           *(str(HOME / p) for p in READABLE
                             if (HOME / p).exists())]}}
 

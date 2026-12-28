@@ -29,9 +29,14 @@ nav button { display: block; width: 100%; text-align: left; margin-bottom: 4px;
              background: none; border-color: transparent; padding: 8px 10px; }
 nav button[aria-current=true] { background: var(--raised); }
 nav button strong { display: block; }
+nav button.job { padding: 4px 10px 6px 20px; font-size: 13px; }
+nav button.job strong { font-weight: normal; display: -webkit-box; overflow: hidden;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+nav .ready { color: var(--good); }
 nav .state::before { content: ''; display: inline-block; width: 8px; height: 8px;
   border-radius: 50%; margin-right: 6px; background: var(--line); }
 nav .working::before { background: var(--a); animation: pulse 1.4s infinite; }
+nav .ready::before { background: var(--good); }
 nav .waiting { color: var(--main); }
 nav .waiting::before { background: var(--main); }
 @keyframes pulse { 50% { opacity: .3; } }
@@ -47,6 +52,16 @@ nav .waiting::before { background: var(--main); }
                border-bottom: 1px solid var(--line); }
 #talk header select, #talk header button { padding: 2px 6px; font-size: 13px; }
 #memory { flex: 1; font-size: 12px; }
+#job { padding: 8px 12px; border-bottom: 1px solid var(--line); }
+#job-row { margin-top: 6px; }
+#changes { border-bottom: 1px solid var(--line); margin-bottom: 16px; padding-bottom: 16px; }
+#changes summary { cursor: pointer; padding: 4px 0; overflow-wrap: anywhere; }
+#changes pre { background: var(--panel); padding: 8px; margin: 0 0 8px; overflow: auto;
+  max-height: 60vh; font: 12px/1.45 ui-monospace, monospace; }
+#changes .plus { color: var(--good); }
+#changes .minus { color: var(--bad); }
+#changes .place { color: var(--a); }
+#lines .finish { border-left: 2px solid var(--good); padding-left: 10px; }
 #lines { flex: 1; overflow-y: auto; padding: 12px; overflow-wrap: anywhere; }
 #lines > * { margin: 0 0 12px; }
 #lines .you { background: var(--raised); border-radius: 8px; padding: 8px 12px;

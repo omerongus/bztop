@@ -3,6 +3,7 @@ name: design
 title: Design
 description: Designs how BZTOP looks - units, buildings, effects, icons, the HUD, menus - with the graphics skill.
 model: opus
+copy: yes
 skills: graphics
 ---
 

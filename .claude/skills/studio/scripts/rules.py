@@ -49,9 +49,10 @@ def protected(relative):
     return any(text == p or text.startswith(p + '/') for p in PROTECTED)
 
 
-def may_read(path, root):
+def may_read(path, root, also=()):
     where = inside(path, root)
-    if where is None and _in_scratch(path, root):
+    if where is None and (_in_scratch(path, root) or any(
+            inside(Path(root) / path, a) for a in also)):
         return ALLOW, ''
     if where is None:
         return ASK, f'It reads outside the project: {path}'
@@ -60,7 +61,7 @@ def may_read(path, root):
     return ALLOW, ''
 
 
-def may_write(path, root):
+def may_write(path, root, only=()):
     if not path:
         return ASK, 'It does not say which file'
     where = inside(path, root)
@@ -70,24 +71,29 @@ def may_write(path, root):
         return ASK, f'It writes outside the project: {path}'
     if protected(where) or SECRET.search(where.as_posix()):
         return ASK, f'{path} is protected'
+    if only and where.parts[0] not in only:
+        return ASK, 'This agent does not change the game, only its plan and ' \
+                    'notes. A job of another agent can'
     return ALLOW, ''
 
 
-def decide(tool, data, root, taken=None):
-    """(ALLOW or ASK, reason) for one action.
+def decide(tool, data, root, taken=None, only=(), also=()):
+    """(ALLOW or ASK, reason) for one action in the folder root.
 
     taken: {relative path: agent} of files other agents are changing now.
+    only: folders and files of root it may write, if not all. also: folders
+    outside root it may read.
     """
     if tool.startswith('mcp__studio__'):
         return ALLOW, ''
     if tool in HARMLESS:
         path = data.get('path')
-        return may_read(path, root) if path else (ALLOW, '')
+        return may_read(path, root, also) if path else (ALLOW, '')
     if tool in READ:
-        return may_read(data.get(READ[tool]) or '', root)
+        return may_read(data.get(READ[tool]) or '', root, also)
     if tool in WRITE:
         path = data.get(WRITE[tool]) or ''
-        verdict = may_write(path, root)
+        verdict = may_write(path, root, only)
         other = (taken or {}).get(str(inside(path, root)))
         if verdict[0] == ALLOW and other:
             return ASK, f'{other} is changing {path} right now'

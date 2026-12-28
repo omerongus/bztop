@@ -52,6 +52,7 @@ sys.path.insert(0, str(HERE))
 from sfgfx import bake, checks, geometry, knobs, palette, pixel  # noqa: E402
 from sfgfx import scene as scenes  # noqa: E402
 sys.path.append(str(HERE.parents[1] / 'studio/scripts'))
+import game  # noqa: E402
 import talk  # noqa: E402
 
 SFGFX = HERE / 'sfgfx'
@@ -214,8 +215,7 @@ class Studio:
     def library(self, ref):
         if not ref:
             return self.now
-        commit = git('rev-parse', '--verify', '--end-of-options',
-                     ref + '^{commit}').decode().strip()
+        commit = game.commit(ref)
         if commit not in self.old:
             self.old[commit] = library_at(commit, Path(self.tmp.name))
         return self.old[commit]

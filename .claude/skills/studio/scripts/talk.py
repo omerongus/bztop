@@ -93,6 +93,17 @@ def change_note(number, **changes):
         return dict(note)
 
 
+def withdraw(agent):
+    """Nobody waits for these answers any more: their job is over."""
+    if not any(q['agent'] == agent and not q['answered']
+               for q in load()['questions']):
+        return                                  # leave the file alone
+    with changing() as talk:
+        for q in talk['questions']:
+            if q['agent'] == agent and not q['answered']:
+                q.update(answered=True, read=True, comment='(withdrawn)')
+
+
 def note_text(n):
     lines = [f'Note {n["id"]} for {n["agent"]} ({n["date"]}'
              f'{", done" if n["done"] else ""}): {n["text"]}']

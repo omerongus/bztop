@@ -101,7 +101,7 @@ def lines(site, kind, agent='one'):
 
 
 def state(site, agent='one'):
-    return site.office.agents[agent].state
+    return site.office.talks[agent].state
 
 
 # --- Conversation -----------------------------------------------------------
@@ -118,10 +118,10 @@ def test_a_message_gets_an_answer_and_both_are_kept(site):
 def test_the_conversation_goes_on_after_a_restart(site):
     say(site, 'hello')
     until(lambda: lines(site, 'agent') and state(site) == 'idle')
-    session = site.office.agents['one'].session
+    session = site.office.talks['one'].session
     again = agents.Office(stand_in.StandIn)
-    assert session and again.agents['one'].session == session
-    assert again.agents['two'].session is None
+    assert session and again.talks['one'].session == session
+    assert again.talks['two'].session is None
 
 
 def test_what_the_owner_points_at_goes_with_the_message(site):
@@ -156,13 +156,13 @@ def test_what_a_module_marked_brings_its_picture(site, tmp_path):
 def test_stop_ends_the_work_but_not_the_conversation(site):
     say(site, 'slow')
     until(lambda: state(site) == 'working')
-    session = until(lambda: site.office.agents['one'].client).session
+    session = until(lambda: site.office.talks['one'].client).session
     call(site, '/stop', {'agent': 'one'})
     until(lambda: state(site) == 'idle')
     assert not lines(site, 'error')
     say(site, 'hello')
     until(lambda: lines(site, 'agent'))
-    assert site.office.agents['one'].session == session
+    assert site.office.talks['one'].session == session
 
 
 def test_a_crash_is_told_and_the_next_message_works(site):
@@ -175,12 +175,12 @@ def test_a_crash_is_told_and_the_next_message_works(site):
 def test_a_new_conversation_forgets(site):
     say(site, 'hello')
     until(lambda: lines(site, 'agent') and state(site) == 'idle')
-    old = site.office.agents['one'].session
+    old = site.office.talks['one'].session
     call(site, '/fresh', {'agent': 'one'})
-    until(lambda: site.office.agents['one'].session is None)
+    until(lambda: site.office.talks['one'].session is None)
     say(site, 'hello')
-    until(lambda: site.office.agents['one'].session)
-    assert site.office.agents['one'].session != old
+    until(lambda: site.office.talks['one'].session)
+    assert site.office.talks['one'].session != old
 
 
 def test_mistakes_are_explained(site):
@@ -193,7 +193,7 @@ def test_mistakes_are_explained(site):
 # --- Permission -------------------------------------------------------------
 
 def card(site, agent='one'):
-    return until(lambda: site.office.agents[agent].view()['approvals'])[0]
+    return until(lambda: site.office.talks[agent].view()['approvals'])[0]
 
 
 def test_free_actions_do_not_ask(site):
@@ -241,9 +241,14 @@ def test_stop_refuses_what_was_waiting(site):
     assert not lines(site, 'approval')[0]['allowed']
 
 
+def test_an_agent_without_a_copy_does_not_change_the_game(site):
+    say(site, 'write units/a.gd')
+    assert 'does not change the game' in card(site)['why']
+
+
 def test_two_agents_do_not_change_the_same_file(site):
-    site.office.agents['two'].touched.add('data/a.tres')
-    say(site, 'write data/a.tres')
+    site.office.talks['two'].touched.add('kb/a.md')
+    say(site, 'write kb/a.md')
     assert 'Two is changing' in card(site)['why']
 
 

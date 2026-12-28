@@ -299,10 +299,11 @@ def save_run(slug, data):
     while folder.exists():
         folder, n = RUNS / f'{base}-{n}', n + 1
     folder.mkdir(parents=True)
-    diff = game.git('diff', 'HEAD', '--', '*.tres', '*.gd', '*.tscn')
+    start = game.commit()
+    diff = game.git('diff', start, '--', '*.tres', '*.gd', '*.tscn')
     if diff:
         (folder / 'changes.diff').write_text(diff)
-    data = {'commit': game.git('rev-parse', '--short', 'HEAD').strip(),
+    data = {'commit': game.git('rev-parse', '--short', start).strip(),
             'dirty': bool(diff), 'godot': godot_version(), **data}
     (folder / 'result.json').write_text(json.dumps(data, indent=1) + '\n')
     return folder.name

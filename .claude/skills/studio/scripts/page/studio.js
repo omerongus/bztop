@@ -4,13 +4,21 @@ import { el, ask, text } from '/page/tools.js';
 const $ = id => document.getElementById(id);
 const MODELS = ['opus', 'sonnet', 'haiku'];
 let state = null, agent = null, view = null;
-const views = {};               // module -> { root, page }
+const views = {};               // module, or module@job -> { root, page }
 const typing = {};              // agent -> what it is writing now
 const drafts = {};              // agent -> { text, pictures, attach }
 
 const draft = () => drafts[agent] ??= { text: '', pictures: [], attach: null };
-const about = name => state.agents.find(a => a.name === name);
-const module = name => state.modules.find(m => m.name === name);
+/* `agent` is a conversation: a job, or an agent. An agent that works in jobs
+   has none of its own: a message to it starts a job. */
+const job = name => state.jobs.find(j => j.id === name);
+const talkOf = name => state.talks.find(t => t.name === name);
+const person = name => state.agents.find(a => a.name === (job(name)?.agent || name));
+const isOpen = j => j.state === 'open' || j.state === 'ready';
+const about = name => person(name) && { ...person(name), state: 'idle', approvals: [], context: 0, ...talkOf(name), title: person(name).title };
+const module = name => state.modules.find(m => m.name === name?.split('@')[0]);
+/* The module of a job runs in its copy. */
+const moduleOf = name => { const m = person(name)?.module, j = job(name); return m && j && isOpen(j) ? `${m}@${name}` : m; };
 function fail(e) {
   $('error').hidden = !e;
   $('error').textContent = e ? e.message || e : '';
@@ -19,7 +27,8 @@ const guard = f => async (...args) => { try { fail(); return await f(...args); }
 
 /* What a module gets */
 function tools(name) {
-  const base = `/m/${name}/`;
+  const base = `/m/${name}/`, mine = name.split('@')[1] || module(name).agent;
+  const plain = name.split('@')[0];
   return {
     el, fail, guard,
     get: (what, q = {}) => ask(base + what + '?' + new URLSearchParams(q)),
@@ -28,13 +37,15 @@ function tools(name) {
     /* What the owner is pointing at: goes with the next message. text is for
        the agent, data is for show() of this module. null: nothing. */
     attach(what) {
-      const d = drafts[module(name).agent] ??= { text: '', pictures: [], attach: null };
-      d.attach = what && { ...what, module: name };
-      if (agent === module(name).agent) showDraft();
+      const d = drafts[mine] ??= { text: '', pictures: [], attach: null };
+      if (agent === mine) d.text = $('text').value;
+      d.attach = what && { ...what, module: plain };
+      if (agent === mine) showDraft();
     },
-    /* Send a message at once, e.g. for a button of the module. */
-    send: (words, attach = null, to = module(name).agent) =>
-      ask('/send', { agent: to, text: words, pictures: [], attach: attach && { ...attach, module: name } }),
+    /* Send a message at once, e.g. for a button of the module. If it starts
+       a job, title is its name, and the answer's `agent` the conversation. */
+    send: (words, attach = null, to = mine, title = '') =>
+      ask('/send', { agent: to, title, text: words, pictures: [], attach: attach && { ...attach, module: plain } }),
     write() { $('text').focus(); },
     agents: () => state.agents,
     talk: () => state.talk,
@@ -44,24 +55,37 @@ function tools(name) {
 
 /* Agents, on the left */
 function showAgents() {
-  const words = { idle: 'ready', working: 'working', waiting: 'waits for you' };
-  const waits = a => a.approvals.length
-    || state.talk.questions.some(q => !q.answered && q.agent === a.name);
-  $('agents').replaceChildren(...state.agents.map(a => {
-    const m = module(a.module), now = waits(a) ? 'waiting' : a.state;
-    const b = el('button', { title: a.description, onclick: () => open(a.name) },
-      el('strong', { textContent: m ? m.title : a.title }),
-      el('span', { className: `state hint ${now}`, textContent: words[now] }));
-    b.setAttribute('aria-current', a.name === agent);
+  const words = { idle: 'your turn', queued: 'in the queue', working: 'working', waiting: 'waits for you', ready: 'ready to accept' };
+  const waits = t => t.approvals.length
+    || state.talk.questions.some(q => !q.answered && q.agent === t.name);
+  const button = (name, title, tip, now, more = '') => {
+    const b = el('button', { title: tip, className: more, onclick: () => open(name) }, el('strong', { textContent: title }),
+      ...(now ? [el('span', { className: `state hint ${now}`, textContent: words[now] })] : []));
+    b.setAttribute('aria-current', name === agent);
     return b;
+  };
+  const now = t => waits(t) ? 'waiting' : t.state === 'idle' && job(t.name)?.state === 'ready' ? 'ready' : t.state;
+  $('agents').replaceChildren(...state.agents.flatMap(a => {
+    const t = talkOf(a.name);
+    return [button(a.name, a.title, a.description, t && t.state !== 'idle' || t && waits(t) ? now(t) : ''),
+      ...state.jobs.filter(j => j.agent === a.name && isOpen(j) && talkOf(j.id)).reverse()
+        .map(j => button(j.id, j.title, `${j.id}: ${j.title}`, now(talkOf(j.id)), 'job'))];
   }), ...(state.limit ? [el('p', { className: 'hint', textContent:
     `Usage limit: ${state.limit.status.replaceAll('_', ' ')}` + (state.limit.resets_at
       ? `, until ${new Date(state.limit.resets_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : '') })] : []));
-  const n = state.agents.filter(waits).length;
+  const n = state.talks.filter(t => now(t) === 'waiting' || now(t) === 'ready').length;
   document.title = (n ? `(${n}) ` : '') + 'BZTOP Studio';
   const a = about(agent);
   if (!a) return;
+  const j = job(agent);
   $('who').textContent = a.title;
+  $('model').hidden = $('fresh').hidden = !talkOf(agent);
+  $('job').hidden = !j && !a.copy;
+  $('job-title').textContent = j ? j.title : 'New job';
+  $('job-state').textContent = j ? isOpen(j) ? j.id : `${j.id}, ${j.state}` : 'Your message starts a job, in a copy of the project of its own.';
+  $('job-row').hidden = !j || !isOpen(j);
+  $('accept').disabled = a.state !== 'idle';
+  $('accept').className = j?.state === 'ready' ? 'main' : '';
   $('model').value = a.model;
   $('memory').textContent = a.context ? `${Math.round(a.context / 1000)}k tokens in mind` : '';
   $('stop').hidden = a.state === 'idle';
@@ -74,17 +98,18 @@ async function open(name, show = null) {
   if (agent && agent !== name) draft().text = $('text').value;
   const changed = agent !== name;
   agent = name;
+  if (changed) $('changes').hidden = true;
   history.replaceState(null, '', '#' + name);
   showAgents(); showCards(); showNotes();
   if (changed) { showDraft(); await showLines(); }
-  await openModule(a.module, show);
+  await openModule(moduleOf(name), show);
 }
 const openModule = guard(async (name, show) => {
   view = name;
   for (const [k, v] of Object.entries(views)) v.root.hidden = k !== name;
   if (!name) return;
   if (!views[name]) {
-    const root = el('div', { className: `module-${name}` });
+    const root = el('div', { className: `module-${name.split('@')[0]}` });
     const v = views[name] = { root };
     $('views').append(root);
     v.ready = (async () => {
@@ -104,11 +129,17 @@ const openModule = guard(async (name, show) => {
 
 /* The conversation */
 const names = { you: 'You', agent: 'Agent' };
+let late = null;                // lines heard while the history loads
 async function showLines() {
-  const mine = agent;
-  const lines = await ask('/history?agent=' + mine);
+  const mine = agent, heard = late = [];
+  let lines;
+  try { lines = await ask('/history?agent=' + mine); }
+  finally { if (late === heard) late = null; }
   if (mine !== agent) return;
-  $('lines').replaceChildren();
+  // What was said while the history was on its way may not be in it.
+  const known = new Set(lines.slice(-50).map(x => JSON.stringify(x)));
+  lines.push(...heard.filter(x => !known.has(JSON.stringify(x))));
+  $('lines').replaceChildren(...(lines.length && !talkOf(mine) && !job(mine) ? [el('div', { className: 'info', textContent: 'A conversation from before there were jobs:' })] : []));
   for (const line of lines) addLine(line);
   showTyping();
   $('lines').scrollTop = $('lines').scrollHeight;
@@ -137,7 +168,10 @@ function addLine(line) {
   } else {
     const node = el('div', { className: line.kind });
     if (line.attach) node.append(pointer(line.attach));
-    if (line.kind === 'agent') node.append(...text(line.text));
+    if (line.kind === 'finish') {
+      node.append(el('h3', { textContent: `Done: ${line.title}` }), ...text(line.text),
+        ...(line.unchecked ? [el('p', {}, el('strong', { textContent: 'Not checked: ' }), line.unchecked)] : []));
+    } else if (line.kind === 'agent') node.append(...text(line.text));
     else node.append(line.text || '');
     for (const p of line.pictures || (line.picture ? [line.picture] : []))
       node.append(el('a', { href: '/picture?name=' + p, target: '_blank' }, el('img', { src: '/picture?name=' + p, alt: line.text || 'Picture', onload: () => { if (down) box.scrollTop = box.scrollHeight; } })));
@@ -150,7 +184,7 @@ function insert(node) {
   if ($('typing')) $('typing').before(node); else $('lines').append(node);
 }
 function pointer(attach) {
-  const owner = module(attach.module)?.agent;
+  const owner = module(attach.module)?.agent === person(agent)?.name ? agent : module(attach.module)?.agent;
   return el('div', { className: 'about' }, attach.text, ' ', ...(attach.data && owner ? [el('button', { type: 'button', textContent: 'Show', onclick: () => open(owner, attach.data) })] : []));
 }
 function showTyping() {
@@ -164,7 +198,7 @@ function showTyping() {
 
 /* Questions and approvals: what waits for the owner */
 function showCards() {
-  const open_ = state.talk.questions.filter(q => !q.answered && (q.agent === agent || !about(q.agent)));
+  const open_ = state.talk.questions.filter(q => !q.answered && (q.agent === agent || !person(q.agent)));
   const sig = JSON.stringify([agent, open_, about(agent)?.approvals]);
   if (sig === showCards.last) return;             // keeps a half-written answer
   showCards.last = sig;
@@ -185,7 +219,7 @@ function question(q) {
   comment.setAttribute('aria-label', 'Answer');
   const say = choice => guard(() => ask('/answer', { id: q.id, choice, comment: comment.value }));
   comment.onkeydown = e => { if (e.key === 'Enter' && !q.options.length) say(null)(); };
-  const place = module(q.module)?.agent || agent;
+  const place = module(q.module)?.agent === person(agent)?.name ? agent : module(q.module)?.agent || agent;
   return el('section', { className: 'card' }, el('h2', { textContent: q.text }),
     ...q.options.map((o, i) => el('div', { className: 'option' }, el('strong', { textContent: o.title }),
       ...(o.detail ? [el('div', { className: 'hint', textContent: o.detail })] : []),
@@ -197,7 +231,7 @@ function question(q) {
 
 /* Notes: kept in the project, for later or for the other computer */
 function showNotes() {
-  const mine = state.talk.notes.filter(n => n.agent === agent), open_ = mine.filter(n => !n.done);
+  const mine = state.talk.notes.filter(n => n.agent === agent || (!job(agent) && person(n.agent)?.name === agent && !talkOf(n.agent))), open_ = mine.filter(n => !n.done);
   $('notes').hidden = !mine.length;
   $('notes').querySelector('summary').textContent = `Notes (${open_.length} open)`;
   $('notes').querySelector('ul').replaceChildren(...mine.toReversed().map(n => {
@@ -206,7 +240,7 @@ function showNotes() {
     return el('li', { className: n.done ? 'done' : '' }, el('label', {}, box, ` ${n.id} done`),
       ...(n.attach ? [pointer(n.attach)] : []), el('div', { textContent: n.text }),
       ...(n.reply ? [el('div', { textContent: 'Reply: ' + n.reply })] : []),
-      ...(n.done || n.read ? [] : [el('button', { textContent: 'Send to the agent now', onclick: guard(() => ask('/send-note', { id: n.id })) })]));
+      ...(n.done || n.read ? [] : [el('button', { textContent: 'Send to the agent now', onclick: guard(async () => { const out = await ask('/send-note', { id: n.id }); if (out.agent !== agent) await open(out.agent); }) })]));
   }));
 }
 
@@ -228,11 +262,14 @@ const deliver = path => guard(async () => {
   const words = $('text').value;
   if (!words.trim() && !d.pictures.length && (path === '/note' || !d.attach)) return $('text').focus();
   if (path === '/note' && d.pictures.length) throw new Error('A note cannot hold pictures. Send them, or remove them.');
+  const to = agent;
   $('text').value = '';
-  try { await ask(path, { agent, text: words, pictures: d.pictures, attach: d.attach }); }
-  catch (e) { $('text').value = words; throw e; }
-  drafts[agent] = null;
-  showDraft();
+  let out;
+  try { out = await ask(path, { agent: to, text: words, pictures: d.pictures, attach: d.attach }); }
+  catch (e) { if (agent === to) $('text').value = words; else drafts[to] = { ...d, text: words }; throw e; }
+  drafts[to] = null;
+  if (agent === to) showDraft();
+  if (out.agent && out.agent !== to && agent === to) await open(out.agent);
 });
 $('form').onsubmit = e => { e.preventDefault(); deliver('/send')(); };
 $('later').onclick = deliver('/note');
@@ -242,6 +279,35 @@ $('text').onkeydown = e => {
 $('stop').onclick = guard(() => ask('/stop', { agent }));
 $('fresh').onclick = guard(async () => {
   if (confirm('Start a new conversation? The agent forgets this one, but not what is in the project.')) await ask('/fresh', { agent });
+});
+/* A job: what changed, and its end */
+$('see').onclick = guard(async () => {
+  if (!$('changes').hidden) { $('changes').hidden = true; return; }
+  const c = await ask('/changes?agent=' + agent);
+  const parts = c.diff.split(/^(?=diff --git )/m).filter(Boolean);
+  $('changes').replaceChildren(el('h1', { textContent: c.files.length ? `${c.files.length} file${c.files.length > 1 ? 's' : ''} changed` : 'Nothing changed yet' }),
+    ...(c.files.length ? [el('p', { className: 'hint', textContent: `Accepting makes one commit on ${c.into || 'the current commit'}.` })] : []),
+    ...c.files.map(f => {
+      const mine = parts.find(p => p.split('\n', 1)[0].endsWith(` b/${f.name}`));
+      const count = f.added === '-' ? 'not text' : `+${f.added} −${f.removed}`;
+      return el('details', {}, el('summary', {}, f.name, ' ', el('span', { className: 'hint', textContent: count })),
+        el('pre', {}, ...(mine || 'Too long to show here.').split('\n').slice(mine ? 1 : 0).map(line => el('span', {
+          className: { '+': 'plus', '-': 'minus', '@': 'place' }[line[0]] || '', textContent: line + '\n' }))));
+    }));
+  $('changes').hidden = false;
+});
+$('accept').onclick = guard(async () => {
+  const mine = agent, title = prompt('Accept this job as one commit. Its message:', job(mine).title);
+  if (title === null) return;
+  const out = await ask('/accept', { agent: mine, title });
+  if (out.conflict) fail(`The project changed in the same places (${out.conflict.join(', ')}). The agent is solving it; accept again when it is done.`);
+  else if (agent === mine) await open(person(mine).name);
+});
+$('drop').onclick = guard(async () => {
+  const mine = agent;
+  if (!confirm(`Drop "${job(mine).title}"? Its copy of the project is removed. The saved steps stay in git, under refs/studio/${mine}.`)) return;
+  await ask('/drop', { agent: mine });
+  if (agent === mine) await open(person(mine).name);
 });
 $('model').append(...MODELS.map(m => el('option', { textContent: m })));
 $('model').onchange = guard(() => ask('/model', { agent, model: $('model').value }));
@@ -263,10 +329,10 @@ function hear(e) {
     if (e.agent === agent) showTyping();
   } else if (e.type === 'line') {
     if (e.line.kind !== 'result') delete typing[e.agent];
-    if (e.agent === agent) { showTyping(); addLine(e.line); }
+    if (e.agent === agent) { showTyping(); if (late) late.push(e.line); else addLine(e.line); }
   } else if (e.type === 'agents') {
-    state.agents = e.agents; state.limit = e.limit;
-    for (const a of e.agents) if (a.state === 'idle') delete typing[a.name];
+    for (const k of ['agents', 'talks', 'jobs', 'limit']) state[k] = e[k];
+    for (const t of e.talks) if (t.state === 'idle') delete typing[t.name];
     showTyping(); showAgents(); showCards();
   } else if (e.type === 'talk') {
     state.talk = e.talk;
@@ -285,7 +351,7 @@ async function load() {
   const asked = location.hash.slice(1);
   agent = null;
   const first = state.modules.map(m => m.agent).find(about) || state.agents[0].name;
-  await open(about(asked) ? asked : first);
+  await open(talkOf(asked) || person(asked) ? asked : first);
 }
 const events = new EventSource('/events');
 let away = false;

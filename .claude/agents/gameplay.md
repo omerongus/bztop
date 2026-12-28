@@ -3,6 +3,7 @@ name: gameplay
 title: Gameplay
 description: Tunes how BZTOP plays - unit and weapon numbers, factions, AI behaviour - by measuring fights.
 model: opus
+copy: yes
 skills: balance
 ---
 

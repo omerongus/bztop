@@ -4,6 +4,8 @@ no tokens. It does what the message says:
   "run COMMAND"   an action, through the rules and maybe your approval
   "write PATH"    an edit, the same way
   "ask"           a question with two options
+  "make PATH"     writes a file in the copy of the job, really
+  "finish"        says that the job is done
   "slow"          works until it is stopped
   "crash"         its process ends
 Anything else is repeated back.
@@ -116,6 +118,16 @@ class StandIn:
         elif verb == 'write':
             good = await self.act('Write', {'file_path': rest, 'content': 'x'})
             text = 'Written.' if good else 'You refused it.'
+        elif verb == 'make':
+            path = self.agent.root / rest
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(self.agent.name + '\n')
+            text = 'Made.'
+        elif verb == 'finish':
+            try:
+                text = await self.agent.finish('A finished job', 'It works.')
+            except ValueError as e:
+                text = f'{e}'
         elif verb == 'ask':
             text = 'You chose: ' + await self.agent.ask(
                 'Which colour?', [{'title': 'Red', 'detail': 'Warm'},

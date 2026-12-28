@@ -1,12 +1,17 @@
-"""The agents of the page: each is a Claude Code conversation.
+"""The agents of the page, and the conversations with them.
 
 An agent is a file in .claude/agents/ (name, description, model, and how it
-works). Office starts and stops them, writes down what they say, and sends
+works). An agent with `copy: yes` changes the game: every piece of work is a
+job (jobs.py) with a copy of the project and a conversation of its own. The
+others have one conversation, in the owner's folder.
+
+Office starts and stops the conversations, writes down what is said, and sends
 every action through rules.decide(); what is not free waits for the owner.
 """
 import asyncio
 import base64
 import json
+import os
 import re
 import shutil
 import threading
@@ -15,6 +20,7 @@ import traceback
 import uuid
 from pathlib import Path
 
+import jobs
 import places
 import rules
 import sandbox
@@ -24,7 +30,11 @@ IDLE_CLOSE = 30 * 60                            # seconds; it resumes by itself
 NEVER = 7 * 24 * 3600                           # seconds a hook may wait
 MESSAGE_LIMIT = 100_000_000                     # bytes; pictures are messages
 STOP_WAIT = 10                                  # seconds until a stop is forced
+SHOWN = 15                                      # finished jobs on the page
 CUT = 4000                                      # characters of a tool's result
+JOBS_AT_ONCE = int(os.environ.get('STUDIO_JOBS', 2))  # they need memory
+# What agents without a copy may write in the owner's folder.
+NOTEBOOK = ('TODO.md', 'kb', 'runs', 'build')
 MODELS = ('opus', 'sonnet', 'haiku')
 HOUSE_RULES = """
 You work inside BZTOP Studio, a page where the owner of the game talks to you.
@@ -44,15 +54,23 @@ and the questions you ask, in a narrow column beside the module "{module}".
   anything that changes git, installing, files that decide what agents may do,
   and leaving the sandbox (only for a commit the owner asked for). If one is
   refused, do not try it another way.
-- Do not commit, push or delete unless the owner asks.
 - Write what must be remembered to kb/, as CLAUDE.md says: the conversation
   stays on this computer.
-- Other agents may be working in the same folder. Leave their files alone.
+{place}"""
+IN_A_COPY = """- This conversation is one job. You work in a copy of the project made for it,
+  {root}; the owner's folder and other jobs are not affected.
+- Do not commit: the studio saves the copy after every turn.
+- When the work is done and checked, use the tool finish. The owner then sees
+  what changed and accepts it as one commit, or asks for more.
+"""
+IN_THE_FOLDER = """- You work in the owner's folder. You do not change the game: you may write
+  only {only}. If the game must change, say what and which agent should do it.
+- Do not commit, push or delete unless the owner asks.
 """
 
 
 def read_agent(path):
-    """An agent file: {name, title, description, model, skill, module,
+    """An agent file: {name, title, description, model, skill, copy, module,
     prompt}."""
     m = re.fullmatch(r'---\n(.*?)\n---\n(.*)', path.read_text(), re.S)
     if not m:
@@ -63,22 +81,29 @@ def read_agent(path):
     return {'name': name, 'title': head.get('title', name.capitalize()),
             'description': head.get('description', ''),
             'model': head.get('model', 'opus'), 'skill': skill,
-            'prompt': m[2].strip()}
+            'copy': head.get('copy') == 'yes', 'prompt': m[2].strip()}
 
 
-class Agent:
-    """One conversation. All its methods run in the office's event loop."""
+class Conversation:
+    """One conversation with an agent: about a job, in the copy of that job, or
+    the standing one of an agent that does not change the game, in the owner's
+    folder. All its methods run in the office's event loop."""
 
-    def __init__(self, office, about):
-        self.office, self.about = office, about
-        self.name = about['name']
+    def __init__(self, office, about, job=None):
+        self.office, self.about, self.job = office, about, job
+        self.name = job['id'] if job else about['name']
+        self.root = Path(job['folder']) if job else places.ROOT
+        self.only = () if job else NOTEBOOK
         saved = office.saved.get(self.name, {})
         self.session = saved.get('session')
         self.model = saved.get('model') or about['model']
         self.context = saved.get('context', 0)
         self.client = None
         self.reader = None
-        self.state = 'idle'                     # idle, working or waiting
+        self.state = 'idle'                     # queued, working or waiting
+        self.pending = saved.get('pending', []) # messages of a queued job
+        if self.pending:
+            self.state = 'queued'
         self.waiting = {}                       # approval id -> its card
         self.touched = set()                    # files changed in this turn
         self.allowed = set()                    # actions allowed for good
@@ -86,9 +111,8 @@ class Agent:
         self.connecting = asyncio.Lock()
 
     def view(self):
-        return {'name': self.name, 'title': self.about['title'],
-                'description': self.about['description'],
-                'module': self.about.get('module', ''), 'state': self.state,
+        return {'name': self.name, 'agent': self.about['name'],
+                'state': self.state,
                 'model': self.model, 'context': self.context,
                 'approvals': [{k: v for k, v in w.items() if k != 'future'}
                               for w in self.waiting.values()]}
@@ -96,6 +120,7 @@ class Agent:
     def set_state(self, state):
         self.state = state
         self.office.changed()
+        self.office.next()
 
     def say(self, kind, **what):
         self.office.write(self.name, kind, **what)
@@ -114,6 +139,24 @@ class Agent:
                 pass                            # a note of another machine
         if not quiet:
             self.say('you', text=text, pictures=pictures, attach=attach)
+        if self.job:
+            self.office.jobs.change(self.job, state='open')
+            if self.state == 'queued' or (self.state == 'idle'
+                                          and self.office.full()):
+                self.pending.append([text, pictures, attach])
+                self.office.save()
+                return self.set_state('queued')
+        await self.deliver(text, pictures, attach)
+
+    async def go(self):
+        """The turn of a queued job has come."""
+        ready, self.pending = self.pending, []
+        self.set_state('working')
+        self.office.save()
+        for message in ready:
+            await self.deliver(*message)
+
+    async def deliver(self, text, pictures, attach):
         content = []
         if attach:
             where = attach.get('module') or self.about.get('module')
@@ -131,7 +174,7 @@ class Agent:
         async def message():
             yield {'type': 'user', 'parent_tool_use_id': None,
                    'message': {'role': 'user', 'content': content}}
-        if self.state == 'idle':
+        if self.state in ('idle', 'queued'):
             self.set_state('working')
         try:
             await self.connect()
@@ -188,13 +231,28 @@ class Agent:
         if self.reader and self.reader is not asyncio.current_task():
             self.reader.cancel()
             await asyncio.wait([self.reader], timeout=STOP_WAIT)
+        await self.settle()
+
+    async def settle(self):
+        """The turn is over: saves the copy of the job."""
+        if self.job and self.job['state'] in jobs.OPEN:
+            try:
+                await asyncio.to_thread(self.office.jobs.save, self.job,
+                                        self.job['title'])
+            except (ValueError, OSError) as e:
+                self.say('error', text=f'The copy could not be saved. {e}')
         self.touched.clear()
+        self.office.save()
         self.set_state('idle')
 
     async def stop(self):
         """Stops the work, not the conversation."""
         if self.state == 'idle':
             return
+        if self.state == 'queued':
+            self.pending = []
+            self.office.save()
+            return self.set_state('idle')
         self.refuse_all('The owner stopped this.')
         if self.client:
             try:
@@ -238,7 +296,8 @@ class Agent:
                 elif name == 'ToolUseBlock' and 'mcp__studio__' \
                         not in block.name and block.name != 'AskUserQuestion':
                     self.say('tool', id=block.id, tool=block.name,
-                             text=action_text(block.name, block.input))
+                             text=action_text(block.name, block.input,
+                                              self.root))
             usage = getattr(message, 'usage', None)
             if usage and not nested:
                 self.context = sum(usage.get(k) or 0 for k in (
@@ -262,9 +321,7 @@ class Agent:
                 self.say('info', text='Stopped.')
             elif message.is_error:
                 self.say('error', text=message.result or message.subtype)
-            self.touched.clear()
-            self.office.save()
-            self.set_state('idle')
+            asyncio.get_running_loop().create_task(self.settle())
 
     def keep_session(self, session):
         if session and session != self.session:
@@ -278,18 +335,21 @@ class Agent:
     async def gate(self, data, tool_use_id, context):
         """Claude Code asks this before every action."""
         tool, what = data['tool_name'], data.get('tool_input') or {}
-        verdict, why = rules.decide(tool, what, places.ROOT,
-                                    self.office.taken(self))
+        verdict, why = self.decide(tool, what)
         if tool == 'AskUserQuestion':
             verdict, why = rules.ASK, ''        # answered in may()
         elif verdict == rules.ASK and fingerprint(tool, what) in self.allowed:
             verdict, why = rules.ALLOW, ''
         if verdict == rules.ALLOW and tool in rules.WRITE:
             self.touched.add(str(rules.inside(what[rules.WRITE[tool]],
-                                              places.ROOT)))
+                                              self.root)))
         return {'hookSpecificOutput': {
             'hookEventName': 'PreToolUse', 'permissionDecision': verdict,
             'permissionDecisionReason': why}}
+
+    def decide(self, tool, what):
+        return rules.decide(tool, what, self.root, self.office.taken(self),
+                            self.only, (places.LOCAL,))
 
     async def may(self, tool, what, context):
         """Asks the owner. (True, new input or None) or (False, reason)."""
@@ -301,9 +361,10 @@ class Agent:
                            for o in q['options']]
                 answers[q['question']] = await self.ask(q['question'], options)
             return True, {**what, 'answers': answers}
-        _, why = rules.decide(tool, what, places.ROOT, self.office.taken(self))
+        _, why = self.decide(tool, what)
         card = {'id': uuid.uuid4().hex, 'tool': tool,
-                'text': action_text(tool, what, full=True), 'why': why,
+                'text': action_text(tool, what, self.root, full=True),
+                'why': why,
                 'repeat': can_repeat(tool, what),
                 'future': asyncio.get_running_loop().create_future()}
         self.waiting[card['id']] = card
@@ -320,7 +381,7 @@ class Agent:
         if always and can_repeat(tool, what):
             self.allowed.add(fingerprint(tool, what))
         if tool in rules.WRITE and (
-                where := rules.inside(what[rules.WRITE[tool]], places.ROOT)):
+                where := rules.inside(what[rules.WRITE[tool]], self.root)):
             self.touched.add(str(where))
         return True, None
 
@@ -363,10 +424,24 @@ class Agent:
                 self.set_state('working')
 
     async def show(self, picture='', text='', show=None):
-        name = talk.keep_picture(places.ROOT / picture) if picture else ''
+        name = talk.keep_picture(self.root / picture) if picture else ''
         self.say('show', picture=name, text=text, show=show,
                  module=self.about.get('module', ''))
         return 'The owner can see it.'
+
+    async def finish(self, title, report, unchecked=''):
+        """The agent says that the job is done."""
+        if not self.job:
+            raise ValueError('This conversation is not a job.')
+        if left := self.office.jobs.conflicts(self.job):
+            raise ValueError('Marks of a conflict are still in '
+                             + ', '.join(left))
+        self.office.jobs.change(
+            self.job, state='ready', title=jobs.short_title(title),
+            report=report, unchecked=unchecked)
+        self.say('finish', title=title, text=report, unchecked=unchecked)
+        self.office.changed()
+        return 'The owner sees it. End your turn with one line.'
 
 
 class Office:
@@ -381,15 +456,23 @@ class Office:
         self.screen = sandbox.Screen()          # starts when it is needed
         self.watchers = set()
         self.guard = threading.Lock()
-        self.agents = {}
+        self.jobs = jobs.Jobs()
+        self.people = {}                        # name -> its agent file
+        self.talks = {}                         # name -> Conversation
         for path in sorted(places.AGENTS.glob('*.md')):
             about = read_agent(path)
-            self.agents[about['name']] = Agent(self, about)
+            self.people[about['name']] = about
+            if not about['copy']:
+                self.talks[about['name']] = Conversation(self, about)
+        for job in self.jobs.open():
+            if job['agent'] in self.people:
+                self._open(job)
         threading.Thread(target=self._run, daemon=True).start()
 
     def _run(self):
         asyncio.set_event_loop(self.loop)
         self.loop.create_task(self._close_idle())
+        self.loop.call_soon(self.next)
         self.loop.run_forever()
 
     def do(self, coroutine, wait=None):
@@ -402,35 +485,122 @@ class Office:
             return function(*args)
         return self.do(run(), wait=STOP_WAIT)
 
-    def agent(self, name):
-        if name not in self.agents:
-            raise ValueError(f'There is no agent "{name}". Agents: '
-                             f'{", ".join(self.agents)}.')
-        return self.agents[name]
+    def talk(self, name):
+        if name in self.talks:
+            return self.talks[name]
+        if name in self.jobs.all:
+            raise ValueError('This job is over. Start a new one.')
+        if name in self.people:
+            raise ValueError(f'{self.people[name]["title"]} works in jobs. '
+                             'Send a message to start one.')
+        raise ValueError(f'There is no agent "{name}". Agents: '
+                         f'{", ".join(self.people)}.')
 
-    def make_client(self, agent):
-        return self._make(agent)
+    def person(self, name):
+        """The agent of a conversation, also of one that is over."""
+        job = self.jobs.all.get(name)
+        name = job['agent'] if job else name
+        if name not in self.people:
+            raise ValueError(f'There is no agent "{name}".')
+        return name
+
+    def make_client(self, conversation):
+        return self._make(conversation)
+
+    # --- Jobs ---------------------------------------------------------------
+
+    def _open(self, job):
+        c = self.talks[job['id']] = Conversation(
+            self, self.people[job['agent']], job)
+        return c
+
+    def send(self, name, text, pictures=(), attach=None, title=''):
+        """A message to a conversation, or to an agent that starts a job with
+        it. Returns the name of the conversation."""
+        if name in self.people and self.people[name]['copy']:
+            title = title or (text if text.strip()
+                              else (attach or {}).get('text', ''))
+            job = self.jobs.create(name, title)
+            self.call(self._open, job)
+            name = job['id']
+        elif name in self.jobs.all and name not in self.talks:
+            return self.send(self.person(name), text, pictures, attach, title)
+        self._tell(self.talk(name), text, pictures, attach)
+        return name
+
+    def _tell(self, conversation, *message):
+        self.do(conversation.send(*message))
+        self.call(lambda: None)                 # it is at work by now
+
+    def full(self):
+        return sum(1 for c in self.talks.values()
+                   if c.job and c.state == 'working') >= JOBS_AT_ONCE
+
+    def next(self):
+        """Starts a queued job if there is room."""
+        for c in self.talks.values():
+            if c.state == 'queued' and not self.full():
+                c.state = 'working'             # its place is taken now
+                self.loop.create_task(c.go())
+
+    def accept(self, name, title):
+        c = self.talk(name)
+        if not c.job:
+            raise ValueError('This is not a job.')
+        if c.state != 'idle':
+            raise ValueError('The agent is still working. Stop it, or wait.')
+        if os.environ.get('STUDIO_STAND_IN'):
+            raise ValueError('With the stand-in nothing is accepted.')
+        try:
+            commit = self.jobs.accept(c.job, title)
+        except jobs.Conflict as e:
+            self._tell(c, (
+                'I want to accept your work, but the project changed in the '
+                f'same places: {", ".join(e.files)}. The changes of the '
+                'project are now in your copy, with conflict marks (<<<<<<<) '
+                'where both differ. Keep what both sides wanted. For pictures '
+                'and other files without marks, make them again from their '
+                'source. Then run the tests and use finish again.'))
+            return {'conflict': e.files}
+        self._over(c)
+        return {'commit': commit}
+
+    def drop(self, name):
+        c = self.talk(name)
+        if not c.job:
+            raise ValueError('This is not a job.')
+        self.do(c.close(), wait=30)
+        self.jobs.drop(c.job)
+        self._over(c)
+
+    def _over(self, c):
+        self.do(c.close(), wait=30)
+        self.call(self.talks.pop, c.name, None)
+        talk.withdraw(c.name)
+        self.call(self.save)
+        self.call(self.changed)
+        self.talk_changed()
 
     async def _close_idle(self):
         while True:
             await asyncio.sleep(60)
-            for a in self.agents.values():
+            for a in list(self.talks.values()):
                 if (a.client and a.state == 'idle'
                         and time.time() - a.last > IDLE_CLOSE):
                     await a.close()
 
     def close(self):
         async def all_of_them():
-            for a in self.agents.values():
+            for a in list(self.talks.values()):
                 if a.client:
                     await a.close()
         self.do(all_of_them(), wait=30)
         self.screen.stop()
 
     def taken(self, me):
-        """{file: agent} of what the others are changing."""
-        return {f: a.about['title'] for a in self.agents.values()
-                if a is not me for f in a.touched}
+        """{file: agent} of what the others are changing in this folder."""
+        return {f: a.about['title'] for a in list(self.talks.values())
+                if a is not me and a.root == me.root for f in a.touched}
 
     def answered(self, question):
         """An answer arrived: to the agent that waits for it, or, if its
@@ -439,8 +609,8 @@ class Office:
         agent, future = self.asking.get(question['id'], (None, None))
         if future and not future.done():
             future.set_result(text)
-        elif question['agent'] in self.agents:
-            self.loop.create_task(self.agents[question['agent']].send(
+        elif question['agent'] in self.talks:
+            self.loop.create_task(self.talks[question['agent']].send(
                 f'My answer to your question "{question["text"]}": {text}'))
         else:
             return                              # `studio.py wait` tells it
@@ -458,9 +628,10 @@ class Office:
         return json.loads(path.read_text()) if path.exists() else {}
 
     def save(self):
-        self.saved = {a.name: {'session': a.session, 'model': a.model,
-                               'context': a.context}
-                      for a in self.agents.values()}
+        # Conversations from before there were jobs stay in the file.
+        self.saved.update({a.name: {
+            'session': a.session, 'model': a.model, 'context': a.context,
+            'pending': a.pending} for a in list(self.talks.values())})
         places.write(places.LOCAL / 'agents.json', self.saved)
 
     def write(self, agent, kind, **what):
@@ -473,7 +644,8 @@ class Office:
         self.tell({'type': 'line', 'agent': agent, 'line': line})
 
     def history(self, agent, last=300):
-        path = places.LOCAL / f'{self.agent(agent).name}.jsonl'
+        self.person(agent)                      # it exists
+        path = places.LOCAL / f'{agent}.jsonl'
         if not path.exists():
             return []
         return [json.loads(x) for x in path.read_text().splitlines()[-last:]]
@@ -486,14 +658,24 @@ class Office:
                 queue.put(event)
 
     def changed(self):
-        self.tell({'type': 'agents', 'agents': self.view(),
-                   'limit': self.limit})
+        self.tell({'type': 'agents', **self.view()})
 
     def talk_changed(self):
         self.tell({'type': 'talk', 'talk': talk.load()})
 
     def view(self):
-        return [a.view() for a in self.agents.values()]
+        """Who there is, what they do, and the jobs, the last ones first."""
+        everything = sorted(self.jobs.all.values(),
+                            key=lambda j: j['created'], reverse=True)
+        over = [j for j in everything if j['state'] not in jobs.OPEN]
+        hide = ('prompt', 'skill')
+        return {
+            'agents': [{k: v for k, v in p.items() if k not in hide}
+                       | {'module': p.get('module', '')}
+                       for p in self.people.values()],
+            'talks': [c.view() for c in list(self.talks.values())],
+            'jobs': [j for j in everything if j not in over] + over[:SHOWN],
+            'limit': self.limit}
 
 
 def talk_read(number):
@@ -515,14 +697,14 @@ def fingerprint(tool, what):
                              if k != 'description'}, sort_keys=True)
 
 
-def action_text(tool, what, full=False):
+def action_text(tool, what, root, full=False):
     """An action in one line, or all of it for an approval."""
     if tool == 'Bash':
         text = what.get('command', '')
     elif tool in rules.WRITE or tool in rules.READ:
         text = what.get('file_path') or what.get('notebook_path') or ''
         try:
-            text = str(Path(text).relative_to(places.ROOT))
+            text = str(Path(text).relative_to(root))
         except ValueError:
             pass
         if full:
@@ -579,7 +761,7 @@ def claude(agent):
                                          'picture': picture,
                                          'show': show}}}}})
     async def ask_owner(a):
-        options = [dict(o, picture=str(places.ROOT / o['picture']))
+        options = [dict(o, picture=str(agent.root / o['picture']))
                    if o.get('picture') else o for o in a.get('options') or []]
         return await careful(agent.ask(a['text'], options))
 
@@ -592,21 +774,41 @@ def claude(agent):
         return await careful(agent.show(a.get('picture', ''),
                                         a.get('text', ''), a.get('show')))
 
+    @sdk.tool('finish', 'Say that this job is done and checked. The owner '
+              'sees your report and what changed, and accepts it.', {
+                  'type': 'object', 'required': ['title', 'report'],
+                  'properties': {
+                      'title': {'type': 'string', 'description': 'What '
+                                'changed, in one line: it becomes the commit '
+                                'message.'},
+                      'report': {'type': 'string', 'description': 'For the '
+                                 'owner: the result first, then how you '
+                                 'checked it. Short.'},
+                      'unchecked': {'type': 'string', 'description': 'What '
+                                    'nobody has checked yet, if anything.'}}})
+    async def finish(a):
+        return await careful(agent.finish(a['title'], a['report'],
+                                          a.get('unchecked', '')))
+
     about = agent.about
+    place = IN_A_COPY.format(root=agent.root) if agent.job else \
+        IN_THE_FOLDER.format(only=', '.join(agent.only))
+    tools = [ask_owner, show_owner] + ([finish] if agent.job else [])
     return sdk.ClaudeSDKClient(sdk.ClaudeAgentOptions(
-        cwd=places.ROOT, cli_path=shutil.which('claude'), model=agent.model,
+        cwd=agent.root, cli_path=shutil.which('claude'), model=agent.model,
         resume=agent.session, setting_sources=['user', 'project'],
         system_prompt={
             'type': 'preset', 'preset': 'claude_code',
             'append': about['prompt'] + '\n' + HOUSE_RULES.format(
-                module=about.get('module') or '-', skill=about['skill'])},
+                module=about.get('module') or '-', skill=about['skill'],
+                place=place)},
         hooks={'PreToolUse': [sdk.HookMatcher(hooks=[agent.gate],
                                               timeout=NEVER)]},
         can_use_tool=may, include_partial_messages=True,
         mcp_servers={'studio': sdk.create_sdk_mcp_server(
-            'studio', tools=[ask_owner, show_owner])},
-        sandbox=sandbox.settings(),
+            'studio', tools=tools)},
+        sandbox=sandbox.settings(agent.root, agent.only),
         strict_mcp_config=True, max_buffer_size=MESSAGE_LIMIT,
         env={'MCP_TOOL_TIMEOUT': str(NEVER * 1000),
-             'STUDIO_AGENT': agent.name,
+             'STUDIO_AGENT': agent.name, 'STUDIO_HOME': str(places.HOME),
              'STUDIO_DISPLAY': agent.office.screen.start()}))

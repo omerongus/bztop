@@ -11,7 +11,8 @@ A module is a folder `module/` in a skill:
 
 Each module.py runs in its own process (host.py), on a socket. It starts when
 it is first used and again after its skill's code changes, so an agent can
-work on its own tool without ending anybody's conversation.
+work on its own tool without ending anybody's conversation. A job has a copy
+of the project, and its modules run from there: they show the job's work.
 """
 import http.client
 import json
@@ -46,6 +47,7 @@ class Module:
         self.stamp = None
         self.lock = threading.Lock()
         self.sockets = None
+        self.used = 0
 
     def view(self):
         return {'name': self.name, 'title': self.title, 'agent': self.agent}
@@ -61,6 +63,7 @@ class Module:
     def start(self):
         """Makes sure that the process runs, with today's code."""
         with self.lock:
+            self.used = time.time()
             stamp = self.code()
             if self.process and self.process.poll() is None \
                     and stamp == self.stamp:
@@ -72,15 +75,19 @@ class Module:
             command = [sys.executable] if not self.requires else [
                 'uv', 'run', '-q', '--no-project',
                 *(x for r in self.requires for x in ('--with', r)), 'python']
-            log = places.LOCAL / f'module-{self.name}.log'
+            root = self.folder.parents[3]
+            host = root / '.claude/skills/studio/scripts/host.py'
+            log = places.LOCAL / f'logs/{root.name}-{self.name}.log'
             log.parent.mkdir(parents=True, exist_ok=True)
             with open(log, 'w') as out:
                 self.process = subprocess.Popen(
-                    [*command, str(places.HERE / 'host.py'),
+                    [*command, str(host if host.exists()
+                                   else places.HERE / 'host.py'),
                      str(self.folder / 'module.py'), address],
                     stdin=subprocess.PIPE, stdout=out, stderr=out,
-                    cwd=places.ROOT,
-                    env=dict(os.environ, PYTHONDONTWRITEBYTECODE='1'))
+                    cwd=root,
+                    env=dict(os.environ, PYTHONDONTWRITEBYTECODE='1',
+                             STUDIO_HOME=str(places.HOME)))
             end = time.time() + START_LIMIT
             while not Path(address).exists():
                 if self.process.poll() is not None or time.time() > end:
@@ -128,8 +135,8 @@ class Link(http.client.HTTPConnection):
         self.sock.connect(self.address)
 
 
-def find():
+def find(skills=None):
     """{name: Module} in the order of the tabs."""
     found = [Module(p.parent) for p in
-             places.SKILLS.glob('*/module/module.toml')]
+             (skills or places.SKILLS).glob('*/module/module.toml')]
     return {m.name: m for m in sorted(found, key=lambda m: (m.order, m.name))}

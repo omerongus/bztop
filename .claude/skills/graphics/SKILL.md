@@ -46,7 +46,7 @@ Use it for every change to a unit. One call gives one picture (before and now, c
 
 ```bash
 W="uv run .claude/skills/graphics/scripts/workbench.py"    # from the repo root
-$W brute --shot build/shots/a.png                # last commit against the working files
+$W brute --shot build/shots/a.png                # before this work against now
 $W brute --shot a.png --set 'skull width=12'      # try a value; no file changes
 $W brute --shot a.png --sweep 'team sac=4,6,8'    # compare values in one picture
 $W brute --shot a.png --film                      # a glow that breathes: four moments of it
@@ -76,7 +76,7 @@ For everything that Godot draws itself. One call plays the real game up to a scr
 ```bash
 X="uv run .claude/skills/graphics/scripts/screens.py"      # from the repo root
 $X list                                            # screens and drafts
-$X hud --shot build/shots/a.png --panel TankPanel  # last commit against now, one panel enlarged
+$X hud --shot build/shots/a.png --panel TankPanel  # before this work against now, one panel enlarged
 $X critical --shot build/shots/a.png --before HEAD~3
 $X hud --panels                                    # panels, their size in px and the file that draws them
 $X hud --at .1 .95                                 # what stands at that spot of the picture

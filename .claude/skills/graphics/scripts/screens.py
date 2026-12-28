@@ -89,7 +89,7 @@ def stamp(version=''):
     elif version.startswith(game.DRAFT):
         files = game._drafted(version)[0]
     else:
-        files = game.git('rev-parse', '--verify', f'{version}^{{commit}}')
+        files = game.commit(version)
     own = [(HERE / f).read_text() for f in ('screens.gd', 'screens.toml')]
     return hashlib.sha1(json.dumps([files, own, SIZE], sort_keys=True)
                         .encode()).hexdigest()[:16]

@@ -13,7 +13,16 @@ $S notes                   # from a terminal: open notes and questions
 $S ask "Which one?" --option "As now" --option "Bigger|+20 %|b.png" --wait
 ```
 
-Needs `uv`, Claude Code, `bubblewrap` and `socat`; Xvfb for pictures of the game. Left: the agents. Middle: the module. Right: the conversation. What the owner points at in a module goes with the next message.
+Needs `uv`, Claude Code, `bubblewrap` and `socat`; Xvfb for pictures of the game. Left: the agents and their jobs. Middle: the module. Right: the conversation. What the owner points at in a module goes with the next message.
+
+## Jobs
+
+An agent with `copy: yes` in its file changes the game, and works in **jobs**: a message to it starts one, with a copy of the project (a git worktree in `~/.cache/bztop-studio/`) and a conversation of its own. The studio saves the copy after every turn. The agent ends with the tool `finish`; the owner looks at what changed and accepts it as one commit on the branch of the owner's folder, or drops it. The steps of both stay in git: `git branch again refs/studio/design-3`.
+
+- At most two jobs work at once, the others queue: `STUDIO_JOBS=3` changes it.
+- If the project changed in the same places, Accept sends the conflict to the agent of the job.
+- An agent without `copy` has one conversation, in the owner's folder, and may write only `TODO.md`, `kb/`, `runs/` and `build/`.
+- The module of a job runs from its copy. In a tool, the version `HEAD` is where the job began: use `game.commit()`.
 
 ## What belongs where
 
@@ -22,8 +31,8 @@ Needs `uv`, Claude Code, `bubblewrap` and `socat`; Xvfb for pictures of the game
 | `.claude/agents/NAME.md` | Who the agent is: title, model, its skill, how it works |
 | `.claude/skills/SKILL/` | What it knows and its command line tool |
 | `.claude/skills/SKILL/module/` | The page of that tool |
-| `docs/studio/` | Notes, questions and who has a task. In git |
-| `.studio/` | Conversations, pictures, recorded plays. This computer only |
+| `docs/studio/` | Notes, questions and who has a task. In git. One for all copies |
+| `.studio/` | Conversations, jobs, pictures, recorded plays. This computer only. One for all copies |
 
 ## Add a module
 
@@ -47,10 +56,10 @@ export default async function open(root, studio) {
 ```
 
 4. `module/page.css`, optional: every rule starts with `.module-SKILL`. Colours are variables in `scripts/page/studio.css`.
-5. `.claude/agents/NAME.md` with `skills: SKILL`, and a section "In the studio" in the skill that says what `show` takes.
+5. `.claude/agents/NAME.md` with `skills: SKILL` and, if it changes the game, `copy: yes`, and a section "In the studio" in the skill that says what `show` takes.
 6. Tests in `SKILL/tests/`, and look at the page with `--stand-in`.
 
-`studio` also has: `post(name, body)`, `url(name, query)`, `send(text, attach, agent)`, `write()` (cursor to the message), `agents()`, `talk()` (notes and questions), `go(agent, show)`. `attach` may have `picture`, a name from `places.files()`: the agent sees it.
+`studio` also has: `post(name, body)`, `url(name, query)`, `send(text, attach, agent, title)`, `write()` (cursor to the message), `agents()`, `talk()` (notes and questions), `go(agent, show)`. `attach` may have `picture`, a name from `places.files()`: the agent sees it.
 
 The module runs in its own process and starts again when code of its skill changes, so you can work on it while the page is open; reload the page for `page.js`.
 
@@ -67,4 +76,4 @@ A tool that opens a window uses `game.screen(size)`: Xvfb cannot start in the sa
 
 ## Changing the shared part
 
-`studio.py` server and commands, `agents.py` conversations, `rules.py` permissions, `sandbox.py` where commands run, `talk.py` notes and questions, `modules.py` and `host.py` the module processes, `game.py` the copy of the game that tools run, `page/` the page. Tests: `uv run --with pytest pytest .claude/skills/studio/tests`; they use `stand_in.py`, no tokens.
+`studio.py` server and commands, `agents.py` agents and conversations, `jobs.py` jobs and their copies, `rules.py` permissions, `sandbox.py` where commands run, `talk.py` notes and questions, `modules.py` and `host.py` the module processes, `game.py` the copy of the game that tools run, `page/` the page. Tests: `uv run --with pytest pytest .claude/skills/studio/tests`; they use `stand_in.py`, no tokens.

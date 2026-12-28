@@ -7,6 +7,7 @@
 <nav id="agents" aria-label="Agents"></nav>
 <div id="module">
   <pre id="error" role="alert" hidden></pre>
+  <div id="changes" hidden></div>
   <div id="views"></div>
 </div>
 <aside id="talk" aria-label="Conversation">
@@ -16,6 +17,14 @@
     <span id="memory" class="hint" title="How much the agent keeps in mind. A new conversation starts at zero."></span>
     <button id="fresh">New conversation</button>
   </header>
+  <section id="job" hidden>
+    <strong id="job-title"></strong> <span id="job-state" class="hint"></span>
+    <div id="job-row" class="row">
+      <button id="see">What changed</button>
+      <button id="accept" title="One commit with this work, in your folder">Accept</button>
+      <button id="drop" class="bad" title="Remove this job and its copy">Drop</button>
+    </div>
+  </section>
   <div id="lines" tabindex="0"></div>
   <div id="cards" aria-live="polite"></div>
   <details id="notes"><summary></summary><ul></ul></details>

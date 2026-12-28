@@ -1,5 +1,11 @@
 # Log
 
+## 2026-12-28 (studio team, stage 2) - Branch studio-team
+- Done: jobs. Design and Gameplay work in a copy of the project per piece of
+  work; the owner accepts it as one commit or drops it.
+  decisions/2026-12-28-studio-team.md, howto/studio.md.
+- Pending: stages 3 (page), 4 (Producer leads), 5 (new members).
+
 ## 2026-12-28 (studio team, stage 1) - Branch studio-team, on top of studio
 - Done: agents' commands run in a sandbox and no longer ask, but for deleting,
   git, installing and protected files. Why, tests and limits:

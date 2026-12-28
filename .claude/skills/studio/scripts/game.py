@@ -6,7 +6,6 @@ gets a home of its own: the player's settings and progress stay as they are.
 """
 import contextlib
 import fcntl
-import hashlib
 import io
 import json
 import os
@@ -16,11 +15,17 @@ import subprocess
 import tarfile
 from pathlib import Path
 
-from places import HERE, ROOT
+from places import HERE, HOME, ROOT, mark
 
-CACHE = (Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache'))
-         / 'bztop-balance'
-         / hashlib.sha1(str(ROOT).encode()).hexdigest()[:8])
+
+
+def cache(root):
+    """Where the copies of the game of one project folder are."""
+    home = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache'))
+    return home / 'bztop-balance' / mark(root)
+
+
+CACHE = cache(ROOT)
 DRAFTS = ROOT / 'build/drafts'                 # git does not keep build/
 DRAFT = 'draft:'
 GODOT = os.environ.get('GODOT', 'godot')
@@ -35,6 +40,16 @@ def git(*args):
     if r.returncode:
         raise ValueError(f'git {args[0]}: {r.stderr.strip()}')
     return r.stdout
+
+
+def commit(version='HEAD'):
+    """The commit of a version. HEAD in the copy of a job is where the job
+    began: its own commits are only steps the studio saved."""
+    if version == 'HEAD' and HOME != ROOT:
+        head = git('-C', str(HOME), 'rev-parse', 'HEAD').strip()
+        return git('merge-base', 'HEAD', head).strip()
+    return git('rev-parse', '--verify', '--end-of-options',
+               f'{version}^{{commit}}').strip()
 
 
 def environment(name):
@@ -137,8 +152,7 @@ def _drafted(version):
 
 
 def _committed(version):
-    if version.startswith('-'):
-        raise ValueError(f'"{version}" is no commit.')
+    version = commit(version)
     stamps = {}
     for line in git('ls-tree', '-r', '-z', version).split('\0'):
         about, _, name = line.partition('\t')

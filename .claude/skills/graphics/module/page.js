@@ -303,7 +303,7 @@ for (const [name, pool] of Object.entries(s.pools))
     ([k, title]) => el('option', { value: k, textContent: title }))));
 $('damage').append(...s.damage.map((d, i) => el('option', { value: i, textContent: d })));
 $('ground').append(...s.grounds.map(g => el('option', { value: g, textContent: g.replace('terrain_', '').replace('_', ' ') })));
-$('ref').append(el('option', { value: 'HEAD', textContent: 'last commit' }),
+$('ref').append(el('option', { value: 'HEAD', textContent: 'before this work' }),
   ...s.commits.map(([h, text]) => el('option', { value: h, textContent: `${h} ${text}` })));
 open(s.start);
 watch();
@@ -504,7 +504,7 @@ function versions(drafts) {
     d => el('option', { value: `draft:${d}`, textContent: `draft ${d}` })))] : [];
   const had = [$('now').value, $('before').value || 'HEAD'];
   $('now').replaceChildren(el('option', { value: '', textContent: 'the game as it is' }), ...options());
-  $('before').replaceChildren(el('option', { value: 'HEAD', textContent: 'last commit' }),
+  $('before').replaceChildren(el('option', { value: 'HEAD', textContent: 'before this work' }),
     el('option', { value: '', textContent: 'the game as it is' }), ...options(),
     el('optgroup', { label: 'Commits' }, ...known.commits.map(([h, t]) => el('option', { value: h, textContent: `${h} ${t}` }))));
   [$('now').value, $('before').value] = had;

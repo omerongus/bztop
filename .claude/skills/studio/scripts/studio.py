@@ -38,6 +38,7 @@ PAGE = places.HERE / 'page'
 KINDS = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css'}
 BODY_LIMIT = 40_000_000                         # bytes of one message
 HEARTBEAT = 15                                  # seconds between signs of life
+MODULE_REST = 600                               # seconds until one is ended
 WATCH = 1.0                                     # seconds between looks at files
 
 
@@ -48,15 +49,42 @@ class Studio:
         import agents
         self.office = agents.Office(make_client)
         self.modules = modules.find()
+        self.copies = {}                        # (job, name) -> Module
         for m in self.modules.values():
-            if m.agent in self.office.agents:
-                self.office.agents[m.agent].about['module'] = m.name
+            if m.agent in self.office.people:
+                self.office.people[m.agent]['module'] = m.name
         threading.Thread(target=self.watch, daemon=True).start()
 
     def state(self):
-        return {'agents': self.office.view(), 'talk': talk.load(),
-                'limit': self.office.limit, 'folder': str(places.ROOT),
+        return {**self.office.view(), 'talk': talk.load(),
+                'folder': str(places.ROOT),
                 'modules': [m.view() for m in self.modules.values()]}
+
+    def module(self, key):
+        """A module by name, or as it is in the copy of a job: NAME@JOB."""
+        name, _, job = key.partition('@')
+        if name not in self.modules:
+            raise ValueError(f'There is no module "{name}".')
+        if not job:
+            return self.modules[name]
+        if job not in self.office.talks:
+            return self.modules[name]           # the job is over
+        if (job, name) not in self.copies:
+            folder = Path(self.office.jobs.find(job)['folder'])
+            found = modules.find(folder / '.claude/skills')
+            if name not in found:
+                raise ValueError(f'This job has no module "{name}".')
+            self.copies.setdefault((job, name), found[name])
+        return self.copies[job, name]
+
+    def rest(self):
+        """Ends the modules of copies that nobody looks at."""
+        for (job, name), m in list(self.copies.items()):
+            over = job not in self.office.talks
+            if over or time.time() - m.used > MODULE_REST:
+                m.stop()
+                if over:
+                    del self.copies[job, name]
 
     def watch(self):
         """Tells the page about changes made outside of it."""
@@ -64,14 +92,17 @@ class Studio:
             files = {'': places.TALK}
             files |= {m.name: m.folder / 'page.js'
                       for m in self.modules.values()}
+            files |= {f'{name}@{job}': m.folder / 'page.js'
+                      for (job, name), m in list(self.copies.items())}
             return {k: p.stat().st_mtime_ns if p.exists() else 0
                     for k, p in files.items()}
         old = stamps()
         while True:
             time.sleep(WATCH)
+            self.rest()
             new = stamps()
             for name in new:
-                if new[name] != old[name]:
+                if new[name] != old.get(name, new[name]):
                     if name:
                         self.office.tell({'type': 'code', 'module': name})
                     else:
@@ -80,7 +111,7 @@ class Studio:
 
     def close(self):
         self.office.close()
-        for m in self.modules.values():
+        for m in [*self.modules.values(), *self.copies.values()]:
             m.stop()
 
     # --- What the page can do -----------------------------------------------
@@ -88,31 +119,36 @@ class Studio:
     def post(self, path, q):
         office = self.office
         if path == 'send':
-            agent = office.agent(q['agent'])
             pictures = [keep_sent(p) for p in q.get('pictures') or []]
             if not q['text'].strip() and not pictures and not q.get('attach'):
                 raise ValueError('The message is empty.')
-            office.do(agent.send(q['text'], pictures, q.get('attach')))
+            return {'agent': office.send(q['agent'], q['text'], pictures,
+                                         q.get('attach'), q.get('title', ''))}
+        elif path == 'accept':
+            return office.accept(q['agent'], q['title'])
+        elif path == 'drop':
+            office.drop(q['agent'])
         elif path == 'approve':
-            office.call(office.agent(q['agent']).approve, q['id'],
+            office.call(office.talk(q['agent']).approve, q['id'],
                         bool(q['allowed']), bool(q.get('always')),
                         q.get('reason', ''))
         elif path == 'answer':
             office.call(office.answered,
                         talk.answer(q['id'], q['choice'], q['comment']))
         elif path in ('stop', 'fresh'):
-            office.do(getattr(office.agent(q['agent']), path)())
+            office.do(getattr(office.talk(q['agent']), path)())
         elif path == 'model':
-            office.do(office.agent(q['agent']).set_model(q['model']), wait=20)
+            office.do(office.talk(q['agent']).set_model(q['model']), wait=20)
         elif path == 'note':
-            talk.add_note(office.agent(q['agent']).name, q['text'],
-                          q.get('attach'))
+            office.person(q['agent'])           # it exists
+            talk.add_note(q['agent'], q['text'], q.get('attach'))
         elif path == 'done':
             talk.change_note(q['id'], done=bool(q['done']))
         elif path == 'send-note':
             note = talk.change_note(q['id'], read=True)
-            office.do(office.agent(note['agent']).send(note['text'], (),
-                                                       note['attach']))
+            office.talk_changed()
+            return {'agent': office.send(note['agent'], note['text'], (),
+                                         note['attach'])}
         else:
             raise ValueError(f'The page cannot do "{path}".')
         office.talk_changed()
@@ -177,9 +213,7 @@ def handler(studio):
         def module(self, path):
             """(module, name) of /m/MODULE/NAME."""
             _, _, name, what = path.split('/', 3)
-            if name not in studio.modules:
-                raise ValueError(f'There is no module "{name}".')
-            return studio.modules[name], what
+            return studio.module(name), what
 
         def get(self):
             url = urlparse(self.path)
@@ -198,6 +232,10 @@ def handler(studio):
                     self.send(body, kind, status)
             elif path == '/state':
                 self.send(studio.state())
+            elif path == '/changes':
+                jobs = studio.office.jobs
+                self.send(jobs.changes(studio.office.talk(q['agent']).job
+                                       or jobs.find(q['agent'])))
             elif path == '/history':
                 self.send(studio.office.history(q['agent']))
             elif path == '/picture':
