@@ -134,7 +134,7 @@ def test_game_records_a_battle(tmp_path):
     names = {u[0] for m in p['moments'] for u in m['units']}
     assert {'Light Tank', 'Skitter'} <= names
     folder = playtest.plays() / p['id']
-    assert (folder / 'sheet.png').stat().st_size > 50_000
+    assert (folder / 'sheet.jpg').stat().st_size > 50_000
     seconds = subprocess.run(
         ['ffprobe', '-v', 'error', '-show_entries', 'format=duration',
          '-of', 'csv=p=0', folder / 'clip.mp4'],

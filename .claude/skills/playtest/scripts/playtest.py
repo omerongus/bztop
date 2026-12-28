@@ -206,7 +206,8 @@ def _film(folder, count):
              str(folder / 'clip.mp4')],
             [*pictures, '-vf', f"select='not(mod(n,{every}))',scale=800:-1,"
              f'tile=2x{rows}:padding=6', '-frames:v', '1', '-update', '1',
-             str(folder / 'sheet.png')]):
+             '-q:v', '4',
+             str(folder / 'sheet.jpg')]):
         done = subprocess.run(['ffmpeg', '-y', '-v', 'error', *args],
                               capture_output=True, text=True)
         if done.returncode:
@@ -329,7 +330,7 @@ def describe(p):
     if p['moments']:
         lines.append(f'match time {p["moments"][0]["time"]:.0f} to '
                      f'{p["moments"][-1]["time"]:.0f} s')
-    for name in ('sheet.png', 'clip.mp4'):
+    for name in ('sheet.jpg', 'clip.mp4'):
         if (folder / name).exists():
             lines.append(f'{name.split(".")[0]}: {folder / name}')
     if p['samples']:

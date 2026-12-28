@@ -25,7 +25,7 @@ FREE = [
     'uv run -q --offline .claude/skills/graphics/scripts/workbench.py brute',
     'uv run --with pytest,numpy pytest .claude/skills/balance/tests -q',
     'timeout 60 tools/run_tests.sh', 'find . -name "*.gd"',
-    'ls > notes.txt 2>&1', 'cd . ; ls', 'cat a \\\n b', 'tr a-z A-Z',
+    'time ls | head', 'ls > notes.txt 2>&1', 'cd . ; ls', 'cat a \\\n b', 'tr a-z A-Z',
 ]
 ASKS = [
     'rm a.gd', 'rm -rf .', 'ls; rm a', 'ls && rm a', 'ls | xargs rm',
@@ -47,6 +47,7 @@ ASKS = [
     'cat {/etc/passwd,x}', 'cat ${HOME}/x',
     'uv run --with pytest,evil pytest .claude/skills/x/tests',
     'grep x --file=/etc/passwd', 'ls &> /tmp/x', 'env rm a', 'tee x',
+    'time git push', 'time -o x ls', 'time',
 ]
 
 

@@ -143,6 +143,16 @@ def test_pictures_are_kept_and_shown(site):
         'data:text/html;base64,aa']})[0] == 400
 
 
+def test_what_a_module_marked_brings_its_picture(site, tmp_path):
+    (tmp_path / 'a.png').write_bytes(PIXEL)
+    name = talk.keep_picture(tmp_path / 'a.png')
+    say(site, 'here', attach={'text': 'a spot', 'picture': name})
+    assert until(lambda: lines(site, 'you'))[0]['pictures'] == [name]
+    say(site, 'there', attach={'text': 'a spot', 'picture': '0' * 12 + '.png'})
+    until(lambda: len(lines(site, 'agent')) == 2)
+    assert lines(site, 'you')[1]['pictures'] == []
+
+
 def test_stop_ends_the_work_but_not_the_conversation(site):
     say(site, 'slow')
     until(lambda: state(site) == 'working')

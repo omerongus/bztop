@@ -150,6 +150,8 @@ def _may_run_one(words, root):
     if name == 'timeout' and len(args) > 1 and re.fullmatch(r'\d+[smh]?',
                                                             args[0]):
         return _may_run_one(args[1:], root)
+    if name == 'time' and args and not args[0].startswith('-'):
+        return _may_run_one(args, root)
     if name == 'cd':
         # Later paths would be relative to somewhere else.
         good = len(args) == 1 and inside(args[0], root) == Path('.')

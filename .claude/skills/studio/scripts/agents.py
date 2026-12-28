@@ -21,6 +21,7 @@ import talk
 
 IDLE_CLOSE = 30 * 60                            # seconds; it resumes by itself
 NEVER = 7 * 24 * 3600                           # seconds a hook may wait
+MESSAGE_LIMIT = 100_000_000                     # bytes; pictures are messages
 STOP_WAIT = 10                                  # seconds until a stop is forced
 CUT = 4000                                      # characters of a tool's result
 MODELS = ('opus', 'sonnet', 'haiku')
@@ -95,9 +96,17 @@ class Agent:
     # --- Conversation -------------------------------------------------------
 
     async def send(self, text, pictures=(), attach=None, quiet=False):
-        """A message of the owner. pictures: names of kept pictures."""
+        """A message of the owner. pictures: names of kept pictures. What a
+        module marked may bring one more."""
+        pictures = list(pictures)
+        if attach and attach.get('picture'):
+            try:
+                talk.picture_path(attach['picture'])
+                pictures.append(attach['picture'])
+            except ValueError:
+                pass                            # a note of another machine
         if not quiet:
-            self.say('you', text=text, pictures=list(pictures), attach=attach)
+            self.say('you', text=text, pictures=pictures, attach=attach)
         content = []
         if attach:
             where = attach.get('module') or self.about.get('module')
@@ -169,6 +178,9 @@ class Agent:
                 await asyncio.wait_for(client.disconnect(), STOP_WAIT)
             except Exception:
                 traceback.print_exc()
+        if self.reader and self.reader is not asyncio.current_task():
+            self.reader.cancel()
+            await asyncio.wait([self.reader], timeout=STOP_WAIT)
         self.touched.clear()
         self.set_state('idle')
 
@@ -583,6 +595,6 @@ def claude(agent):
         can_use_tool=may, include_partial_messages=True,
         mcp_servers={'studio': sdk.create_sdk_mcp_server(
             'studio', tools=[ask_owner, show_owner])},
-        strict_mcp_config=True,
+        strict_mcp_config=True, max_buffer_size=MESSAGE_LIMIT,
         env={'MCP_TOOL_TIMEOUT': str(NEVER * 1000),
              'STUDIO_AGENT': agent.name}))
