@@ -118,7 +118,31 @@ def test_every_unit_of_every_faction_is_in_the_game():
     for k in keys:
         assert (fights.ROOT / f'data/units/{k}.tres').exists()
     for g in fights.goals():
-        assert g['a'] in keys and g['b'] in keys and g['why']
+        sides = {g['a'], g['b']}
+        assert g['why'] and (sides <= set(keys)
+                             or sides <= set(fights.factions()))
+
+
+def test_mixed_armies_have_equal_scrap():
+    """Within 3 %, whatever the units cost."""
+    everything = fights.factions()
+    costs = {'scout': 40, 'light_tank': 50, 'rocket_tank': 80,
+             'heavy_tank': 90, 'assault_tank': 130, 'artillery': 70,
+             'skitter': 20, 'stalker': 40, 'brute': 90}
+    known = {k: {'scrap_value': v} for k, v in costs.items()}
+    for name, f in everything.items():
+        for mix, shares in f['mixes'].items():
+            assert abs(sum(shares.values()) - 1) < 1e-9, (name, mix)
+            army = fights.filled(shares, 800, known)
+            assert set(army) == set(shares)
+            assert abs(fights.scrap_of(army, known) - 800) <= 24
+    a, b = fights.armies('core_guard:line', 'brood:pack', known)
+    assert abs(fights.scrap_of(a, known) / fights.scrap_of(b, known) - 1) < .03
+    a, b = fights.armies('brood:pack', '10 light_tank', known)
+    assert b == {'light_tank': 10}
+    assert abs(fights.scrap_of(a, known) - 500) < 25
+    with pytest.raises(ValueError, match='no mix'):
+        fights.armies('brood:nothing', 'light_tank', known)
 
 
 # --- The real game ----------------------------------------------------------

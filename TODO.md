@@ -73,6 +73,8 @@ open; choices in `kb/decisions/2026-12-27-todo-owner-calls.md`.
   **Done:** a first pass on the Core Guard's own units, and directional damage
   on the Brood. **Left:** Core Guard against the Brood, where every tank wins
   at equal scrap. *kb/experiments/2026-12-27-balance-duels.md*
+  **Left now:** the owner chooses between three candidates, in the studio.
+  *kb/experiments/2026-12-28-brood-balance.md*
 - [x] **5.3** Directional damage: Brood weak points, Brute front armour. M.
   *campaign.md*
 - [x] **5.4** On foot is top-down only now: review whether sniping hatches and

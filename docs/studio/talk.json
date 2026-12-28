@@ -1,0 +1,93 @@
+{
+ "notes": [],
+ "questions": [
+  {
+   "id": 1,
+   "date": "2026-12-28 01:46",
+   "agent": "gameplay",
+   "module": "balance",
+   "text": "How should the Brood become even with the Core Guard? Today they lose every mixed fight: most die on the way, before they bite. I recommend Blend. Nothing changes in the game until you choose. Details: kb/experiments/2026-12-28-brood-balance.md",
+   "options": [
+    {
+     "title": "As now",
+     "detail": "Mean of 9 mixed fights -0.64. 13 skitter + 7 stalker + 3 brute against 3 scout + 5 light_tank + 2 rocket_tank + 3 heavy_tank: score -0.55, left 0.0 and 9.7.",
+     "picture": "",
+     "show": {
+      "a": "13 skitter + 7 stalker + 3 brute",
+      "b": "3 scout + 5 light_tank + 2 rocket_tank + 3 heavy_tank",
+      "changes": {},
+      "replay": "e2223eb2d130",
+      "title": "As now"
+     }
+    },
+    {
+     "title": "Blend",
+     "detail": "40 % cheaper, 20 % faster, 30 % tougher, 50 % more damage. Mean +0.05. Missions then need about a third fewer Brood. 24 skitter + 12 stalker + 4 brute against 3 scout + 5 light_tank + 2 rocket_tank + 3 heavy_tank: score +0.05, left 5.0 and 1.4.",
+     "picture": "",
+     "show": {
+      "a": "24 skitter + 12 stalker + 4 brute",
+      "b": "3 scout + 5 light_tank + 2 rocket_tank + 3 heavy_tank",
+      "changes": {
+       "skitter.scrap_value": 12.0,
+       "stalker.scrap_value": 24.0,
+       "brute.scrap_value": 54.0,
+       "skitter.max_health": 45.0,
+       "stalker.max_health": 115.0,
+       "brute.max_health": 340.0,
+       "bite.damage": 15.0,
+       "acid_spit.damage": 24.0,
+       "scythes.damage": 68.0,
+       "skitter.max_speed": 410.0,
+       "stalker.max_speed": 325.0,
+       "brute.max_speed": 205.0
+      },
+      "replay": "64e97754756c",
+      "title": "Blend"
+     }
+    },
+    {
+     "title": "Numbers",
+     "detail": "Same units at 40 % of the price. Mean +0.02. Missions stay as hard as now, but armies of up to 80 units may be slow to draw. 35 skitter + 17 stalker + 7 brute against 3 scout + 5 light_tank + 2 rocket_tank + 3 heavy_tank: score +0.11, left 9.2 and 1.2.",
+     "picture": "",
+     "show": {
+      "a": "35 skitter + 17 stalker + 7 brute",
+      "b": "3 scout + 5 light_tank + 2 rocket_tank + 3 heavy_tank",
+      "changes": {
+       "skitter.scrap_value": 8.0,
+       "stalker.scrap_value": 16.0,
+       "brute.scrap_value": 36.0
+      },
+      "replay": "e543181dac8e",
+      "title": "Numbers"
+     }
+    },
+    {
+     "title": "Blitz",
+     "detail": "50 % faster and tougher, triple damage, same price. Mean +0.06. Missions need less than half the Brood. 13 skitter + 7 stalker + 3 brute against 3 scout + 5 light_tank + 2 rocket_tank + 3 heavy_tank: score +0.05, left 3.2 and 1.2.",
+     "picture": "",
+     "show": {
+      "a": "13 skitter + 7 stalker + 3 brute",
+      "b": "3 scout + 5 light_tank + 2 rocket_tank + 3 heavy_tank",
+      "changes": {
+       "skitter.max_speed": 510.0,
+       "stalker.max_speed": 405.0,
+       "brute.max_speed": 255.0,
+       "skitter.max_health": 55.0,
+       "stalker.max_health": 135.0,
+       "brute.max_health": 390.0,
+       "bite.damage": 30.0,
+       "acid_spit.damage": 48.0,
+       "scythes.damage": 135.0
+      },
+      "replay": "3da3cbbdf9ce",
+      "title": "Blitz"
+     }
+    }
+   ],
+   "answered": false,
+   "choice": null,
+   "comment": "",
+   "read": false
+  }
+ ]
+}

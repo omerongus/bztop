@@ -16,6 +16,7 @@ import time
 import tomllib
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from itertools import product
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parents[2] / 'studio/scripts'))
@@ -30,6 +31,7 @@ PROCESS_LIMIT = 900                             # seconds one Godot may take
 SCRAP = 360                                     # least scrap per side, equal
 MOST_SCRAP = 900                                # most, to get both sides even
 EVEN = .02                                      # scrap difference that is fine
+MIX_SCRAP = 800                                 # of a mixed army
 MOST_UNITS = 45                                 # largest army of a price scan
 PRICE_STEPS = (.35, .5, .7, 1, 1.4, 2, 2.8, 4)  # times the enemy's scrap
 FIRST_SEED = 1000
@@ -144,8 +146,25 @@ def even_counts(cost_a, cost_b, least=SCRAP, most=MOST_SCRAP):
 
 
 def armies(a, b, known):
-    """Fills in the counts left out, so both sides have the same scrap."""
-    a, b = parse_army(a, known), parse_army(b, known)
+    """Fills in the counts left out, so both sides have the same scrap.
+    "brood:pack" is a mixed army of factions.toml."""
+    ready = {}
+    for side, text, other in ((0, a, b), (1, b, a)):
+        if ':' in text:
+            faction, _, mix = text.strip().partition(':')
+            shares = factions().get(faction, {}).get('mixes', {}).get(mix)
+            if not shares:
+                raise ValueError(f'factions.toml has no mix "{text}".')
+            scrap = MIX_SCRAP
+            if 0 in ready:
+                scrap = scrap_of(ready[0], known)
+            elif ':' not in other:
+                army = parse_army(other, known)
+                if None not in army.values():
+                    scrap = scrap_of(army, known)
+            ready[side] = filled(shares, scrap, known)
+    a = ready.get(0) or parse_army(a, known)
+    b = ready.get(1) or parse_army(b, known)
     ka, kb = next(iter(a)), next(iter(b))
     ca, cb = known[ka]['scrap_value'], known[kb]['scrap_value']
     if a[ka] is None and b[kb] is None:
@@ -155,6 +174,23 @@ def armies(a, b, known):
     elif b[kb] is None:
         b[kb] = max(1, round(scrap_of(a, known) / cb))
     return a, b
+
+
+def filled(shares, scrap, known):
+    """An army of about `scrap`, split by `shares`: the counts whose shares
+    come closest, among those that cost the same within EVEN."""
+    ideal = {k: scrap * s / known[k]['scrap_value'] for k, s in shares.items()}
+    best = None
+    for steps in product((-1, 0, 1), repeat=len(shares)):
+        army = {k: max(1, round(n) + d)
+                for (k, n), d in zip(ideal.items(), steps)}
+        off = abs(scrap_of(army, known) - scrap) / scrap
+        crooked = sum(abs(army[k] - ideal[k]) * known[k]['scrap_value']
+                      for k in army) / scrap
+        rank = (max(off - EVEN, 0), crooked)
+        if best is None or rank < best[0]:
+            best = rank, army
+    return best[1]
 
 
 # --- Measurements -----------------------------------------------------------
@@ -204,6 +240,26 @@ def matrix(pairs, seeds, known, changes=None):
     return [{'a': a, 'b': b, 'army_a': sides[i][0], 'army_b': sides[i][1],
              **summary(results[i * seeds:(i + 1) * seeds])}
             for i, (a, b) in enumerate(pairs)]
+
+
+def mixes(a, b, seeds, known, changes=None):
+    """Every mixed army of faction a against every one of b, equal scrap:
+    [{a, b, army_a, army_b, ...summary}], a and b being names of mixes."""
+    known_factions = factions()
+    for f in (a, b):
+        if not known_factions.get(f, {}).get('mixes'):
+            raise ValueError(f'factions.toml has no mixes of "{f}".')
+    pairs, sides, jobs = [], [], []
+    for (na, sa), (nb, sb) in product(known_factions[a]['mixes'].items(),
+                                      known_factions[b]['mixes'].items()):
+        army = filled(sa, MIX_SCRAP, known)
+        pairs.append((na, nb))
+        sides.append((army, filled(sb, scrap_of(army, known), known)))
+        jobs += rounds(*sides[-1], seeds)
+    results = run(jobs, changes)
+    return [{'a': na, 'b': nb, 'army_a': sides[i][0], 'army_b': sides[i][1],
+             **summary(results[i * seeds:(i + 1) * seeds])}
+            for i, (na, nb) in enumerate(pairs)]
 
 
 def price(a, b, seeds, known, changes=None):

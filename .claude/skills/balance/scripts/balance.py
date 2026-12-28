@@ -13,6 +13,8 @@ examples:
   balance.py price skitter heavy_tank      scrap of a that holds 1 scrap of b
   balance.py matrix --save before          every pair; saved in runs/
   balance.py matrix --between brood core_guard --against last
+  balance.py mix brood core_guard          mixed armies of two factions
+  balance.py duel brood:pack core_guard:combined       two of those
   balance.py goals                         match-ups the owner decided
   balance.py apply brute.max_health=300    write numbers into the .tres files
   balance.py ask "Which Brute?" --fight brute light_tank \\
@@ -142,6 +144,20 @@ def print_matrix(run, old=None):
         print_differences(run, old)
 
 
+def mean_score(cells):
+    return sum(c['score'] for c in cells) / len(cells)
+
+
+def print_mixes(cells):
+    for c in cells:
+        print(f'{c["a"]:9} against {c["b"]:9} {c["score"]:+.2f} '
+              f'± {c["error"] or 0:.2f}  after {c["seconds"]:3.0f} s, left '
+              f'{c["alive_a"]:.1f} of {sum(c["army_a"].values())} and '
+              f'{c["alive_b"]:.1f} of {sum(c["army_b"].values())}   '
+              f'({army_text(c["army_a"])} / {army_text(c["army_b"])})')
+    print(f'Mean {mean_score(cells):+.2f}')
+
+
 def differences(run, old):
     """[(a, b, before, now, clear?)], largest change first."""
     before = score_table(old)
@@ -193,10 +209,12 @@ def replay_file(name):
 
 def make_question(text, a, b, options, seeds):
     """Runs the fight for each option, so the owner can watch before choosing.
-    options: 'Title' or 'Title: unit.number=value ...'"""
+    options: 'Title', 'Title: unit.number=value ...' or
+    'Title | what it means: unit.number=value ...'"""
     done = []
     for option in options:
         title, _, words = option.partition(':')
+        title, _, meaning = title.partition('|')
         changes = parse_changes(words.split())
         units = fights.units(changes)
         armies = fights.armies(a, b, units)
@@ -207,9 +225,10 @@ def make_question(text, a, b, options, seeds):
         sides = [army_text(army) for army in armies]
         done.append({
             'title': title.strip(),
-            'detail': f'{words.strip() or "no change"}. {sides[0]} against '
-                      f'{sides[1]}: score {result["score"]:+.2f}, left '
-                      f'{result["alive_a"]:.1f} and {result["alive_b"]:.1f}',
+            'detail': f'{meaning.strip() or words.strip() or "No change"}. '
+                      f'{sides[0]} against {sides[1]}: score '
+                      f'{result["score"]:+.2f}, left {result["alive_a"]:.1f} '
+                      f'and {result["alive_b"]:.1f}.',
             'show': {'a': sides[0], 'b': sides[1], 'changes': changes,
                      'replay': name, 'title': title.strip()}})
         print(f'{title.strip()}: score {result["score"]:+.2f}')
@@ -249,6 +268,9 @@ def parser():
     c.add_argument('--save', default='matrix', metavar='NAME')
     c.add_argument('--against', metavar='RUN',
                    help='show what changed since a saved run, or "last"')
+    c = command('mix', 'mixed armies of two factions, equal scrap', tune=True)
+    c.add_argument('a', metavar='FACTION')
+    c.add_argument('b', metavar='FACTION')
     command('goals', 'check the match-ups in factions.toml', tune=True)
     c = command('apply', 'write numbers into the .tres files')
     c.add_argument('changes', nargs='+', metavar='UNIT.NUMBER=VALUE')
@@ -256,7 +278,7 @@ def parser():
     c.add_argument('text')
     c.add_argument('--fight', nargs=2, required=True, metavar=('A', 'B'))
     c.add_argument('--option', action='append', required=True,
-                   metavar='"TITLE: UNIT.NUMBER=VALUE ..."')
+                   metavar='"TITLE | MEANING: UNIT.NUMBER=VALUE ..."')
     c.add_argument('--seeds', type=int, default=SEEDS)
     c.add_argument('--wait', action='store_true')
     return p
@@ -287,10 +309,20 @@ def work(o):
                                changes, o.save)
         print_matrix(run, old)
         print(f'Saved: runs/{name}')
+    elif o.command == 'mix':
+        print_mixes(fights.mixes(o.a, o.b, o.seeds, fights.units(changes),
+                                 changes))
     elif o.command == 'goals':
         goals = fights.goals()
-        cells = fights.matrix([(g['a'], g['b']) for g in goals], o.seeds,
-                              fights.units(changes), changes)
+        units, factions = fights.units(changes), fights.factions()
+        cells = []
+        for g in goals:
+            if g['a'] in factions:
+                fought = fights.mixes(g['a'], g['b'], o.seeds, units, changes)
+                cells.append({'score': mean_score(fought)})
+            else:
+                cells += fights.matrix([(g['a'], g['b'])], o.seeds, units,
+                                       changes)
         missed = 0
         for g, c in zip(goals, cells):
             good = g.get('min', -1) <= c['score'] <= g.get('max', 1)

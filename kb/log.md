@@ -5,6 +5,9 @@
   Gameplay, Producer, Tester), approvals, questions and notes, with modules Art,
   Balance, Tasks and Playtest. New skills `studio`, `tasks`, `playtest`.
   Why: decisions/2026-12-28-studio.md. How: howto/studio.md.
+- Brood balance (5.2) measured with mixed armies: -0.64 now. Three candidates
+  wait for the owner as question 1 in the studio; no game number changed.
+  experiments/2026-12-28-brood-balance.md.
 - Pending: the old page `graphics/scripts/workbench.html` is not used any more
   and can be deleted. A maps module. Merge of the branch.
 
