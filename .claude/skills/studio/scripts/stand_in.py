@@ -7,6 +7,7 @@ no tokens. It does what the message says:
   "make PATH"     writes a file in the copy of the job, really
   "finish"        says that the job is done
   "plan"          proposes two jobs, the second after the first
+  "team"          starts its leads, and each lead its group; they talk
   "slow"          works until it is stopped
   "crash"         its process ends
 Anything else is repeated back.
@@ -106,11 +107,42 @@ class StandIn:
                                     number, None)
         verdict = out['hookSpecificOutput']['permissionDecision']
         good, extra = True, None
-        if verdict != 'allow':
+        if verdict == 'deny':
+            good, extra = False, out['hookSpecificOutput'][
+                'permissionDecisionReason']
+        elif verdict != 'allow':
             good, extra = await self.agent.may(tool, what, None)
         self.queue.put_nowait(UserMessage([ToolResultBlock(
             number, 'done (not really)' if good else extra, not good)]))
         return good
+
+    async def helper(self, boss, name, prompt):
+        """A helper from its start to its report, with the helpers it leads."""
+        agent, number = self.agent, uuid.uuid4().hex
+
+        def by(who, tool, what):
+            return {'tool_name': tool, 'tool_input': what,
+                    **({'agent_id': number, 'agent_type': who} if who else {})}
+        await agent.gate(by(boss, 'Agent', {'subagent_type': name,
+                                            'prompt': prompt}), '', None)
+        await agent.helper_starts(by(name, '', {}), '', None)
+        await asyncio.sleep(.3)
+        await agent.gate(by(name, 'Read', {'file_path': f'{name}.md'}), '',
+                         None)
+        members = agent.team.members
+        mates = [n for n in members if n != name
+                 and members[n]['reports_to'] == members[name]['reports_to']]
+        if mates:
+            await agent.team.say(name, mates[0], f'{name} is ready.')
+        await asyncio.gather(*(
+            self.helper(name, n, f'Help {name}.') for n in members
+            if members[n]['reports_to'] == name))
+        await asyncio.sleep(.3)
+        end = {**by(name, '', {}), 'last_assistant_message': f'{name} did it.'}
+        if await agent.helper_ends({**end, 'stop_hook_active': False}, '',
+                                   None):       # it had mail
+            await agent.helper_ends({**end, 'stop_hook_active': True}, '',
+                                    None)
 
     async def review(self):
         """Files called "bad" must be fixed."""
@@ -149,6 +181,12 @@ class StandIn:
                 {'title': 'First file', 'agent': who, 'goal': 'make 1.txt'},
                 {'title': 'Second file', 'agent': who, 'goal': 'make 2.txt',
                  'after': [1]}])
+        elif verb == 'team':
+            members = self.agent.team.members
+            await asyncio.gather(*(
+                self.helper('', n, order) for n in members
+                if members[n]['reports_to'] == self.agent.team.top))
+            text = f'{len(members)} worked.'
         elif verb == 'ask':
             text = 'You chose: ' + await self.agent.ask(
                 'Which colour?', [{'title': 'Red', 'detail': 'Warm'},

@@ -2,7 +2,7 @@
 name: sound
 title: Sound
 description: Makes and tunes the sound effects of BZTOP, synthesized from recipes - weapons, explosions, alerts, engine - and their loudness.
-order: 7
+order: 8
 model: sonnet
 copy: yes
 skills: sound

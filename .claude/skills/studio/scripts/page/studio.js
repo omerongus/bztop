@@ -3,6 +3,7 @@ import { el, ask, text } from '/page/tools.js';
 import { conversation, action, clock, thousands } from '/page/turns.js';
 import { home } from '/page/home.js';
 import { plans } from '/page/plans.js';
+import { team } from '/page/team.js';
 
 const $ = id => document.getElementById(id);
 const MODELS = ['opus', 'sonnet', 'haiku'];
@@ -20,7 +21,8 @@ const job = name => state.jobs.find(j => j.id === name);
 const talkOf = name => state.talks.find(t => t.name === name);
 const person = name => state.agents.find(a => a.name === (job(name)?.agent || name));
 const isOpen = j => !j.closed;
-const about = name => person(name) && { ...person(name), state: 'idle', approvals: [], context: 0, ...talkOf(name), title: person(name).title };
+const about = name => person(name) && { ...person(name), state: 'idle', approvals: [], context: 0, ...talkOf(name), title: person(name).title,
+  top: person(name).name, members: person(name).team, team: talkOf(name)?.team };
 const module = name => state.modules.find(m => m.name === name?.split('@')[0]);
 /* The module of a job runs in its copy. */
 const moduleOf = name => { const m = person(name)?.module, j = job(name); return m && j && isOpen(j) ? `${m}@${name}` : m; };
@@ -96,6 +98,7 @@ function showAgents() {
   $('heavy').hidden = !(a.context >= HEAVY && a.state === 'idle');
   chat.working(a.state === 'working' || a.state === 'waiting');
   proposals.draw();
+  crew.draw();
   showLive();
   if (atHome) front.draw();
   $('stop').hidden = a.state === 'idle';
@@ -149,6 +152,7 @@ const openModule = guard(async (name, show) => {
 
 /* The conversation */
 const chat = conversation($('lines'), $('scroll'), { card });
+const crew = team($('team'), { about: () => about(agent), lines: () => chat.team() });
 const proposals = plans($('plans'), { state: () => state, open: (...a) => guard(open)(...a), title: name => person(name)?.title || name, guard });
 const front = home($('home'), { state: () => state, open: (...a) => guard(open)(...a), title: name => person(name)?.title || name });
 let late = null;                // lines heard while the history loads
@@ -164,6 +168,7 @@ async function showLines() {
   if (lines.length && !talkOf(mine) && !job(mine)) lines.unshift({ kind: 'info', text: 'A conversation from before there were jobs:' });
   const now = about(mine).state;
   chat.fill(lines, now === 'working' || now === 'waiting');
+  crew.draw();
   showTyping();
 }
 /* One line that is not a step */
@@ -353,7 +358,7 @@ function hear(e) {
     if (e.agent === agent) showTyping();
   } else if (e.type === 'line') {
     if (e.line.kind !== 'result') delete typing[e.agent];
-    if (e.agent === agent) { showTyping(); if (late) late.push(e.line); else chat.add(e.line); }
+    if (e.agent === agent) { showTyping(); if (late) late.push(e.line); else { chat.add(e.line); if (e.line.kind === 'team') crew.draw(); } }
   } else if (e.type === 'agents') {
     for (const k of ['agents', 'talks', 'jobs', 'plans', 'limit', 'today']) state[k] = e[k];
     for (const t of e.talks) if (t.state === 'idle') delete typing[t.name];

@@ -14,9 +14,15 @@ related: [.claude/skills/studio/SKILL.md, kb/decisions/2026-12-28-studio.md, .cl
   it and press Start. Jobs start in order, are tested and reviewed, and wait for
   Accept. The Producer hears how it ended and brings TODO.md up to date.
 - Members: Producer (plans), Engineer, Design, Gameplay analyst (measures),
-  Gameplay designer (proposes and changes), Level designer, Sound, Tester,
-  Reviewer. Nobody has heard or felt what they report: AI matches say nothing
+  Gameplay designer (proposes and changes), Campaign designer, Level designer,
+  Sound, Tester, Reviewer. Nobody has heard or felt what they report: AI matches say nothing
   about the controls, and the Sound agent cannot hear.
+- The Campaign designer leads a team of its own: four leads (story, mechanics,
+  progression, evaluation), three specialists under each. You talk only with the
+  Campaign designer. "Team" above the conversation shows who works; click on
+  somebody to read what they said and heard.
+- A team costs more than one agent: the smallest task with two groups used 190k
+  tokens. For one line of text say "only the story group".
 - Home shows what waits for you, who works, the next tasks and the tokens used
   today: new tokens and answers, not what is read again from the cache.
 - A desktop note comes when an agent asks, answers, finishes or fails, and at a

@@ -1,5 +1,13 @@
 # Log
 
+## 2026-12-28 (campaign team) - Branch campaign-team
+- Done: Campaign designer with four leads and twelve specialists, teams in the
+  studio (`team.py`), skill `campaign` with a bot that plays missions, module
+  Campaign. decisions/2026-12-28-campaign-team.md.
+- Found: findings/first-contact-played-by-a-bot.md.
+- Pending: the owner's trial with the real models. The studio must be started
+  again to use this.
+
 ## 2026-12-28 (issue 79 merged) - Branch studio-team
 - Done: merged `issue-79` (PR 80) and solved the conflicts in the tank panel,
   its tests and the campaign design. The panel's info line counts down to the

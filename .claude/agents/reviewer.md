@@ -2,7 +2,7 @@
 name: reviewer
 title: Reviewer
 description: Reads finished work before the owner sees it - bugs, broken online play, missing tests, hard to read code - and says what must be fixed.
-order: 9
+order: 10
 model: opus
 skills: review
 ---

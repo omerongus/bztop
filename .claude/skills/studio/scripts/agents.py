@@ -27,6 +27,7 @@ import plans
 import rules
 import sandbox
 import talk
+import team
 
 IDLE_CLOSE = 30 * 60                            # seconds; it resumes by itself
 NEVER = 7 * 24 * 3600                           # seconds a hook may wait
@@ -82,7 +83,8 @@ IN_THE_FOLDER = """- You work in the owner's folder. You do not change the game:
 
 def read_agent(path):
     """An agent file: {name, title, description, model, skill, more, copy,
-    module, prompt}. more: skills it needs only now and then."""
+    module, reports_to, prompt}. more: skills it needs only now and then.
+    reports_to: the agent that leads it, see team.py."""
     m = re.fullmatch(r'---\n(.*?)\n---\n(.*)', path.read_text(), re.S)
     if not m:
         raise ValueError(f'{path} needs a header between two lines of ---.')
@@ -96,6 +98,7 @@ def read_agent(path):
             'module': head.get('module', ''),
             'order': int(head.get('order', 100)),
             'helper': head.get('helper') == 'yes',
+            'reports_to': head.get('reports_to', ''),
             'copy': head.get('copy') == 'yes', 'prompt': m[2].strip()}
 
 
@@ -116,6 +119,9 @@ class Conversation:
         self.model = saved.get('model') or about['model']
         self.context = saved.get('context', 0)
         self.tokens = saved.get('tokens', 0)    # used so far, see spent()
+        # The total of Claude Code at the last turn; None: it was not kept.
+        self.counted = saved.get('counted', None if self.session else 0)
+        self.team = team.Team(self, office.members, saved.get('mail', ()))
         self.handover = saved.get('handover', '')   # for the next message
         self.renewing = False                   # writing the handover now
         self.began = 0                          # when this turn did
@@ -150,6 +156,7 @@ class Conversation:
                 'model': self.model, 'context': self.context,
                 'tokens': self.tokens, 'began': self.began,
                 'doing': (self.helper and self.helper.doing) or self.doing,
+                'team': self.team.view(),
                 'approvals': [{k: v for k, v in w.items() if k != 'future'}
                               for w in self.waiting.values()]}
 
@@ -247,7 +254,7 @@ class Conversation:
                 # The conversation is on another computer, or was deleted.
                 self.say('info', text='The earlier conversation is not on '
                                       'this computer. This is a new one.')
-                self.session = None
+                self.session, self.counted = None, 0
                 client = self.office.make_client(self)
                 await client.connect()
             self.client = client
@@ -392,6 +399,7 @@ class Conversation:
 
     def _forget(self, handover=''):
         self.session, self.context, self.handover = None, 0, handover
+        self.counted, self.team.mail = 0, []
         self.allowed.clear()
         self.office.save()
         self.office.changed()
@@ -428,24 +436,20 @@ class Conversation:
             if delta.get('type') == 'text_delta':
                 self.office.tell({'type': 'typing', 'agent': self.name,
                                   'text': delta['text']})
+        elif nested:
+            pass                                # gate() writes it down
         elif kind == 'AssistantMessage':
             for block in message.content:
                 name = type(block).__name__
-                if name == 'TextBlock' and block.text.strip() and not nested:
+                if name == 'TextBlock' and block.text.strip():
                     if self.renewing:
                         continue                # comes as the handover
                     self.say('agent', text=block.text)
                 elif name == 'ToolUseBlock' and 'mcp__studio__' \
                         not in block.name and block.name != 'AskUserQuestion':
-                    text = action_text(block.name, block.input, self.root)
-                    why = block.input.get('description') or ''
-                    self.say('tool', id=block.id, tool=block.name, text=text,
-                             why=why)
-                    if not nested:
-                        self.doing = {'tool': block.name, 'text': why or text}
-                        self.office.changed()
+                    self.act(block.name, block.input, id=block.id)
             usage = getattr(message, 'usage', None)
-            if usage and not nested:
+            if usage:
                 self.context = sum(usage.get(k) or 0 for k in (
                     'input_tokens', 'cache_read_input_tokens',
                     'cache_creation_input_tokens', 'output_tokens'))
@@ -467,8 +471,9 @@ class Conversation:
                 self.say('info', text='Stopped.')
             elif message.is_error:
                 self.say('error', text=message.result or message.subtype)
-            used = spent(message.usage)
+            used = self.used_by(message)
             self.tokens += used
+            self.team.rest()
             self.office.count(self.about['name'], used)
             renewing, self.renewing = self.renewing, False
             if renewing and message.result and not message.is_error:
@@ -478,6 +483,30 @@ class Conversation:
             self.say('turn', tokens=used,
                      seconds=max(0, int(time.time()) - self.began))
             asyncio.get_running_loop().create_task(self.turned(message))
+
+    def act(self, tool, what, id='', who=''):
+        """Writes down an action. who: the helper that does it."""
+        text = action_text(tool, what, self.root)
+        why = what.get('description') or ''
+        by = self.team.title(who) if who else ''
+        if what.get('subagent_type') in self.team.members:
+            text, why = self.team.title(what['subagent_type']), ''
+        else:                                   # the team has its own lines
+            self.say('tool', id=id, tool=tool, text=text, why=why, who=by)
+        self.doing = {'tool': tool, 'text': why or text, 'who': by}
+        if who:
+            self.team.doing[who] = self.doing
+        self.office.changed()
+
+    def used_by(self, message):
+        """Tokens of a turn, with those of its helpers. Only the total of
+        the conversation has them."""
+        total = sum(spent(m) for m in (
+            getattr(message, 'model_usage', None) or {}).values())
+        before, self.counted = self.counted, total or self.counted
+        if total and before is not None and before <= total:
+            return total - before
+        return spent(message.usage)
 
     def keep_session(self, session):
         if session and session != self.session:
@@ -489,8 +518,14 @@ class Conversation:
     # --- Permission ---------------------------------------------------------
 
     async def gate(self, data, tool_use_id, context):
-        """Claude Code asks this before every action."""
+        """Claude Code asks this before every action, also of a helper."""
         tool, what = data['tool_name'], data.get('tool_input') or {}
+        who = data.get('agent_type') if data.get('agent_id') else ''
+        if no := self.team.refuse(who, tool, what):
+            return hook('PreToolUse', permissionDecision='deny',
+                        permissionDecisionReason=no)
+        if who and not tool.startswith(team.MARK):
+            self.act(tool, what, who=who)
         verdict, why = self.decide(tool, what)
         if tool == 'AskUserQuestion':
             verdict, why = rules.ASK, ''        # answered in may()
@@ -499,9 +534,33 @@ class Conversation:
         if verdict == rules.ALLOW and tool in rules.WRITE:
             self.touched.add(str(rules.inside(what[rules.WRITE[tool]],
                                               self.root)))
-        return {'hookSpecificOutput': {
-            'hookEventName': 'PreToolUse', 'permissionDecision': verdict,
-            'permissionDecisionReason': why}}
+        out = hook('PreToolUse', permissionDecision=verdict,
+                   permissionDecisionReason=why)
+        if verdict == rules.ALLOW and (
+                better := self.team.prepare(who, tool, what)):
+            out['hookSpecificOutput']['updatedInput'] = better
+            whom = what.get('subagent_type')
+            if whom in self.team.members:
+                self.team.note(who or self.about['name'], whom,
+                               what.get('prompt', ''), 'asks')
+        return out
+
+    async def after(self, data, tool_use_id, context):
+        """After every action: what the team said meanwhile."""
+        who = data.get('agent_type') if data.get('agent_id') else ''
+        new = self.team.take(who or self.about['name'])
+        return hook('PostToolUse', additionalContext='\n'.join(new)) \
+            if new else {}
+
+    async def helper_starts(self, data, tool_use_id, context):
+        text = self.team.started(data['agent_id'], data['agent_type'])
+        return hook('SubagentStart', additionalContext=text) if text else {}
+
+    async def helper_ends(self, data, tool_use_id, context):
+        text = self.team.ended(
+            data['agent_id'], data['agent_type'],
+            data.get('last_assistant_message'), data['stop_hook_active'])
+        return hook('SubagentStop', additionalContext=text) if text else {}
 
     def decide(self, tool, what):
         return rules.decide(tool, what, self.root, self.office.taken(self),
@@ -635,14 +694,18 @@ class Office:
         self.plans = plans.Plans()
         self.one_check = asyncio.Lock()         # tests of one job at a time
         self.people = {}                        # name -> its agent file
+        self.members = {}                       # the same, of their teams
         self.talks = {}                         # name -> Conversation
-        found = map(read_agent, sorted(places.AGENTS.glob('*.md')))
+        found = map(read_agent, sorted(places.AGENTS.rglob('*.md')))
         for about in sorted(found, key=lambda a: a['order']):
-            if about['helper']:
-                continue                        # only other agents use it
-            self.people[about['name']] = about
+            if about['reports_to']:
+                self.members[about['name']] = about
+            elif not about['helper']:           # those only work for others
+                self.people[about['name']] = about
+        team.check(self.members, self.people)
+        for name, about in self.people.items():
             if not about['copy']:
-                self.talks[about['name']] = Conversation(self, about)
+                self.talks[name] = Conversation(self, about)
         for job in self.jobs.open():
             if job['agent'] in self.people:
                 self._open(job)
@@ -880,6 +943,7 @@ class Office:
         self.saved.update({a.name: {
             'session': a.session, 'model': a.model, 'context': a.context,
             'pending': a.pending, 'tokens': a.tokens,
+            'counted': a.counted, 'mail': a.team.mail,
             'handover': a.handover} for a in list(self.talks.values())})
         places.write(places.LOCAL / 'agents.json', self.saved)
 
@@ -892,7 +956,7 @@ class Office:
             f.write(json.dumps(line, ensure_ascii=False) + '\n')
         self.tell({'type': 'line', 'agent': agent, 'line': line})
 
-    def history(self, agent, last=300):
+    def history(self, agent, last=1500):
         self.person(agent)                      # it exists
         path = places.LOCAL / f'{agent}.jsonl'
         if not path.exists():
@@ -920,7 +984,11 @@ class Office:
         hide = ('prompt', 'skill', 'more')
         return {
             'agents': [{k: v for k, v in p.items() if k not in hide}
-                       | {'module': p.get('module', '')}
+                       | {'module': p.get('module', ''),
+                          'team': [{k: m[k] for k in (
+                              'name', 'title', 'description', 'reports_to',
+                              'model')} for m in team.below(
+                                  p['name'], self.members).values()]}
                        for p in self.people.values()],
             'talks': [c.view() for c in list(self.talks.values())],
             'jobs': [j for j in everything if j not in over] + over[:SHOWN],
@@ -969,10 +1037,16 @@ def action_text(tool, what, root, full=False):
 
 
 def spent(usage):
-    """Tokens of a turn that count: new ones and the answer. What is read again
-    from the cache in every step costs a tenth and is left out."""
+    """Tokens that count: new ones and the answer. What is read again from the
+    cache in every step costs a tenth and is left out. Claude Code writes them
+    in one way for a turn and in another for a model."""
     return sum((usage or {}).get(k) or 0 for k in (
-        'input_tokens', 'cache_creation_input_tokens', 'output_tokens'))
+        'input_tokens', 'cache_creation_input_tokens', 'output_tokens',
+        'inputTokens', 'cacheCreationInputTokens', 'outputTokens'))
+
+
+def hook(event, **out):
+    return {'hookSpecificOutput': {'hookEventName': event, **out}}
 
 
 def result_text(content):
@@ -1098,17 +1172,37 @@ def claude(agent):
     async def verdict(a):
         return await careful(agent.verdict(a['summary'], a['problems']))
 
+    @sdk.tool('team_say', 'Send a message to an agent of your team, without '
+              'waiting for an answer.', {
+                  'type': 'object', 'required': ['to', 'text'],
+                  'properties': {'to': {'type': 'string'},
+                                 'text': {'type': 'string'}}})
+    async def team_say(a):
+        return await careful(agent.team.say(a['me'], a['to'], a['text']))
+
+    @sdk.tool('team_listen', 'Wait for a message of your team, two minutes at '
+              'most.', {'type': 'object', 'properties': {}})
+    async def team_listen(a):
+        return await careful(agent.team.listen(a['me']))
+
     about = agent.about
     tools = [t for t in (ask_owner, show_owner, propose_work, finish, verdict)
              if t.name in agent.offers and (agent.job or t is not finish)]
+    if agent.team.members:
+        tools += [team_say, team_listen]
+
+    def hooks(function):
+        return [sdk.HookMatcher(hooks=[function], timeout=NEVER)]
     return sdk.ClaudeSDKClient(sdk.ClaudeAgentOptions(
         cwd=agent.root, cli_path=shutil.which('claude'), model=agent.model,
         resume=agent.session, setting_sources=['user', 'project'],
         system_prompt={
             'type': 'preset', 'preset': 'claude_code',
             'append': about['prompt'] + '\n' + agent.rules()},
-        hooks={'PreToolUse': [sdk.HookMatcher(hooks=[agent.gate],
-                                              timeout=NEVER)]},
+        hooks={'PreToolUse': hooks(agent.gate),
+               'PostToolUse': hooks(agent.after),
+               'SubagentStart': hooks(agent.helper_starts),
+               'SubagentStop': hooks(agent.helper_ends)},
         can_use_tool=may, include_partial_messages=True,
         mcp_servers={'studio': sdk.create_sdk_mcp_server(
             'studio', tools=tools)},
