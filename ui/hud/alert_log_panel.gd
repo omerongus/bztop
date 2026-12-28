@@ -41,7 +41,7 @@ func _process(_delta: float) -> void:
 	for child in _column.get_children():
 		_column.remove_child(child)
 		child.queue_free()
-	_column.add_child(HudTheme.label("ALERT LOG  ·  L to close  ·  click: ping on the minimap", true, HudTheme.ACCENT))
+	_column.add_child(HudTheme.label(KeyBindings.fill("ALERT LOG  ·  {alert_log} to close  ·  click: ping on the minimap"), true, HudTheme.ACCENT))
 	var latest := history.latest(ROWS)
 	if latest.is_empty():
 		_column.add_child(HudTheme.label("no alerts yet", true, HudTheme.DIM_COLOR))

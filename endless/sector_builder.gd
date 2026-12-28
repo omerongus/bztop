@@ -134,7 +134,7 @@ static func build(root: Node, layout: SectorLayout) -> void:
 		var field := ScrapField.new()
 		field.name = "Field%d" % i
 		field.position = spec.position
-		field.max_pieces = spec.pieces
+		field.max_pieces = SectorModifier.scrap_pieces(spec.pieces, SectorModifier.current())
 		field.radius = spec.radius
 		_adopt(root, root.get_node("Scrap"), field)
 		i += 1

@@ -19,7 +19,7 @@ func test_pool_loads() -> void:
 		assert_true(upgrade.display_name != "", "every upgrade is named")
 		assert_true(not upgrade.effects.is_empty(), "every upgrade has an effect")
 		for stat in upgrade.effects:
-			assert_true(stat >= RunUpgrade.Stat.HULL and stat <= RunUpgrade.Stat.RESPAWN,
+			assert_true(stat >= RunUpgrade.Stat.HULL and RunUpgrade.STAT_NAMES.has(stat),
 				"every effect is a known stat (no scrap stat exists)")
 			assert_true(upgrade.effects[stat] > 0.0, "every factor is positive")
 
@@ -80,4 +80,50 @@ func test_trade_off_cards() -> void:
 		if upgrade.is_trade_off():
 			trade_offs.append(upgrade.display_name)
 	trade_offs.sort()
-	assert_eq(trade_offs, ["Hot Barrels", "Stripped Armour"], "only the cards with a cost are trade-offs")
+	assert_eq(trade_offs, ["Dug In", "Hot Barrels", "Stripped Armour"], "only the cards with a cost are trade-offs")
+
+
+func test_staying_past_the_quota_pays() -> void:
+	var run := RunState.new()
+	for wave in range(1, 6):  # the quota: a pick every 3 waves
+		run.sector_waves = wave
+		assert_eq(run.earn_credit(3, 5), wave == 3, "wave %d" % wave)
+	assert_eq(run.offer.size(), RunState.OFFER_SIZE)
+	run.pick(0)
+	run.sector_waves = 6  # past it: counts double (2 + 2 credits)
+	assert_true(run.earn_credit(3, 5), "one more wave is enough")
+	assert_eq(run.offer.size(), RunState.BONUS_OFFER_SIZE, "with one more card")
+	assert_eq(run.pick_progress, 1, "what is left over counts for the next")
+	assert_false(RunState.new().earn_credit(0, 5), "0 = no picks")
+
+
+func test_partners_pick_in_turns() -> void:
+	var run := RunState.new()
+	assert_true(run.may_pick(false) and run.may_pick(true), "offline anyone picks")
+	run.owe_pick()
+	run.owe_pick()
+	run.take_turns(0.1)
+	assert_true(run.may_pick(false), "the host starts")
+	assert_false(run.may_pick(true))
+	run.pick(0)
+	run.take_turns(0.1)
+	assert_true(run.may_pick(true), "then the guest")
+	assert_false(run.may_pick(false))
+	run.take_turns(RunState.PICK_TURN_TIME)
+	assert_true(run.may_pick(false) and run.may_pick(true), "nobody waits forever")
+
+
+func test_totals_line() -> void:
+	var run := RunState.new()
+	assert_eq(RunUpgrade.totals(run), "")
+	run.upgrades = ["res://data/endless/upgrades/hardened_plating.tres", "res://data/endless/upgrades/quick_breech.tres"]
+	assert_eq(RunUpgrade.totals(run), "HULL +15%  ·  RELOAD -15%")
+
+
+func test_upgrades_change_nothing_outside_a_siege() -> void:
+	var saved := RunState.current
+	RunState.current = RunState.new()
+	RunState.current.upgrades = ["res://data/endless/upgrades/minefield.tres"]
+	assert_eq(RunState.team_factor(null, RunUpgrade.Stat.MINES, Team.Id.BLUE), 1.0,
+		"a run left behind does not leak into a skirmish")
+	RunState.current = saved

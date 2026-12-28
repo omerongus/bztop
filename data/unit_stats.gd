@@ -32,9 +32,43 @@ extends Resource
 ## Heavy plating: weapons deal WeaponData.armor_multiplier times their damage
 ## (rockets more, see WeaponData.damage_against).
 @export var armored := false
+## Damage factor of direct hits on the front and on the rear of the hull (1 =
+## the same as the sides): below 1 for a thick shield, above 1 for a weak
+## point. Explosions (splash) ignore it. See facing_multiplier().
+@export var front_damage := 1.0
+@export var rear_damage := 1.0
 ## A person, not a vehicle: a pilot who got out (Crew). The view frames it
 ## closer.
 @export var on_foot := false
+
+## Which side of the hull a shot hits (side_hit()).
+enum HullSide { FRONT, FLANK, REAR }
+## Half the angle (radians) that counts as the front, and as the rear.
+const FACING_ARC := deg_to_rad(55.0)
+
+
+## Damage factor of a shot flying along `direction` that hits a hull turned to
+## `heading` (radians). A zero `direction` (an explosion) has no side: 1.
+func facing_multiplier(heading: float, direction: Vector2) -> float:
+	match side_hit(heading, direction):
+		HullSide.FRONT:
+			return front_damage
+		HullSide.REAR:
+			return rear_damage
+	return 1.0
+
+
+## Side of a hull turned to `heading` (radians) that a shot flying along
+## `direction` lands on. A zero `direction` (an explosion) counts as FLANK.
+static func side_hit(heading: float, direction: Vector2) -> HullSide:
+	if direction == Vector2.ZERO:
+		return HullSide.FLANK
+	# The angle between where the hull looks and where the shot came from.
+	var off := absf(angle_difference(heading, (-direction).angle()))
+	if off <= FACING_ARC:
+		return HullSide.FRONT
+	return HullSide.REAR if off >= PI - FACING_ARC else HullSide.FLANK
+
 
 @export_group("Ammo")
 ## Capacity of the shared ammo pool.

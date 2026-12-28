@@ -7,6 +7,8 @@ extends VBoxContainer
 ## Difficulty the running match is played at (-1 outside a match): when the
 ## setting differs, the button says it applies from the next match.
 var match_difficulty := -1
+## Also offers the endless speed (the settings do, the skirmish setup doesn't).
+var endless_speed := true
 
 var _difficulty: Button
 var _friendly_fire: Button
@@ -25,7 +27,8 @@ func _ready() -> void:
 	_salvage = _toggle(grid, func(): GameRules.set_salvage_multiplier(
 		GameRules.next_salvage_step(GameRules.salvage_multiplier())))
 	_add_speed("Match speed", GameSpeed.STRATEGY, "Skirmish, campaign and training. Online games run at 100%.")
-	_add_speed("Endless speed", GameSpeed.SIEGE, "The endless siege, solo. Online games run at 100%.")
+	if endless_speed:
+		_add_speed("Endless speed", GameSpeed.SIEGE, "The endless siege, solo. Online games run at 100%.")
 	refresh()
 
 

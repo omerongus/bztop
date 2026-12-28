@@ -9,6 +9,9 @@ extends Node2D
 
 ## Max units a shot may pass through per step (shooter/allies when friendly fire is off).
 const MAX_PASS_THROUGH := 4
+## Impact size factors of hits on a shield and on a weak point (impact_scale()).
+const SHIELDED_IMPACT := 0.5
+const WEAK_POINT_IMPACT := 1.5
 
 ## Weapon that fired this shot (damage, speed, range, looks).
 var data: WeaponData
@@ -153,11 +156,37 @@ static func apply_splash(tree: SceneTree, at: Vector2, data: WeaponData, team: T
 			var health := HealthComponent.of(target)
 			if health:
 				var falloff := 1.0 - 0.5 * distance / maxf(data.splash_radius, 1.0)
-				health.take_damage(data.damage_against(target) * falloff, shooter)
+				health.take_damage(damage_to(tree, data, team, target) * falloff, shooter)
 	WorldView.effect(tree, WorldView.EFFECT_EXPLOSION, at,
 		{radius = data.splash_radius, color = data.projectile_color, duration = 0.45})
 	EventBus.camera_shake_requested.emit(5.0, at)
 	Mine.detonate_near(tree, at, data.splash_radius, team)
+
+
+## Damage a shot of `data` fired by `team` deals to `target`, flying along
+## `direction` (zero: an explosion), with the run's upgrades (ENDLESS).
+static func damage_to(tree: SceneTree, data: WeaponData, team: Team.Id, target: Node, direction := Vector2.ZERO) -> float:
+	var damage := data.damage_against(target, direction)
+	var unit := target as Unit
+	if unit == null:
+		return damage
+	if unit.stats.armored:
+		damage *= RunState.team_factor(tree, RunUpgrade.Stat.PIERCE, team)
+	if UnitStats.side_hit(unit.hull.global_rotation, direction) == UnitStats.HullSide.REAR:
+		damage *= RunState.team_factor(tree, RunUpgrade.Stat.REAR_HITS, team)
+	return damage
+
+
+## Impact size factor that shows how well a direct hit went: a small spark on
+## a shield, a big burst on a weak point.
+static func impact_scale(target: Node, direction: Vector2) -> float:
+	var unit := target as Unit
+	if unit == null:
+		return 1.0
+	var factor := unit.stats.facing_multiplier(unit.hull.global_rotation, direction)
+	if factor == 1.0:
+		return 1.0
+	return SHIELDED_IMPACT if factor < 1.0 else WEAK_POINT_IMPACT
 
 
 ## Rough size of what a splash may catch (units: body radius; deployed building: half its block).
@@ -175,10 +204,10 @@ func _on_hit(hit: Dictionary) -> void:
 		return
 	var health := HealthComponent.of(hit.collider as Node)
 	if health:
-		health.take_damage(data.damage_against(hit.collider as Node), shooter if is_instance_valid(shooter) else null)
+		health.take_damage(damage_to(get_tree(), data, team, hit.collider as Node, direction), shooter if is_instance_valid(shooter) else null)
 	var cockpit: Cockpit = (hit.collider as Unit).cockpit if hit.collider is Unit else null
 	if cockpit and cockpit.can_be_sniped(data, hit.position, direction):
 		cockpit.snipe()
 	WorldView.effect(get_tree(), WorldView.EFFECT_EXPLOSION, hit.position,
-		{radius = data.impact_radius, color = data.projectile_color, duration = 0.2})
+		{radius = data.impact_radius * impact_scale(hit.collider as Node, direction), color = data.projectile_color, duration = 0.2})
 	queue_free()

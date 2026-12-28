@@ -20,6 +20,12 @@ extends Resource
 @export var budget_per_sector := 60
 ## Budget factor per difficulty level (index GameRules.difficulty(): easy, normal, hard).
 @export var difficulty_scale := PackedFloat32Array([0.7, 1.0, 1.35])
+## Budget factor of every wave (sector modifiers change it).
+@export var wave_scale := 1.0
+## Every this many waves comes a special one, all of one kind (0 = never)...
+@export var special_every := 5
+## ...with its budget times this.
+@export var special_scale := 1.2
 ## Brood unit keys (Brood.SCENES) waves can hold...
 @export var unit_keys := PackedStringArray(["skitter", "stalker", "brute"])
 ## ...and the wave each one first appears in (same order).
@@ -54,7 +60,8 @@ extends Resource
 ## wave units alive at once. Scrap is not scaled: the bank stays scarce.
 @export var coop_scale := 1.5
 @export var coop_alive_bonus := 10
-## Waves cleared in a run per upgrade pick owed (1 of 3 is offered each time).
+## Waves cleared in a run per upgrade pick owed. Waves past the sector's quota
+## count double (RunState.earn_credit).
 @export var upgrade_every := 3
 
 
@@ -64,7 +71,7 @@ func budget(wave: int, depth: int, difficulty: int) -> int:
 	var scale := 1.0
 	if not difficulty_scale.is_empty():
 		scale = difficulty_scale[clampi(difficulty, 0, difficulty_scale.size() - 1)]
-	return roundi((base_budget + budget_per_wave * (wave - 1) + budget_per_sector * depth) * scale)
+	return roundi((base_budget + budget_per_wave * (wave - 1) + budget_per_sector * depth) * scale * wave_scale)
 
 
 ## Unit keys a wave numbered `wave` may hold.
@@ -74,3 +81,8 @@ func unlocked(wave: int) -> PackedStringArray:
 		if i < unlock_waves.size() and wave >= unlock_waves[i]:
 			result.append(unit_keys[i])
 	return result
+
+
+## Whether wave `wave` is a special one.
+func is_special(wave: int) -> bool:
+	return special_every > 0 and wave % special_every == 0

@@ -23,7 +23,7 @@ const SNAPSHOT_RATE := 20.0
 ## Run messages per second, online co-op only (see _run_data).
 const RUN_RATE := 4.0
 ## Values in a run message (see _run_data and receive_run).
-const RUN_VALUES := 11
+const RUN_VALUES := 12
 ## Values per unit in a snapshot: id, x, y, hull turn, turret turn, health,
 ## team, disguise team, crewed (0/1), cargo, building mode, mode progress,
 ## takes orders (0/1).
@@ -34,6 +34,10 @@ const VERSUS_GUEST_SPAWN := "Spawns/RedPlayerSpawn"
 const COOP_GUEST_SPAWN := "Spawns/GuestPlayerSpawn"
 ## Seconds the "other player left" alert shows before the main menu.
 const LEAVE_DELAY := 3.0
+## Co-op pings: least seconds between two of one player, and seconds each one
+## stays drawn on the ground (CommandOverlayVisual).
+const PING_COOLDOWN := 0.7
+const PING_TIME := 5.0
 ## What a net_spawn creates.
 enum Kind { UNIT, SCRAP, MINE }
 ## Orders the guest sends (see _order_data).
@@ -45,6 +49,12 @@ var _session: NetSession
 var _host := false
 ## Host: the guest's map is loaded, so the match runs and is sent.
 var _guest_ready := false
+## Co-op: the last pings of both players: [{at: Vector2, age: float (s)}].
+var pings: Array[Dictionary] = []
+## Co-op: seconds until this player may ping again.
+var _ping_wait := 0.0
+## Guest: the host's id of the host's body, or -1 while it has none.
+var _partner_id := -1
 ## Host: seconds to the next snapshot.
 var _timer := 0.0
 ## Host, co-op: seconds to the next run message.
@@ -84,6 +94,7 @@ func _setup_map() -> void:
 		if guest_spawn:
 			guest_spawn.spawn()
 		EventBus.unit_destroyed.connect(_on_unit_destroyed)
+		EventBus.pilot_changed.connect(_watch_guest_body)
 		EventBus.camera_shake_requested.connect(_on_shake)
 		get_tree().paused = true  # until the guest's map is loaded
 		EventBus.alert_raised.emit("Waiting for the other player...", Vector2.INF, false)
@@ -101,6 +112,50 @@ func _guest_spawn() -> Respawner:
 	var path := VERSUS_GUEST_SPAWN if _session.mode == NetSession.Mode.VERSUS \
 		else COOP_GUEST_SPAWN
 	return get_tree().current_scene.get_node_or_null(path) as Respawner
+
+
+func _process(delta: float) -> void:
+	_ping_wait -= delta
+	for entry in pings:
+		entry.age += delta
+	pings.assign(pings.filter(func(entry) -> bool: return entry.age < PING_TIME))
+
+
+## The other player's body in a co-op match, or null.
+func partner() -> Unit:
+	if _session == null or _session.mode != NetSession.Mode.COOP:
+		return null
+	if _host:
+		return _remote_pilot()
+	var node = _copies.get(_partner_id)
+	return node if is_instance_valid(node) and node is Unit else null
+
+
+## The ping key (co-op): marks the ground under the mouse, or the place under
+## it on the tactical map, for both players.
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed("ping") or event.is_echo() or _ping_wait > 0.0 \
+			or _session.mode != NetSession.Mode.COOP or _session.state != NetSession.State.CONNECTED:
+		return
+	get_viewport().set_input_as_handled()
+	_ping_wait = PING_COOLDOWN
+	var at := Minimap.world_under_mouse(get_tree())
+	if not at.is_finite():
+		at = WorldView.mouse_on_ground(get_tree().current_scene as Node2D)
+	_session.net_ping.rpc(at)
+	_show_ping(at)
+
+
+## The partner pinged `at`.
+func receive_ping(at: Vector2) -> void:
+	if at.is_finite() and _session.mode == NetSession.Mode.COOP:
+		_show_ping(at)
+		EventBus.alert_raised.emit("Partner's ping", at, false)
+
+
+func _show_ping(at: Vector2) -> void:
+	pings.append({at = at, age = 0.0})
+	Minimap.ping_at(get_tree(), at, false)
 
 
 func _physics_process(delta: float) -> void:
@@ -197,6 +252,42 @@ func _on_shake(strength: float, origin: Vector2) -> void:
 func _on_unit_destroyed(unit: Node) -> void:
 	if unit.has_meta(&"net_id"):
 		_died[unit.get_meta(&"net_id")] = true
+	if _session.mode == NetSession.Mode.COOP:
+		_tell_partner_down(unit as Unit)
+
+
+## Co-op: tells each player when the other one's pilot dies, and when a new
+## tank comes.
+func _tell_partner_down(body: Unit) -> void:
+	var player := body.controller as PlayerController if body else null
+	if player == null:
+		return  # a vehicle whose pilot ejected, or an AI unit
+	if player.is_local():
+		var own := get_tree().get_first_node_in_group(Respawner.PLAYER_GROUP) as Respawner
+		tell_guest(partner_down_text(own), body.global_position, true)
+	else:
+		EventBus.alert_raised.emit(partner_down_text(_guest_spawn()), body.global_position, true)
+
+
+static func partner_down_text(respawner: Respawner) -> String:
+	return "Partner down: new tank in %d s" % ceili(respawner.respawn_delay if respawner else 0.0)
+
+
+## Host: follows the guest's body to show the guest where hits come from (its
+## copies don't know).
+func _watch_guest_body(node: Node) -> void:
+	var body := node as Unit
+	if body == null or not body.controller is NetPlayerController:
+		return
+	var tell := _tell_guest_hit.bind(body)
+	if not body.health.damaged.is_connected(tell):
+		body.health.damaged.connect(tell)
+
+
+func _tell_guest_hit(_amount: float, source: Node, body: Unit) -> void:
+	if _guest_ready and is_instance_valid(source) and source is Node2D and source != body \
+			and body.controller is NetPlayerController:
+		_session.net_hit.rpc((source as Node2D).global_position)
 
 
 ## The unit the guest drives (a NetPlayerController drives it), or null.
@@ -239,7 +330,7 @@ func _send_snapshot() -> void:
 
 ## The run's state for the guest (co-op only, see receive_run): [waves sent,
 ## waves cleared, sector waves, kills, siege wave, siege countdown (s), lift
-## open, lift countdown (s), lift total (s), offer, upgrades], or [] when a
+## open, lift countdown (s), lift total (s), offer, upgrades, picker], or [] when a
 ## part of the run is missing.
 func _run_data() -> Array:
 	var run := RunState.current
@@ -249,7 +340,7 @@ func _run_data() -> Array:
 		return []
 	return [run.waves_sent, run.waves_cleared, run.sector_waves, run.kills,
 		siege.wave, siege.countdown, lift.is_open, lift.countdown,
-		lift.lift_total(), run.offer, run.upgrades]
+		lift.lift_total(), run.offer, run.upgrades, run.picker]
 
 
 ## Scrap and match stats: [0, scrap Blue, scrap Red, built Blue, built Red,
@@ -294,16 +385,18 @@ func _unit_state(id: int, unit: Unit) -> PackedFloat32Array:
 
 
 ## The guest's body and base: [id, ammo, primary reload, secondary reload,
-## secondary weapon path, respawn seconds, _base()].
+## secondary weapon path, respawn seconds, _base(), the host's body].
 func _you() -> Array:
 	var pilot := _remote_pilot()
+	var own := get_tree().get_first_node_in_group(Unit.PLAYER_GROUP) as Unit
+	var own_id := _id_of(own) if own else -1
 	if pilot == null:
 		var respawner := _guest_spawn()
-		return [-1, 0.0, 0.0, 0.0, "", respawner.time_left() if respawner else 0.0, _base()]
+		return [-1, 0.0, 0.0, 0.0, "", respawner.time_left() if respawner else 0.0, _base(), own_id]
 	return [_id_of(pilot), pilot.ammo.current if pilot.ammo else 0.0,
 		pilot.primary.cooldown if pilot.primary else 0.0,
 		pilot.secondary.cooldown if pilot.secondary else 0.0,
-		pilot.secondary.data.resource_path if pilot.secondary and pilot.secondary.data else "", 0.0, _base()]
+		pilot.secondary.data.resource_path if pilot.secondary and pilot.secondary.data else "", 0.0, _base(), own_id]
 
 
 ## The guest's buildings: [[id, queued item paths, progress, rally offset], ...].
@@ -355,8 +448,8 @@ func receive_base(id: int, op: StringName, arg: Variant) -> void:
 ## already made (the offer moved on) is dropped.
 func receive_pick(path: String) -> void:
 	var run := RunState.current
-	if run == null:
-		return
+	if run == null or not run.may_pick(true):
+		return  # not the guest's turn (RunState.take_turns)
 	var index := run.offer.find(path)
 	if index < 0:
 		return
@@ -532,7 +625,7 @@ func receive_run(data: Array) -> void:
 	var lift := LiftPoint.of(get_tree())
 	if data.size() != RUN_VALUES or run == null or siege == null or lift == null:
 		return
-	run.mirror(data[0], data[1], data[2], data[3], data[9], data[10])
+	run.mirror(data[0], data[1], data[2], data[3], data[9], data[10], data[11])
 	siege.mirror(data[4], data[5])
 	lift.mirror(data[6], data[7], data[8])
 
@@ -557,8 +650,9 @@ func _apply_scores(scores: PackedInt32Array) -> void:
 
 ## Your body: drive the right copy, and show its ammo, reloads and secondary weapon.
 func _apply_you(you: Array) -> void:
-	if you.size() < 7:
+	if you.size() < 8:
 		return
+	_partner_id = int(you[7])
 	respawn_time = you[5]
 	_apply_base(you[6])
 	var node = _copies.get(int(you[0]))

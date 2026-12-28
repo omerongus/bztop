@@ -54,7 +54,8 @@ static func apply_to(unit: Unit) -> void:
 
 
 ## Applies one stat factor to `unit`. Respawn delays belong to the Respawner
-## (apply_to_respawner), not to the unit.
+## (apply_to_respawner); REAR_HITS, PIERCE and MINES are read when they are
+## needed (RunState.team_factor).
 static func _apply_unit_stat(unit: Unit, stat: RunUpgrade.Stat,
 		factor: float) -> void:
 	match stat:
@@ -63,10 +64,10 @@ static func _apply_unit_stat(unit: Unit, stat: RunUpgrade.Stat,
 			health.max_health *= factor
 			health.current = minf(health.current * factor, health.max_health)
 		RunUpgrade.Stat.RELOAD:
-			var weapons: Array[WeaponComponent] = [unit.primary, unit.secondary]
-			for weapon in weapons:
-				if weapon:
-					weapon.interval_multiplier *= factor
+			_scale_reload(unit, factor)
+		RunUpgrade.Stat.DEFENCE_RELOAD:
+			if unit.stats.role == UnitStats.Role.DEFENSE:
+				_scale_reload(unit, factor)
 		RunUpgrade.Stat.SPEED:
 			unit.speed_bonus *= factor
 		RunUpgrade.Stat.VISION:
@@ -74,6 +75,13 @@ static func _apply_unit_stat(unit: Unit, stat: RunUpgrade.Stat,
 		RunUpgrade.Stat.BUILD:
 			if unit is MobileBuilding:
 				(unit as MobileBuilding).production.speed *= factor
+
+
+static func _scale_reload(unit: Unit, factor: float) -> void:
+	var weapons: Array[WeaponComponent] = [unit.primary, unit.secondary]
+	for weapon in weapons:
+		if weapon:
+			weapon.interval_multiplier *= factor
 
 
 ## Applies the run's upgrades `respawner` does not have yet: its respawn delay.

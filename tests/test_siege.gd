@@ -85,3 +85,40 @@ func test_free_units_leave_little_scrap() -> void:
 	assert_eq((sector.get_node("Spawns/BlueHarvester") as Respawner).wreck_salvage, 0.0,
 		"the free starting Harvester leaves no scrap (its cargo still drops)")
 	sector.free()
+
+
+func test_special_waves_are_of_one_kind() -> void:
+	var profile := load(SiegeDirector.DEFAULT_PROFILE) as SiegeProfile
+	assert_true(profile.is_special(5) and profile.is_special(10))
+	assert_false(profile.is_special(4) or profile.is_special(6))
+	var rng := RandomNumberGenerator.new()
+	var costs := {"skitter": 20, "stalker": 40}
+	var seen := {}
+	for i in 40:
+		seen[SiegeDirector.special_kind(costs, rng)] = true
+	assert_eq(seen.size(), 2, "any unlocked kind can come")
+	for key in profile.unit_keys:
+		assert_true(SiegeDirector.SPECIAL_NAMES.has(key), "%s has a name" % key)
+
+
+func test_sector_modifiers() -> void:
+	var kinds := SectorModifier.NAMES.size()
+	for run_seed in 10:
+		assert_eq(SectorModifier.of(run_seed, 0), SectorModifier.Id.NONE, "the first sector is plain")
+		var seen := {}
+		for depth in range(1, kinds + 1):
+			var id := SectorModifier.of(run_seed, depth)
+			assert_eq(SectorModifier.of(run_seed, depth), id, "host and guest get the same")
+			seen[id] = true
+		assert_eq(seen.size(), kinds, "each comes once before one repeats")
+	for id: SectorModifier.Id in SectorModifier.NAMES:
+		assert_true(SectorModifier.DESCRIPTIONS.has(id))
+		var profile := (load(SiegeDirector.DEFAULT_PROFILE) as SiegeProfile).duplicate() as SiegeProfile
+		SectorModifier.apply_to(profile, id)
+		assert_gt(profile.budget(5, 1, 1), 0)
+	var rich := (load(SiegeDirector.DEFAULT_PROFILE) as SiegeProfile).duplicate() as SiegeProfile
+	var before := rich.budget(5, 1, 1)
+	SectorModifier.apply_to(rich, SectorModifier.Id.RICH_VEIN)
+	assert_gt(rich.budget(5, 1, 1), before, "more scrap, bigger waves")
+	assert_eq(SectorModifier.scrap_pieces(12, SectorModifier.Id.RICH_VEIN), 18)
+	assert_eq(SectorModifier.scrap_pieces(12, SectorModifier.Id.NIGHT), 12)

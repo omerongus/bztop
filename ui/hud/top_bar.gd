@@ -39,7 +39,7 @@ func _ready() -> void:
 	_units = HudTheme.label()
 	_speed = HudTheme.label("", false, HudTheme.WARNING)
 	_siege = HudTheme.label("", false, HudTheme.WARNING)
-	var help := HudTheme.label("L  LOG    ?  CONTROLS", true, HudTheme.DIM_COLOR)
+	var help := HudTheme.label(KeyBindings.fill("{alert_log}  LOG    ?  CONTROLS"), true, HudTheme.DIM_COLOR)
 	_scrap_divider = _divider()
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -80,6 +80,8 @@ func _process(_delta: float) -> void:
 	var next := ceili(maxf(siege.countdown, 0.0))
 	_siege.text = "  //  WAVE %d  ·  NEXT %d:%02d  ·  SECTOR %d" % [siege.wave, next / 60, next % 60,
 		run.sector_number() if run else 1]
+	if SectorModifier.NAMES.has(siege.modifier):
+		_siege.text += " " + SectorModifier.NAMES[siege.modifier]
 	var lift := LiftPoint.lift_label(LiftPoint.of(tree))
 	if lift != "":
 		_siege.text += "  ·  " + lift

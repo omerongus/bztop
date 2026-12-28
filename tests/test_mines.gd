@@ -27,3 +27,9 @@ func test_mine_blast_is_a_real_threat() -> void:
 	var data := load("res://weapons/data/mine.tres") as WeaponData
 	assert_gt(data.damage, 50.0)
 	assert_gt(data.splash_radius, Mine.TRIGGER_RADIUS)
+
+
+func test_lay_with_another_price_and_limit() -> void:
+	assert_eq(Mine.lay_problem(4, Mine.MAX_PER_TEAM, 4, 20), "")
+	assert_ne(Mine.lay_problem(3, 0, 4, 20), "")
+	assert_ne(Mine.lay_problem(100, 20, 4, 20), "")

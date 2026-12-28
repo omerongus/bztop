@@ -26,6 +26,8 @@ const MIN_OPACITY := 0.2
 
 ## Screen px kept free at the bottom right for the minimap (its own layer, unscaled).
 const MINIMAP_SPACE := 210.0
+## Width (px) of the upgrade totals before they wrap.
+const TOTALS_WIDTH := 300.0
 
 var _root: Control
 var _tank: TankPanel
@@ -33,6 +35,8 @@ var _build: BuildPanel
 var _selection: SelectionPanel
 var _tips: TutorialPanel
 var _log: AlertLogPanel
+## ENDLESS: what the run's upgrades add up to (hidden under the alert log).
+var _totals: Label
 
 
 func _ready() -> void:
@@ -62,6 +66,12 @@ func _ready() -> void:
 	_place(root, _tips, Vector2(0, 0), Vector2(0, TOP_BAR_HEIGHT + MARGIN + 40.0),
 		Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_END)
 	root.add_child(HoverInfo.new())
+	_totals = HudTheme.label("", true, HudTheme.DIM_COLOR)
+	_totals.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_totals.custom_minimum_size.x = TOTALS_WIDTH
+	_totals.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(root, _totals, Vector2(0, 0), Vector2(MARGIN, TOP_BAR_HEIGHT + MARGIN),
+		Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_END)
 	_log = AlertLogPanel.new()
 	_place(root, _log, Vector2(0, 0), Vector2(MARGIN, TOP_BAR_HEIGHT + MARGIN),
 		Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_END)
@@ -74,6 +84,9 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	_apply_scale()
 	_layout()
+	var run := RunState.current if SiegeDirector.of(get_tree()) else null
+	_totals.text = RunUpgrade.totals(run) if run else ""
+	_totals.visible = _totals.text != "" and not _log.visible
 
 
 ## Keeps the centred panels clear of their neighbours at any UI scale: the

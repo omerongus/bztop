@@ -22,6 +22,7 @@ func _ready() -> void:
 			_refresh())
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_maps.append(button)
+	_rules.endless_speed = false
 	add_child(_rules)
 	add_child(ColorPickerRow.new())
 	start = MenuPanel.add_button(self, "> START MATCH", func():

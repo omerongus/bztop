@@ -14,6 +14,7 @@ hull_turn_speed = 5.0
 turret_turn_speed = 1.0
 radius = 22.0
 max_health = 160.0
+rear_damage = 1.5
 max_ammo = 0.0
 ammo_regen = 0.0
 vision_radius = 450.0

@@ -123,7 +123,7 @@ func _update_info(unit: Unit) -> void:
 	if field and not field.is_flat():
 		parts.append("alt %+d m" % roundi(field.height_at(unit.global_position) * 0.1))
 	if not unit.stats.on_foot:
-		parts.append("mines %d/%d" % [Mine.count(get_tree(), unit.team), Mine.MAX_PER_TEAM])
+		parts.append("mines %d/%d" % [Mine.count(get_tree(), unit.team), Mine.limit_for(get_tree(), unit.team)])
 	_info.text = " · ".join(parts)
 	var slowed := unit.terrain != null and unit.terrain.speed_multiplier < 1.0
 	_info.add_theme_color_override("font_color", HudTheme.WARNING if slowed else HudTheme.DIM_COLOR)

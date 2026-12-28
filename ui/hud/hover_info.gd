@@ -37,6 +37,10 @@ static func describe(unit: Unit, viewer: Team.Id) -> String:
 	var side: String = "YOUR" if unit.team == viewer else Team.Id.keys()[shown]
 	var lines := ["%s %s" % [side, unit.stats.display_name.to_upper()],
 		"HULL %d / %d" % [ceili(unit.health.current), int(unit.health.max_health)]]
+	if unit.team != viewer and unit.stats.front_damage < 1.0:
+		lines.append("SHIELDED FRONT")
+	if unit.team != viewer and unit.stats.rear_damage > 1.0:
+		lines.append("WEAK REAR")
 	if unit.team == viewer:
 		if unit.is_player_controlled():
 			lines.append("you")
