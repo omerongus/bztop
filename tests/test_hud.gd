@@ -214,9 +214,26 @@ func test_chip_room_is_shared_between_classes() -> void:
 	assert_eq(SelectionPanel.chip_quota([3, 2], 0), [0, 0])
 
 
-func test_ammo_shells_empty_from_the_top() -> void:
-	assert_eq(AmmoStack.fill_of(AmmoStack.SHELLS - 1, 1.0), 1.0)
-	assert_eq(AmmoStack.fill_of(AmmoStack.SHELLS - 1, 0.5), 0.0)
-	assert_eq(AmmoStack.fill_of(0, 0.5), 1.0)
-	assert_eq(AmmoStack.fill_of(0, 0.0), 0.0)
-	assert_true(is_equal_approx(AmmoStack.fill_of(2, 0.25), 0.5), "half a shell")
+func test_gauge_empties_from_the_top() -> void:
+	assert_eq(GaugeStack.fill_of(GaugeStack.PIECES - 1, 1.0), 1.0)
+	assert_eq(GaugeStack.fill_of(GaugeStack.PIECES - 1, 0.5), 0.0)
+	assert_eq(GaugeStack.fill_of(0, 0.5), 1.0)
+	assert_eq(GaugeStack.fill_of(0, 0.0), 0.0)
+	assert_true(is_equal_approx(GaugeStack.fill_of(2, 0.25), 0.5), "half a piece")
+
+
+func test_low_warning_names_what_runs_low() -> void:
+	assert_eq(TankPanel.low_warning(false, false), "")
+	assert_true(TankPanel.low_warning(true, false).begins_with("HULL LOW"))
+	assert_true(TankPanel.low_warning(false, true).begins_with("AMMO LOW"))
+	assert_eq(TankPanel.low_warning(true, true), "HULL LOW · AMMO LOW")
+
+
+func test_header_makes_room_for_its_note() -> void:
+	var header := HudHeader.new("TANK")
+	var bare := header.custom_minimum_size.x
+	header.note = "2200/2200"
+	assert_true(header.custom_minimum_size.x > bare)
+	header.note = ""
+	assert_eq(header.custom_minimum_size.x, bare)
+	header.free()

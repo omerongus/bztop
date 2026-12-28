@@ -1,5 +1,10 @@
 # Log
 
+## 2026-12-28 (tank panel) - Branch studio
+- Done: TODO 2.6, first step: hull as a stack of plates, narrower panel,
+  respawn countdown visible again. decisions/2026-12-28-tank-panel-gauges.md.
+- Tests: 285 of 285. Not committed; the owner ticks the task.
+
 ## 2026-12-28 (studio) - Branch studio, on top of balance-skill
 - Done: BZTOP Studio, one page for the conversation with four agents (Design,
   Gameplay, Producer, Tester), approvals, questions and notes, with modules Art,

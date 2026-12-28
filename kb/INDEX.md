@@ -19,3 +19,4 @@
 - `howto/game-screens.md` - See HUD, menus, maps and fights now and before; drafts that do not touch the game
 - `decisions/2026-12-28-studio.md` - Why one page with modules in skills, and why the Agent SDK
 - `experiments/2026-12-28-brood-balance.md` - Why the Brood lose at equal scrap (they die on the way), three candidates and what each does to missions and endless
+- `decisions/2026-12-28-tank-panel-gauges.md` - Hull as armour plates, number in the header, why the panel is narrower
