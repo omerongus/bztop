@@ -47,8 +47,13 @@ func spawn(free := false) -> void:
 		return  # online, the host spawns everything (NetSync)
 	var body := UnitFactory.spawn(unit_scene, team, global_position, SpawnLayers.units(get_tree()),
 		controller_kind, ai_profile)
-	body.salvage_factor = 0.0 if free else wreck_salvage
+	body.salvage_factor = salvage_of(free)
 	_watch(body)
+
+
+## Share of its value the wreck of a unit leaves: nothing when it was `free`.
+func salvage_of(free: bool) -> float:
+	return 0.0 if free else wreck_salvage
 
 
 ## Tracks `body` as the unit kept alive (replacing the previous one).

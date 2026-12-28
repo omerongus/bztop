@@ -132,7 +132,7 @@ func _on_unit_damaged(unit: Unit, source: Node) -> void:
 		_attackers[unit.get_instance_id()] = describe(source)
 	if unit.controller is HarvesterController:
 		_raise(&"harvester", "Harvester under attack", unit.global_position, true)
-	elif unit.is_player_controlled() and is_instance_valid(source) and source is Node2D:
+	elif is_you(unit) and is_instance_valid(source) and source is Node2D:
 		_raise(&"under_fire", "Under fire: %s to the %s" % [describe(source), compass((source as Node2D).global_position - unit.global_position)],
 			unit.global_position, true)
 
@@ -146,7 +146,7 @@ func _on_unit_destroyed(node: Node) -> void:
 	var by_text := " by %s" % by if by != "" else ""
 	if unit.controller is HarvesterController:
 		_raise(&"lost", "Harvester lost%s" % by_text, unit.global_position, true)
-	elif unit.stats.on_foot and unit.is_player_controlled():
+	elif unit.stats.on_foot and is_you(unit):
 		var respawner := get_tree().get_first_node_in_group(Respawner.PLAYER_GROUP) as Respawner
 		var delay := respawner.respawn_delay if respawner else 0.0
 		_raise(&"you", "Pilot killed%s: a new tank comes out at your base in %d s" % [by_text, ceili(delay)], unit.global_position, true)
@@ -163,6 +163,12 @@ func _report_vehicle_loss(vehicle_name: String, by_text: String, at: Vector2) ->
 	var next := ": you ejected! Get into an empty vehicle ({hop_out}) or get back to base" \
 		if body and body.stats.on_foot else ""
 	_raise(&"you", "Your %s was destroyed%s%s" % [vehicle_name, by_text, next], at, true)
+
+
+## Whether this machine's player drives `unit` (in co-op the partner's body is
+## a player's too, but not yours).
+static func is_you(unit: Unit) -> bool:
+	return unit.controller is PlayerController and (unit.controller as PlayerController).is_local()
 
 
 ## "Red Heavy Tank" (team and name of a unit or building; "enemy fire" otherwise).

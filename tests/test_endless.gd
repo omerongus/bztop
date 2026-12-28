@@ -3,8 +3,8 @@ extends McpTestSuite
 ## ENDLESS mode: the sector generator is deterministic and always gives a
 ## sound sector; wave budgets, run state and the best score.
 
-## Long: its tests are shared out between processes (tools/run_tests.gd).
-const SPLIT_TESTS := true
+## Long: its seeds are shared out between processes (tools/run_tests.gd).
+const SPLIT_SEEDS := true
 ## Seeds checked for soundness (each builds a few height fields).
 const SEEDS := 30
 
@@ -17,11 +17,18 @@ func suite_name() -> String:
 ## at the same ones.
 var _layouts := {}
 var _fields := {}
+## Share of the seeds to check: (which, of how many).
+static var shard := Vector2i(0, 1)
 
 
 func suite_teardown() -> void:
 	_layouts.clear()
 	_fields.clear()
+
+
+## The seeds this process checks: all of them, or its share.
+func _seeds() -> Array:
+	return range(SEEDS).filter(func(s) -> bool: return s % shard.y == shard.x)
 
 
 func _layout(sector_seed: int) -> SectorLayout:
@@ -51,7 +58,7 @@ func test_different_seeds_differ() -> void:
 
 
 func test_sectors_are_sound() -> void:
-	for s in SEEDS:
+	for s in _seeds():
 		var layout := _layout(1000 + s)
 		var field := _field(1000 + s)
 		assert_eq(layout.blocked_points(field).size(), 0, "seed %d: corridors and clear discs open" % s)
@@ -72,7 +79,7 @@ func test_sectors_are_sound() -> void:
 
 
 func test_entry_is_flat_enough_to_deploy() -> void:
-	for s in SEEDS:
+	for s in _seeds():
 		var layout := _layout(2000 + s)
 		var field := _field(2000 + s)
 		var lowest := INF
@@ -86,7 +93,7 @@ func test_entry_is_flat_enough_to_deploy() -> void:
 
 
 func test_lakes_and_soft_ground_stay_off_the_entry_and_corridors() -> void:
-	for s in SEEDS:
+	for s in _seeds():
 		var layout := _layout(3000 + s)
 		for zone: Dictionary in layout.zones:
 			var local: Vector2 = layout.entry - zone.position
@@ -99,7 +106,7 @@ func test_lakes_and_soft_ground_stay_off_the_entry_and_corridors() -> void:
 
 
 func test_maws_make_a_front() -> void:
-	for s in SEEDS:
+	for s in _seeds():
 		var layout := _layout(4000 + s)
 		var front := layout.maws.slice(0, 2)
 		for maw: Vector2 in front:
@@ -117,7 +124,7 @@ func test_maws_make_a_front() -> void:
 
 ## The wall: one or two gaps, and at least three ridge pieces.
 func test_wall_has_one_or_two_gaps() -> void:
-	for s in SEEDS:
+	for s in _seeds():
 		var layout := _layout(1000 + s)
 		var walls := 0
 		for spec: Dictionary in layout.features:
@@ -130,7 +137,7 @@ func test_wall_has_one_or_two_gaps() -> void:
 ## Across the wall, away from the gaps, the ground is blocked: the only way
 ## through is a gap.
 func test_wall_blocks_outside_the_gaps() -> void:
-	for s in SEEDS:
+	for s in _seeds():
 		var layout := _layout(1000 + s)
 		var field := _field(1000 + s)
 		var axis := layout.axis
@@ -161,7 +168,7 @@ func test_wall_blocks_outside_the_gaps() -> void:
 
 ## Each gap is open along its throat and about GAP_WIDTH wide.
 func test_gaps_are_open() -> void:
-	for s in SEEDS:
+	for s in _seeds():
 		var layout := _layout(1000 + s)
 		var field := _field(1000 + s)
 		var axis := layout.axis
@@ -183,7 +190,7 @@ func test_gaps_are_open() -> void:
 ## Pits and Expand markers lie beyond the wall; the flank Maw, the home field
 ## and at least two fields lie behind it.
 func test_sides() -> void:
-	for s in SEEDS:
+	for s in _seeds():
 		var layout := _layout(1000 + s)
 		var axis := layout.axis
 		var front_line := layout.wall_depth + SectorLayout.FRONT_MARGIN

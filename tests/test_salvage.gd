@@ -30,3 +30,12 @@ func test_unit_value_equals_cost() -> void:
 		var item := load(path) as BuildableData
 		var unit := track(item.scene.instantiate()) as Unit
 		assert_eq(unit.stats.scrap_value, item.cost, "%s value matches its cost" % item.display_name)
+
+
+# Regression: the free tank that comes back after a death dropped 50 scrap, so
+# dying created scrap.
+func test_a_free_respawn_leaves_no_scrap() -> void:
+	var respawner := track(Respawner.new()) as Respawner
+	assert_eq(respawner.salvage_of(false), 1.0, "the first tank is worth its price")
+	assert_eq(respawner.salvage_of(true), 0.0, "the free ones nothing")
+	assert_eq(GameRules.wreck_scrap(50, respawner.salvage_of(true), 0), 0)

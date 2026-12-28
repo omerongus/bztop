@@ -90,11 +90,11 @@ func _setup_map() -> void:
 				and (commander as CommanderAI).team == Team.Id.RED):
 			commander.queue_free()
 	if _host:
+		EventBus.pilot_changed.connect(_watch_guest_body)  # before the guest's body spawns
 		var guest_spawn := _guest_spawn()
 		if guest_spawn:
 			guest_spawn.spawn()
 		EventBus.unit_destroyed.connect(_on_unit_destroyed)
-		EventBus.pilot_changed.connect(_watch_guest_body)
 		EventBus.camera_shake_requested.connect(_on_shake)
 		get_tree().paused = true  # until the guest's map is loaded
 		EventBus.alert_raised.emit("Waiting for the other player...", Vector2.INF, false)

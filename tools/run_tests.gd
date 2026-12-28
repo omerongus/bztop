@@ -5,8 +5,8 @@ extends SceneTree
 ## --suite=TEXT and --test=TEXT run what contains TEXT. The last line printed
 ## is "RESULT passed failed"; the exit code is 1 when anything failed.
 ##
-## A suite with `const SPLIT_TESTS := true` is long: its tests, not the whole
-## suite, are shared out between the shards.
+## A suite with `const SPLIT_SEEDS := true` is long: every shard runs it, each
+## on its own share of the seeds (the suite's `static var shard`, Vector2i(K, N)).
 
 const TESTS_DIR := "res://tests"
 
@@ -32,7 +32,7 @@ func _run() -> void:
 		if not file.ends_with(".gd"):
 			continue
 		var script: GDScript = load(TESTS_DIR.path_join(file))
-		var split: bool = script != null and script.get_script_constant_map().get("SPLIT_TESTS", false)
+		var split: bool = script != null and script.get_script_constant_map().get("SPLIT_SEEDS", false)
 		index += 1
 		if not split and index % shards != k:
 			continue
@@ -41,31 +41,22 @@ func _run() -> void:
 			continue
 		if not script.is_tool():
 			failures.append("%s has no @tool: the editor's runner skips it" % file)
-		var others := _tests_of_other_shards(script, k, shards) if split else ""
-		results.append_array(runner.run_suites([script.new()], options.suite, options.test, {}, true, others).results)
+		if split:
+			script.set("shard", Vector2i(k, shards))
+		var ran: Array = runner.run_suites([script.new()], options.suite, options.test, {}, true).results
+		for test: Dictionary in ran:
+			test.counts = not split or k == 0  # the other shards ran it too
+		results.append_array(ran)
 	var passed := 0
 	for test: Dictionary in results:
 		if test.get("skipped", false):
-			continue  # another shard's
+			continue
 		if not test.passed:
 			failures.append("%s.%s: %s" % [test.suite, test.test, test.message])
 		elif test.duration_ms > 2000:
 			print("slow: %s.%s %.1f s" % [test.suite, test.test, test.duration_ms / 1000.0])
-		passed += int(test.passed)
+		passed += int(test.passed and test.counts)
 	for failure in failures:
 		print("FAILED ", failure)
 	print("RESULT %d %d" % [passed, failures.size()])
 	quit(1 if failures.size() > 0 else 0)
-
-
-## Names of the tests of `script` that shard `k` of `shards` leaves to the
-## others, separated by commas.
-func _tests_of_other_shards(script: GDScript, k: int, shards: int) -> String:
-	var others := PackedStringArray()
-	var index := -1
-	for method in script.get_script_method_list():
-		if method.name.begins_with("test_"):
-			index += 1
-			if index % shards != k:
-				others.append(method.name)
-	return ",".join(others)

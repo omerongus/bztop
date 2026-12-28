@@ -59,7 +59,7 @@ func _draw() -> void:
 	# A title longer than title_width pushes the bar right instead of covering it.
 	var title_space := maxf(title_width,
 		font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
-	var right := text if text != "" else "%d / %d" % [ceili(value), int(max_value)]
+	var right := text if text != "" else "%d / %d" % [ceili(value - 0.01), roundi(max_value)]
 	var right_width := font.get_string_size(right, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	draw_string(font, Vector2(0, baseline), title, HORIZONTAL_ALIGNMENT_LEFT, -1,
 		font_size, HudTheme.DIM_COLOR)
