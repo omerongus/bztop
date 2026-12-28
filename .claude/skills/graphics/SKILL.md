@@ -46,7 +46,6 @@ Use it for every change to a unit. One call gives one picture (before and now, c
 
 ```bash
 W="uv run .claude/skills/graphics/scripts/workbench.py"    # from the repo root
-$W --notes brute                                  # open notes from the owner: read them first
 $W brute --shot a.png                             # last commit against the working files
 $W brute --shot a.png --set 'skull width=12'      # try a value; no file changes
 $W brute --shot a.png --sweep 'team sac=4,6,8'    # compare values in one picture
@@ -61,18 +60,20 @@ The loop: shot, look at the game-size half first, find the wrong spot on the rul
 
 **Knobs**: write a number as `knob('brute/skull length', 30, 15, 45)` (name, value, min, max) to use it with `--set` and `--sweep`. Outside the workbench it is just the number. Turn it back into a plain number once it is settled.
 
-**Talking with the owner in pictures.** Start the page in the background (`$W brute --no-browser`, http://127.0.0.1:8017) and give the owner the link. When a choice is a matter of taste, ask with pictures instead of describing options:
+**Talking with the owner in pictures.** When a choice is a matter of taste, ask with pictures instead of describing options, one change per question:
 
 ```bash
-$W brute --ask 'Which skull?' --sweep 'skull width=6,9,12' --wait
-$W brute --ask 'Which draft?' --picture claws.png --picture jaws.png --wait   # different designs, from --shot
+$W brute --ask 'Which skull?' --sweep 'skull width=6,9,12'
+$W brute --ask 'Which draft?' --picture claws.png --picture jaws.png   # different designs, from --shot
 ```
 
-`--wait` ends when the owner clicks a picture or leaves a note, and prints it: run it in the background and you are told when there is an answer. The owner often sends more right after, so start it again while you work. Nothing gets lost in between: **every agent command prints, at its end, the notes and answers no command has printed yet** (kept in `.workbench/read.json`), so read the whole output. The page shows the owner which notes were read. Answer a note with `$W brute --reply 2 'Built, see question 3'`; it appears under the note.
+The question appears in BZTOP Studio (skill `studio`), and the answer arrives as a message. From a terminal add `--wait` in the background; `studio.py notes` lists what the owner left. A chosen value is kept with `--set ... --save`. Units whose glow breathes (material `glowhide`) move there. Record a decision that matters in `docs/design/factions.md`.
 
-Units whose glow breathes (material `glowhide`) move on the page and in `--ask` pictures. The owner can also draw on the unit, mark a spot, attach slider values or paste a reference picture. `--notes` lists all of that with the picture files: **open them**, the drawing says more than the text. Notes live in `docs/design/art-notes/`, so commit them; questions (`.workbench/`) are not kept in git, so record a decision that matters in `docs/design/factions.md`. The owner ticks notes off.
+## In the studio
 
-How it fits together: `Library` is the part lists of one version, `Studio` draws and remembers baked sprites with the same `Scene` as `sf.py`, `report` is the drawing commands, `ask` and `wait` the questions, `Handler` and `workbench.html` are the page. Tests: `tests/test_workbench.py`.
+In the Art module the owner sees the unit now and before, moves the knobs, marks a spot or draws on it. With the message you get the source lines under the mark and a picture with the mark in pink: the drawing says more than the text. To show a unit use `show` in `show_owner` or `ask_owner`: `{"key": "brute", "values": {"brute/skull width": 9}}`, and `x`, `y` for a spot.
+
+How it fits together: `Library` is the part lists of one version, `Studio` draws and remembers baked sprites with the same `Scene` as `sf.py`, `report` is the drawing commands, `marked` what the owner points at; `module/` is the page. Tests: `tests/test_workbench.py`.
 
 ## Adding or changing something
 

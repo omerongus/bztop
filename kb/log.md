@@ -1,5 +1,13 @@
 # Log
 
+## 2026-12-28 (studio) - Branch studio, on top of balance-skill
+- Done: BZTOP Studio, one page for the conversation with four agents (Design,
+  Gameplay, Producer, Tester), approvals, questions and notes, with modules Art,
+  Balance, Tasks and Playtest. New skills `studio`, `tasks`, `playtest`.
+  Why: decisions/2026-12-28-studio.md. How: howto/studio.md.
+- Pending: the old page `graphics/scripts/workbench.html` is not used any more
+  and can be deleted. A maps module. Merge of the branch.
+
 ## 2026-12-28 (balance skill) - Branch balance-skill, on top of todo-endless-coop
 - Done: balance skill with headless battles, page with table, replays, notes and
   questions. First table: every Core Guard tank beats every Brood unit at equal

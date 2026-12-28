@@ -15,3 +15,5 @@
 - `experiments/2026-12-27-performance.md` - Frame times in big fights, what was slow and what is left
 - `howto/balance-tool.md` - Automatic battles to measure units and factions: timings, and what made fights unreliable
 - `decisions/2026-12-28-balance-tool.md` - Why balance is measured in the real game; the owner's goal for the Brood
+- `howto/studio.md` - The page to work with the agents: start it, where things are kept, what was checked, limits
+- `decisions/2026-12-28-studio.md` - Why one page with modules in skills, and why the Agent SDK

@@ -1,0 +1,27 @@
+---
+title: Work with the agents in BZTOP Studio
+date: 2026-12-28
+status: active
+tags: [tools, agents, studio]
+related: [.claude/skills/studio/SKILL.md, kb/decisions/2026-12-28-studio.md, .claude/skills/studio/tests/test_studio.py]
+---
+
+- Start: `python3 .claude/skills/studio/scripts/studio.py page`, then
+  http://localhost:8020. Adding a module: `.claude/skills/studio/SKILL.md`.
+- Conversations and recorded plays are in `.studio/` (this computer, not in
+  git). Notes and questions are in `docs/studio/` (in git: commit them).
+- The Claude process of an agent ends after 30 min without work; the next
+  message resumes the conversation. So does a restart of the studio.
+- A stopped or crashed agent keeps its conversation. "New conversation" forgets.
+
+# Checked with real agents (model `haiku`, 2026-12-28)
+- Several turns, a marked picture, a question, a refused `git push`, Stop,
+  a restart of the server in between, a play recorded and shown.
+
+# Limits found
+- The Agent SDK refuses messages over 1 MB by default, and a picture read by an
+  agent is a message: the conversation broke. `max_buffer_size` in `agents.py`.
+- A conversation made on another computer cannot be resumed: a new one starts
+  and says so.
+- Recorded plays (1 to 5 MB each) are never removed by the tool.
+- Not checked: Firefox, phones, two browsers open at once.

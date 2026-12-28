@@ -6,7 +6,8 @@ tags: [balance, tools, factions]
 related: [.claude/skills/balance/SKILL.md, runs/20261228-0007-balance-first-table, kb/decisions/2026-12-28-balance-tool.md]
 ---
 
-- How to use it: `.claude/skills/balance/SKILL.md`. Page: `balance.py page`.
+- How to use it: `.claude/skills/balance/SKILL.md`. Page: the Balance
+  module of the studio (howto/studio.md).
 - The game runs from a copy in `~/.cache/bztop-balance/` (not in `~/docs`,
   which Syncthing copies), refreshed before each run.
 - Timings (Ryzen 4650U, 10 processes): full table of 45 pairs x 6 rounds 80 s,
