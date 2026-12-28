@@ -10,6 +10,9 @@
 - Fixed: a second `Studio` in one process could reuse the old part lists of an
   earlier one (`library_at`); it made a test depend on the order.
 - Tests: game 263 of 263, workbench 21 of 21.
+- Open owner note (docs/design/art-notes/brute.json #2), not started: the back
+  plates glow in the team colour and dim slowly, like breathing. The game's
+  glow layer is a fixed additive sheet today (unit_visual.gd, `_paint_glow`).
 - Pending in 6.1: fuse the skull into the body, fewer spikes, lumpier team
   sac, body brighter than the ground, Skitter's fingers, Brute's scythes.
 
