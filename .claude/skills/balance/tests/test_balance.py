@@ -5,11 +5,8 @@ uv run --with pytest pytest .claude/skills/balance/tests
 The tests named test_game_* start Godot (a few seconds each); leave them out
 with -k 'not game'.
 """
-import http.client
 import json
 import sys
-import threading
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -17,6 +14,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parents[1] / 'scripts'))
 import balance  # noqa: E402
 import fights  # noqa: E402
+import places  # noqa: E402
 import talk  # noqa: E402
 
 UNITS = {'small': {'scrap_value': 40}, 'big': {'scrap_value': 90},
@@ -26,8 +24,8 @@ UNITS = {'small': {'scrap_value': 40}, 'big': {'scrap_value': 90},
 @pytest.fixture(autouse=True)
 def own_folders(monkeypatch, tmp_path):
     """Keep off the owner's notes and the saved runs."""
-    monkeypatch.setattr(talk, 'FILE', tmp_path / 'notes.json')
-    monkeypatch.setattr(talk, 'SCRATCH', tmp_path / 'scratch')
+    monkeypatch.setattr(places, 'TALK', tmp_path / 'talk.json')
+    monkeypatch.setattr(places, 'LOCAL', tmp_path / 'local')
     monkeypatch.setattr(fights, 'RUNS', tmp_path / 'runs')
 
 
@@ -123,57 +121,6 @@ def test_every_unit_of_every_faction_is_in_the_game():
         assert g['a'] in keys and g['b'] in keys and g['why']
 
 
-# --- Notes and questions ----------------------------------------------------
-
-def test_a_note_is_told_once():
-    talk.add_note('Too weak', 'brute against scout', {'brute.max_health': 300})
-    lines = talk.news()
-    assert 'Too weak' in lines[0] and 'brute.max_health=300' in lines[0]
-    assert talk.news() == []
-    talk.reply(1, 'Done')
-    assert talk.load()['notes'][0]['reply'] == 'Done'
-
-
-def test_an_answer_is_told_and_an_open_question_is_not():
-    n = talk.add_question('Which?', [{'title': 'A'}, {'title': 'B'}])
-    assert talk.news() == []
-    talk.answer(n, 1, 'faster')
-    assert talk.wait() == ['Answer to question 1 "Which?": B. Comment: faster']
-    with pytest.raises(ValueError):
-        talk.answer(n, 2)
-
-
-@pytest.fixture
-def server():
-    s = ThreadingHTTPServer(('127.0.0.1', 0), balance.Handler)
-    threading.Thread(target=s.serve_forever, daemon=True).start()
-    yield s.server_port
-    s.shutdown()
-
-
-def call(port, path, body=None, **headers):
-    c = http.client.HTTPConnection('localhost', port)
-    c.request('POST' if body else 'GET', path, body and json.dumps(body),
-              headers)
-    r = c.getresponse()
-    return r.status, r.read()
-
-
-def test_the_page_sends_notes_and_answers(server):
-    note = {'text': 'Hi', 'about': 'x against y', 'changes': {}}
-    status, body = call(server, '/note', note)
-    assert status == 200 and json.loads(body)['notes'][0]['text'] == 'Hi'
-    assert call(server, '/')[0] == 200
-    assert call(server, '/run?name=../../etc')[0] == 400
-
-
-def test_other_web_sites_are_refused(server):
-    note = {'text': 'Hi', 'about': '', 'changes': {}}
-    assert call(server, '/note', note, Origin='http://evil.example')[0] == 403
-    assert call(server, '/talk', Host='evil.example:80')[0] == 403
-    assert talk.load()['notes'] == []
-
-
 # --- The real game ----------------------------------------------------------
 
 def test_game_same_seed_same_fight_whatever_came_before():
@@ -208,3 +155,13 @@ def test_game_mirror_fight_is_even():
 def test_game_unknown_number_is_explained():
     with pytest.raises(ValueError, match='skitter.wings'):
         fights.units({'skitter.wings': 2})
+
+
+def test_game_a_question_brings_a_fight_to_watch():
+    n = balance.make_question('Which?', '1 light_tank', '3 skitter', [
+        'As now', 'Tough: skitter.max_health=2000'], 2)
+    q = talk.find(talk.load()['questions'], n)
+    show = q['options'][1]['show']
+    assert show['changes'] == {'skitter.max_health': 2000}
+    film = json.loads(balance.replay_file(show['replay']).read_text())
+    assert len(film['roster']) == 4 and len(film['frames']) > 10

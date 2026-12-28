@@ -15,28 +15,25 @@ examples:
   balance.py matrix --between brood core_guard --against last
   balance.py goals                         match-ups the owner decided
   balance.py apply brute.max_health=300    write numbers into the .tres files
-  balance.py page                          the owner's page
   balance.py ask "Which Brute?" --fight brute light_tank \\
-      --option "As now" --option "Tougher: brute.max_health=400" --wait
-  balance.py notes | reply 3 "Done, see run X" | done 3 | wait
+      --option "As now" --option "Tougher: brute.max_health=400"
+The owner's page is the Balance module of the studio:
+  python3 .claude/skills/studio/scripts/studio.py page
 """
 import argparse
 import json
+import os
 import sys
-import threading
-import webbrowser
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import uuid
 from itertools import combinations, product
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
 
-import fights
-import talk
+sys.path.append(str(Path(__file__).resolve().parents[2] / 'studio/scripts'))
+import fights  # noqa: E402
+import places  # noqa: E402
+import talk  # noqa: E402
 
-PAGE = Path(__file__).with_name('balance.html')
-PORT = 8018                                     # the art workbench has 8017
 SEEDS = 6
-BODY_LIMIT = 1_000_000                          # bytes the page may send
 CLEAR = 2                                       # errors that make a difference
 
 
@@ -191,7 +188,7 @@ def run_matrix(pairs, seeds, changes, slug):
 
 
 def replay_file(name):
-    return talk.SCRATCH / f'{Path(name).name}.json'
+    return places.LOCAL / f'replays/{Path(name).name}.json'
 
 
 def make_question(text, a, b, options, seeds):
@@ -204,110 +201,20 @@ def make_question(text, a, b, options, seeds):
         units = fights.units(changes)
         armies = fights.armies(a, b, units)
         result, film = fights.duel(*armies, seeds, changes, record=True)
-        done.append(({'title': title.strip(), 'changes': changes,
-                      'army_a': armies[0], 'army_b': armies[1],
-                      'result': result}, film))
+        name = f'{uuid.uuid4().hex[:12]}'
+        replay_file(name).parent.mkdir(parents=True, exist_ok=True)
+        replay_file(name).write_text(json.dumps(film))
+        sides = [army_text(army) for army in armies]
+        done.append({
+            'title': title.strip(),
+            'detail': f'{words.strip() or "no change"}. {sides[0]} against '
+                      f'{sides[1]}: score {result["score"]:+.2f}, left '
+                      f'{result["alive_a"]:.1f} and {result["alive_b"]:.1f}',
+            'show': {'a': sides[0], 'b': sides[1], 'changes': changes,
+                     'replay': name, 'title': title.strip()}})
         print(f'{title.strip()}: score {result["score"]:+.2f}')
-    number = talk.add_question(text, [d[0] for d in done],
-                               f'{a} against {b}')
-    for i, (_, film) in enumerate(done):
-        replay_file(f'q{number}-{i}').write_text(json.dumps(film))
-    return number
-
-
-# --- The page ---------------------------------------------------------------
-
-class Handler(BaseHTTPRequestHandler):
-    fighting = threading.Lock()                 # one fight of the page at once
-
-    def log_message(self, *args):
-        pass
-
-    def send(self, body, kind='application/json', status=200):
-        if not isinstance(body, bytes):
-            body = json.dumps(body).encode()
-        self.send_response(status)
-        self.send_header('Content-Type', kind)
-        self.send_header('Content-Length', str(len(body)))
-        self.send_header('Cache-Control', 'no-store')
-        self.end_headers()
-        self.wfile.write(body)
-
-    def answer(self, action):
-        # Other web sites must not reach this server through the browser.
-        host = self.headers.get('Host', '').rpartition(':')[0]
-        origin = self.headers.get('Origin')
-        if host not in ('localhost', '127.0.0.1') or (
-                origin and urlparse(origin).netloc != self.headers['Host']):
-            return self.send({'error': 'Not from here.'}, status=403)
-        try:
-            action()
-        except (ValueError, KeyError, TypeError, RuntimeError, OSError) as e:
-            self.send({'error': f'{e}'}, status=400)
-
-    def do_GET(self):
-        self.answer(self.get)
-
-    def do_POST(self):
-        self.answer(self.post)
-
-    def get(self):
-        url = urlparse(self.path)
-        q = {k: v[0] for k, v in parse_qs(url.query).items()}
-        if url.path == '/':
-            self.send(PAGE.read_bytes(), 'text/html; charset=utf-8')
-        elif url.path == '/setup':
-            self.send({'factions': fights.factions(), 'units': fights.units(),
-                       'runs': fights.saved_runs()})
-        elif url.path == '/run':
-            run = fights.load_run(q['name'])
-            self.send(dict(run, order=order(run)))
-        elif url.path == '/talk':
-            self.send(dict(talk.load(), runs=fights.saved_runs()))
-        elif url.path == '/replay':
-            path = replay_file(q['name'])
-            if not path.exists():
-                raise ValueError('This fight was recorded on another machine.')
-            self.send(path.read_bytes())
-        else:
-            self.send({'error': 'Not found.'}, status=404)
-
-    def post(self):
-        size = int(self.headers.get('Content-Length', 0))
-        if size > BODY_LIMIT:
-            raise ValueError('Too much data.')
-        q = json.loads(self.rfile.read(size))
-        if self.path == '/fight':
-            changes = {k: float(v) for k, v in q['changes'].items()}
-            with self.fighting:
-                units = fights.units(changes)
-                a, b = fights.armies(q['a'], q['b'], units)
-                result, film = fights.duel(a, b, SEEDS, changes, record=True)
-            return self.send({'army_a': a, 'army_b': b, 'result': result,
-                              'scrap_a': fights.scrap_of(a, units),
-                              'scrap_b': fights.scrap_of(b, units),
-                              'film': film})
-        if self.path == '/note':
-            talk.add_note(q['text'], q['about'], q['changes'])
-        elif self.path == '/answer':
-            talk.answer(q['id'], q['choice'], q['comment'])
-        elif self.path == '/done':
-            talk.set_done(q['id'], q['done'])
-        else:
-            return self.send({'error': 'Not found.'}, status=404)
-        self.send(dict(talk.load(), runs=fights.saved_runs()))
-
-
-def serve(port, browser):
-    server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
-    url = f'http://localhost:{port}/'
-    print(f'{url} (Ctrl+C stops it)', flush=True)
-    if browser:
-        webbrowser.open(url)
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
+    return talk.add_question(os.environ.get('STUDIO_AGENT', 'terminal'), text,
+                             done, 'balance')
 
 
 # --- Commands ---------------------------------------------------------------
@@ -345,9 +252,6 @@ def parser():
     command('goals', 'check the match-ups in factions.toml', tune=True)
     c = command('apply', 'write numbers into the .tres files')
     c.add_argument('changes', nargs='+', metavar='UNIT.NUMBER=VALUE')
-    c = command('page', "the owner's page")
-    c.add_argument('--port', type=int, default=PORT)
-    c.add_argument('--no-browser', action='store_true')
     c = command('ask', 'ask the owner, with fights to watch')
     c.add_argument('text')
     c.add_argument('--fight', nargs=2, required=True, metavar=('A', 'B'))
@@ -355,13 +259,6 @@ def parser():
                    metavar='"TITLE: UNIT.NUMBER=VALUE ..."')
     c.add_argument('--seeds', type=int, default=SEEDS)
     c.add_argument('--wait', action='store_true')
-    command('wait', 'until the owner sends a note or an answer')
-    command('notes', 'open notes and unanswered questions')
-    c = command('reply', 'answer a note on the page')
-    c.add_argument('number', type=int)
-    c.add_argument('text')
-    c = command('done', 'close a note')
-    c.add_argument('number', type=int)
     return p
 
 
@@ -407,25 +304,11 @@ def work(o):
         fights.units(changes)                   # stops at an unknown number
         for path in fights.write_changes(changes):
             print(f'Changed {path.relative_to(fights.ROOT)}')
-    elif o.command == 'page':
-        serve(o.port, not o.no_browser)
     elif o.command == 'ask':
         number = make_question(o.text, *o.fight, o.option, o.seeds)
         print(f'Question {number} is on the page.', flush=True)
-    elif o.command == 'notes':
-        said = talk.load()
-        for n in said['notes']:
-            if not n['done']:
-                print(talk.describe_note(n))
-        for q in said['questions']:
-            if not q['answered']:
-                print(f'Question {q["id"]} waits for an answer: {q["text"]}')
-    elif o.command == 'reply':
-        talk.reply(o.number, o.text)
-    elif o.command == 'done':
-        talk.set_done(o.number)
-    if o.command == 'wait' or getattr(o, 'wait', False):
-        print('\n'.join(talk.wait()))
+        if o.wait:
+            print('\n'.join(talk.wait()))
     return 0
 
 
@@ -437,8 +320,6 @@ def main():
         sys.exit(f'balance.py: {e}')
     except KeyboardInterrupt:
         sys.exit(130)
-    if o.command != 'page' and (lines := talk.news()):
-        print('\nNew from the owner:\n' + '\n'.join(lines))
     sys.exit(status)
 
 

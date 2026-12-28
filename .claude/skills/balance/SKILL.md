@@ -29,12 +29,16 @@ Measure before changing a number. Fights run in the real game, AI against AI, so
 1. `matrix --save before`.
 2. Find the cause, not only the score: who deals the damage, how long the fight lasts, how many are left. Watch the replay on the page.
 3. Try one idea at a time with `--set`.
-4. Let the owner choose. `ask` runs the fight for every option, and the owner can watch each one:
-   `ask "Which Brute?" --fight brute light_tank --option "As now" --option "Tougher: brute.max_health=400" --wait`
+4. Let the owner choose. In the studio, `ask` runs the fight for every option, and the owner can watch each one:
+   `ask "Which Brute?" --fight brute light_tank --option "As now" --option "Tougher: brute.max_health=400"`
 5. After the owner's choice: `apply brute.max_health=400` (a new cost also goes to the build menu), `matrix --against last`, `goals`, `tools/run_tests.sh`.
 6. Record the numbers and the reason in `kb/experiments/`, and add what the owner decided to `[[goal]]` in `factions.toml`.
 
 Do not change numbers in `data/` without the owner's choice.
+
+## In the studio
+
+The Balance module shows the tables, runs fights and plays them. To point the owner at a fight, use `show` in `show_owner` or `ask_owner`: `{"a": "5 brute", "b": "light_tank", "changes": {"brute.max_health": 400}}`. The answer to `balance.py ask` arrives as a message; from a terminal add `--wait`.
 
 ## Add a faction
 

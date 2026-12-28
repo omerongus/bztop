@@ -18,7 +18,6 @@ import time
 import tomllib
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -363,12 +362,3 @@ def written(value, old):
         return 'true' if value else 'false'
     whole = old is not None and re.fullmatch(r'-?\d+', old)
     return str(round(value)) if whole else str(float(value))
-
-
-@contextmanager
-def locked(path):
-    """Holds a file lock, so the page and a command never write at once."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, 'w') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        yield

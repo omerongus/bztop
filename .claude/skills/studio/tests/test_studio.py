@@ -1,0 +1,327 @@
+"""Tests of the studio with the stand-in agent: no tokens, no network.
+
+uv run --with pytest pytest .claude/skills/studio/tests
+"""
+import base64
+import http.client
+import json
+import sys
+import threading
+import time
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parents[1] / 'scripts'))
+import agents  # noqa: E402
+import places  # noqa: E402
+import stand_in  # noqa: E402
+import studio  # noqa: E402
+import talk  # noqa: E402
+
+PIXEL = base64.b64decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWj'
+    'R9awAAAABJRU5ErkJggg==')
+MODULE = '''
+import json
+N = {"n": 0}
+def more(q):
+    N["n"] += 1
+    return N
+def bad(q):
+    raise ValueError("Not like this.")
+GET = {"echo": lambda q: q, "raw": lambda q: (b"abc", "text/plain")}
+POST = {"more": more, "bad": bad}
+'''
+
+
+@pytest.fixture
+def game(monkeypatch, tmp_path):
+    """A project with two agents and one module."""
+    root = tmp_path / 'game'
+    monkeypatch.setattr(places, 'ROOT', root)
+    monkeypatch.setattr(places, 'SKILLS', root / '.claude/skills')
+    monkeypatch.setattr(places, 'AGENTS', root / '.claude/agents')
+    monkeypatch.setattr(places, 'TALK', root / 'docs/studio/talk.json')
+    monkeypatch.setattr(places, 'LOCAL', root / '.studio')
+    places.AGENTS.mkdir(parents=True)
+    for name in ('one', 'two'):
+        (places.AGENTS / f'{name}.md').write_text(
+            f'---\nname: {name}\ndescription: Agent {name}\nmodel: haiku\n'
+            'skills: maps\n---\nYou draw maps.\n')
+    folder = places.SKILLS / 'maps/module'
+    folder.mkdir(parents=True)
+    (folder / 'module.toml').write_text('title = "Maps"\nagent = "one"\n')
+    (folder / 'module.py').write_text(MODULE)
+    (folder / 'page.js').write_text('export default () => {}')
+    return root
+
+
+@pytest.fixture
+def site(game):
+    s = studio.Studio(stand_in.StandIn)
+    server = ThreadingHTTPServer(('127.0.0.1', 0), studio.handler(s))
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    s.port = server.server_port
+    yield s
+    server.shutdown()
+    s.close()
+
+
+def call(site, path, body=None, **headers):
+    c = http.client.HTTPConnection('localhost', site.port, timeout=20)
+    if body is not None:
+        headers = {'X-Studio': 'yes', **headers}
+    c.request('GET' if body is None else 'POST', path,
+              None if body is None else json.dumps(body), headers)
+    r = c.getresponse()
+    data = r.read()
+    return r.status, json.loads(data) if 'json' in r.headers[
+        'Content-Type'] else data
+
+
+def until(check, limit=8):
+    end = time.time() + limit
+    while time.time() < end:
+        if found := check():
+            return found
+        time.sleep(.02)
+    raise AssertionError('It did not happen')
+
+
+def say(site, text, agent='one', **more):
+    status, out = call(site, '/send', {'agent': agent, 'text': text, **more})
+    assert status == 200, out
+
+
+def lines(site, kind, agent='one'):
+    return [x for x in site.office.history(agent) if x['kind'] == kind]
+
+
+def state(site, agent='one'):
+    return site.office.agents[agent].state
+
+
+# --- Conversation -----------------------------------------------------------
+
+def test_a_message_gets_an_answer_and_both_are_kept(site):
+    say(site, 'hello')
+    until(lambda: lines(site, 'agent'))
+    assert lines(site, 'you')[0]['text'] == 'hello'
+    assert lines(site, 'agent')[0]['text'] == 'You said: **hello**'
+    until(lambda: state(site) == 'idle')
+    assert lines(site, 'agent', 'two') == []
+
+
+def test_the_conversation_goes_on_after_a_restart(site):
+    say(site, 'hello')
+    until(lambda: lines(site, 'agent') and state(site) == 'idle')
+    session = site.office.agents['one'].session
+    again = agents.Office(stand_in.StandIn)
+    assert session and again.agents['one'].session == session
+    assert again.agents['two'].session is None
+
+
+def test_what_the_owner_points_at_goes_with_the_message(site):
+    say(site, 'here', attach={'text': 'the north bridge', 'data': {'x': 1},
+                              'module': 'maps'})
+    until(lambda: lines(site, 'agent'))
+    assert lines(site, 'you')[0]['attach']['data'] == {'x': 1}
+    text = [m for m in lines(site, 'agent')][0]['text']
+    assert text == 'You said: **here**'         # the stand-in drops the rest
+
+
+def test_pictures_are_kept_and_shown(site):
+    url = 'data:image/png;base64,' + base64.b64encode(PIXEL).decode()
+    say(site, 'look', pictures=[url])
+    name = until(lambda: lines(site, 'you'))[0]['pictures'][0]
+    assert call(site, f'/picture?name={name}') == (200, PIXEL)
+    assert call(site, '/picture?name=../talk.json')[0] == 400
+    assert call(site, '/send', {'agent': 'one', 'text': 'x', 'pictures': [
+        'data:text/html;base64,aa']})[0] == 400
+
+
+def test_stop_ends_the_work_but_not_the_conversation(site):
+    say(site, 'slow')
+    until(lambda: state(site) == 'working')
+    session = until(lambda: site.office.agents['one'].client).session
+    call(site, '/stop', {'agent': 'one'})
+    until(lambda: state(site) == 'idle')
+    assert not lines(site, 'error')
+    say(site, 'hello')
+    until(lambda: lines(site, 'agent'))
+    assert site.office.agents['one'].session == session
+
+
+def test_a_crash_is_told_and_the_next_message_works(site):
+    say(site, 'crash')
+    until(lambda: lines(site, 'error') and state(site) == 'idle')
+    say(site, 'hello')
+    until(lambda: lines(site, 'agent'))
+
+
+def test_a_new_conversation_forgets(site):
+    say(site, 'hello')
+    until(lambda: lines(site, 'agent') and state(site) == 'idle')
+    old = site.office.agents['one'].session
+    call(site, '/fresh', {'agent': 'one'})
+    until(lambda: site.office.agents['one'].session is None)
+    say(site, 'hello')
+    until(lambda: site.office.agents['one'].session)
+    assert site.office.agents['one'].session != old
+
+
+def test_mistakes_are_explained(site):
+    assert call(site, '/send', {'agent': 'nobody', 'text': 'x'})[0] == 400
+    assert call(site, '/send', {'agent': 'one', 'text': ' '})[0] == 400
+    assert call(site, '/model', {'agent': 'one', 'model': 'x'})[0] == 400
+    assert call(site, '/nothing', {})[0] == 400
+
+
+# --- Permission -------------------------------------------------------------
+
+def card(site, agent='one'):
+    return until(lambda: site.office.agents[agent].view()['approvals'])[0]
+
+
+def test_free_actions_do_not_ask(site):
+    say(site, 'run ls')
+    until(lambda: lines(site, 'agent'))
+    assert lines(site, 'agent')[0]['text'] == 'It ran.'
+    assert not lines(site, 'approval')
+
+
+@pytest.mark.parametrize('allowed', [True, False])
+def test_other_actions_wait_for_the_owner(site, allowed):
+    say(site, 'run rm x')
+    c = card(site)
+    assert c['text'] == 'rm x' and c['why'] and not c['repeat']
+    time.sleep(.2)
+    assert state(site) == 'waiting' and not lines(site, 'result')
+    call(site, '/approve', {'agent': 'one', 'id': c['id'], 'allowed': allowed,
+                            'always': True, 'reason': 'because'})
+    until(lambda: lines(site, 'agent'))
+    assert lines(site, 'result')[0]['bad'] is not allowed
+    assert allowed or 'because' in lines(site, 'result')[0]['text']
+    assert call(site, '/approve', {'agent': 'one', 'id': c['id'],
+                                   'allowed': True})[0] == 400
+    until(lambda: state(site) == 'idle')
+    say(site, 'run rm x')                       # deleting asks every time
+    card(site)
+
+
+def test_allowing_for_good_is_for_exactly_that_command(site):
+    say(site, 'run make')
+    call(site, '/approve', {'agent': 'one', 'id': card(site)['id'],
+                            'allowed': True, 'always': True})
+    until(lambda: state(site) == 'idle')
+    say(site, 'run make')
+    until(lambda: len(lines(site, 'agent')) == 2)
+    say(site, 'run make all')
+    card(site)
+
+
+def test_stop_refuses_what_was_waiting(site):
+    say(site, 'run rm x')
+    card(site)
+    call(site, '/stop', {'agent': 'one'})
+    until(lambda: state(site) == 'idle')
+    assert not lines(site, 'approval')[0]['allowed']
+
+
+def test_two_agents_do_not_change_the_same_file(site):
+    site.office.agents['two'].touched.add('data/a.tres')
+    say(site, 'write data/a.tres')
+    assert 'Two is changing' in card(site)['why']
+
+
+# --- Questions and notes ----------------------------------------------------
+
+def open_question(site):
+    return until(lambda: [q for q in talk.load()['questions']
+                          if not q['answered']])[0]
+
+
+def test_a_question_waits_and_its_answer_goes_on(site):
+    say(site, 'ask')
+    q = open_question(site)
+    assert state(site) == 'waiting'
+    call(site, '/answer', {'id': q['id'], 'choice': 1, 'comment': 'nicer'})
+    until(lambda: lines(site, 'agent'))
+    assert lines(site, 'agent')[0]['text'] == \
+        'You chose: Green. Comment: nicer'
+    assert call(site, '/answer', {'id': q['id'], 'choice': 0,
+                                  'comment': ''})[0] == 400
+
+
+def test_an_answer_after_a_restart_arrives_as_a_message(site):
+    n = talk.add_question('one', 'Which?', ['A', 'B'])
+    call(site, '/answer', {'id': n, 'choice': 0, 'comment': ''})
+    until(lambda: lines(site, 'agent'))
+    assert 'My answer to your question "Which?": A' in \
+        lines(site, 'you')[0]['text']
+    assert talk.news() == []
+
+
+def test_an_agent_in_a_terminal_gets_its_answer(site):
+    n = talk.add_question('terminal', 'Which?', ['A', 'B'])
+    call(site, '/answer', {'id': n, 'choice': None, 'comment': 'neither'})
+    assert talk.wait() == [
+        f'Answer to question {n} "Which?": none of these: neither']
+
+
+def test_notes_wait_and_can_be_sent(site):
+    call(site, '/note', {'agent': 'one', 'text': 'later'})
+    assert not lines(site, 'you')
+    assert 'later' in talk.news()[0] and talk.news() == []
+    call(site, '/send-note', {'id': 1})
+    assert until(lambda: lines(site, 'you'))[0]['text'] == 'later'
+    call(site, '/done', {'id': 1, 'done': True})
+    assert talk.load()['notes'][0]['done']
+
+
+# --- Modules ----------------------------------------------------------------
+
+def test_a_module_is_found_and_answers(site):
+    s = call(site, '/state')[1]
+    assert s['modules'] == [{'name': 'maps', 'title': 'Maps', 'agent': 'one'}]
+    assert s['agents'][0]['module'] == 'maps'
+    assert call(site, '/m/maps/echo?x=2') == (200, {'x': '2'})
+    assert call(site, '/m/maps/raw') == (200, b'abc')
+    assert call(site, '/m/maps/more', {}) == (200, {'n': 1})
+    assert call(site, '/m/maps/bad', {}) == (400, {'error': 'Not like this.'})
+    assert call(site, '/m/maps/none')[0] == 400
+    assert call(site, '/m/other/echo')[0] == 400
+    assert call(site, '/m/maps/page.js')[1] == b'export default () => {}'
+
+
+def test_a_module_starts_again_when_its_code_changes(site):
+    call(site, '/m/maps/more', {})
+    path = places.SKILLS / 'maps/module/module.py'
+    path.write_text(MODULE.replace('+= 1', '+= 10'))
+    assert call(site, '/m/maps/more', {}) == (200, {'n': 10})
+    path.write_text('nonsense(')
+    status, out = call(site, '/m/maps/more', {})
+    assert status == 400 and 'SyntaxError' in out['error']
+    path.write_text(MODULE)
+    assert call(site, '/m/maps/more', {}) == (200, {'n': 1})
+
+
+# --- Who may talk to the server ---------------------------------------------
+
+def test_other_web_sites_are_refused(site):
+    body = {'agent': 'one', 'text': 'run ls'}
+    for headers in ({'Origin': 'http://evil.example'},
+                    {'Host': 'evil.example:80'}, {'X-Studio': 'no'}):
+        assert call(site, '/send', body, **headers)[0] == 403
+    assert call(site, '/state', Host='evil.example:80')[0] == 403
+    assert not lines(site, 'you')
+
+
+def test_only_the_files_of_the_page_are_served(site):
+    assert call(site, '/page/studio.js')[0] == 200
+    for path in ('/page/../studio.py', '/page/%2e%2e/studio.py',
+                 '/m/maps/module.toml', '/page/'):
+        assert call(site, path)[0] in (400, 404)
