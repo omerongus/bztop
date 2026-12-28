@@ -49,7 +49,7 @@ func test_every_mission_is_valid() -> void:
 			assert_true(TutorialActions.ACTIONS.has(step.action), "%s: action %s" % [mission.title, step.action])
 			assert_ne(step.text, "", mission.title)
 			for marker in [step.marker, step.action_marker, step.action_target]:
-				if marker != "":
+				if marker != "" and not marker.begins_with(TutorialDirector.UNIT_MARKER):
 					assert_true(markers.has(marker), "%s: marker %s on the map" % [mission.title, marker])
 			if step.action == &"spawn_wave":
 				for key in step.action_arg.split(",", false):
@@ -71,7 +71,7 @@ func test_missions_unlock_in_order() -> void:
 
 func test_every_new_goal_and_action_is_handled() -> void:
 	var checks := (load("res://tutorial/tutorial_checks.gd") as GDScript).source_code
-	for goal in [&"survive", &"destroyed_named", &"scrap_banked", &"health_below", &"own_any"]:
+	for goal in [&"survive", &"destroyed_named", &"scrap_delivered", &"health_below", &"own_any"]:
 		assert_true(TutorialChecks.GOALS.has(goal), "goal %s listed" % goal)
 		assert_contains(checks, "&\"%s\":" % goal, "goal %s has a check" % goal)
 	var actions := (load("res://tutorial/tutorial_actions.gd") as GDScript).source_code
@@ -98,3 +98,18 @@ func test_radio_lines_are_well_formed() -> void:
 			assert_eq(typeof(value), TYPE_STRING, mission.title)
 		for value in mission.kills.values():
 			assert_eq(typeof(value), TYPE_STRING, mission.title)
+
+
+## Issue #79: the first mission could not be won after spending the scrap.
+func test_there_is_enough_scrap_to_deliver() -> void:
+	var mission := CampaignCatalog.mission(0)
+	var state := (load(mission.map) as PackedScene).get_state()
+	var on_map := 0
+	for i in state.get_node_count():
+		for p in state.get_node_property_count(i):
+			if state.get_node_property_name(i, p) == "max_pieces":
+				on_map += state.get_node_property_value(i, p) * 5  # ScrapField.piece_value
+	for step in mission.steps:
+		assert_ne(step.goal, &"scrap_banked")
+		if step.goal == &"scrap_delivered":
+			assert_true(step.goal_count <= on_map, "%d of %d" % [step.goal_count, on_map])

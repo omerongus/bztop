@@ -68,7 +68,7 @@ func cancel_job() -> void:
 	if job:
 		var economy := Economy.of(unit.get_tree())
 		if economy:
-			economy.deposit(unit.team, job.cost)
+			economy.refund(unit.team, job.cost)
 	job = null
 	progress = 0.0
 

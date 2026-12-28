@@ -3,6 +3,8 @@ extends Marker2D
 ## Keeps one unit alive at this point: spawns it, and respawns it after a delay
 ## when it is destroyed. Used for the player and for test opponents until the
 ## Foundry can build units.
+## A player on foot whose vehicle is gone can call a new one after RECALL_SECONDS
+## (Crew.hop), instead of walking for ever.
 
 ## Scene to spawn; its root must be a Unit.
 @export var unit_scene: PackedScene
@@ -26,6 +28,15 @@ extends Marker2D
 ## Group of the Respawner that spawns the player's tank (the HUD reads its countdown).
 const PLAYER_GROUP := "player_respawner"
 
+## Group of the Respawners that keep a player alive (this one or the online guest).
+const PILOT_GROUP := "pilot_respawner"
+## Seconds on foot, without a vehicle of its own, before the pilot can call a new one.
+const RECALL_SECONDS := 15.0
+
+## The last vehicle the player drove (may be freed).
+var _vehicle: Unit
+## Seconds the player has been on foot without it.
+var _stranded := 0.0
 ## The currently alive unit, or null while waiting to respawn.
 var unit: Unit
 ## Running respawn countdown, or null.
@@ -37,8 +48,48 @@ func _ready() -> void:
 		add_to_group(PLAYER_GROUP)
 	if controller_kind in [UnitFactory.ControllerKind.PLAYER, UnitFactory.ControllerKind.REMOTE]:
 		EventBus.pilot_changed.connect(_on_player_body_changed)
+		add_to_group(PILOT_GROUP)
 	if enabled:
 		spawn.call_deferred()
+
+
+## The Respawner that keeps the player in `body` alive, or null.
+static func following(body: Unit) -> Respawner:
+	for node in body.get_tree().get_nodes_in_group(PILOT_GROUP):
+		if (node as Respawner).unit == body:
+			return node
+	return null
+
+
+func _physics_process(delta: float) -> void:
+	if not _is_stranded():
+		_stranded = 0.0
+		return
+	var before := recall_left()
+	_stranded += delta
+	if before > 0.0 and recall_left() <= 0.0:
+		PlayerController.tell(unit, "A new tank is ready at your base: {hop_out} to take it", Vector2.INF, false)
+
+
+## Whether the player is on foot and can't go back to the vehicle they left:
+## it was destroyed or somebody else drives it.
+func _is_stranded() -> bool:
+	return respawn and is_instance_valid(unit) and unit.stats.on_foot and not unit.health.is_dead \
+		and (not is_instance_valid(_vehicle) or _vehicle.health.is_dead or not _vehicle.cockpit.is_empty())
+
+
+## Seconds until the pilot can call a new vehicle, INF when they need none.
+func recall_left() -> float:
+	return maxf(RECALL_SECONDS - _stranded, 0.0) if _is_stranded() else INF
+
+
+## Puts the pilot in a new vehicle at the base. Returns it.
+func recall() -> Unit:
+	var pilot := unit
+	var body := UnitFactory.spawn(unit_scene, team, global_position, SpawnLayers.units(get_tree()))
+	body.salvage_factor = salvage_of(true)
+	Crew.board(pilot, body)
+	return body
 
 
 ## Spawns the unit; `free` = a respawn that nobody paid for.
@@ -61,6 +112,8 @@ func _watch(body: Unit) -> void:
 	if is_instance_valid(unit) and unit != body and unit.destroyed.is_connected(_on_unit_destroyed):
 		unit.destroyed.disconnect(_on_unit_destroyed)
 	unit = body
+	if not unit.stats.on_foot:
+		_vehicle = unit
 	if not unit.destroyed.is_connected(_on_unit_destroyed):
 		unit.destroyed.connect(_on_unit_destroyed)
 

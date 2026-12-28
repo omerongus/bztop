@@ -20,6 +20,9 @@ const GROUP := "tutorial_director"
 ## Plays a campaign mission (CampaignCatalog) instead of a tutorial one. Set on campaign maps.
 @export var campaign := false
 
+## Start of a marker name that stands for one of the player's units (see TutorialStep.marker).
+const UNIT_MARKER := "unit:"
+
 ## The mission being played.
 var mission: TutorialMission
 ## Its index in its catalog (TutorialCatalog or CampaignCatalog).
@@ -32,6 +35,8 @@ var step_time := 0.0
 var finished := false
 ## Set when the mission is lost.
 var failed := false
+## What the player may build now (see TutorialStep.build).
+var _build := "all"
 ## Display names already mourned (their loss line was said).
 var _lost_said := {}
 ## Display name -> kills seen.
@@ -40,6 +45,17 @@ var _kill_count := {}
 
 static func of(tree: SceneTree) -> TutorialDirector:
 	return tree.get_first_node_in_group(GROUP) as TutorialDirector if tree else null
+
+
+## Whether the mission being played keeps `team` from building `item` now.
+static func forbids(tree: SceneTree, team: Team.Id, item: BuildableData) -> bool:
+	var director := of(tree)
+	return director != null and team == Visibility.player_team(tree) and not allows(director._build, item.display_name)
+
+
+## Whether `build` (see TutorialStep.build) lets the player build `display_name`.
+static func allows(build: String, display_name: String) -> bool:
+	return build == "all" or display_name in build.split("|")
 
 
 func _ready() -> void:
@@ -74,10 +90,14 @@ func marker_position() -> Vector2:
 	return marker_named(step.marker) if step else Vector2.INF
 
 
-## Position of the map's marker `marker_name` (under "Markers"), or Vector2.INF.
+## Position of the map's marker `marker_name` (under "Markers") or of the unit
+## it stands for (UNIT_MARKER), or Vector2.INF.
 func marker_named(marker_name: String) -> Vector2:
 	if marker_name == "":
 		return Vector2.INF
+	if marker_name.begins_with(UNIT_MARKER):
+		var unit := TutorialChecks.first_own(get_tree(), Visibility.player_team(get_tree()), marker_name.trim_prefix(UNIT_MARKER))
+		return unit.global_position if unit else Vector2.INF
 	var scene := get_tree().current_scene
 	var node := scene.get_node_or_null("Markers/" + marker_name) as Node2D if scene else null
 	return node.global_position if node else Vector2.INF
@@ -162,5 +182,7 @@ func _start_step() -> void:
 	var step := current_step()
 	if step == null:
 		return
+	if step.build != "":
+		_build = step.build
 	TutorialActions.run(self, step)
 	step_changed.emit(step)

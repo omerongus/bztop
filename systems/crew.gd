@@ -4,7 +4,8 @@ class_name Crew
 ## another, so the player's input, the camera and the HUD follow whatever
 ## body the player has now (EventBus.player_unit_changed).
 ##   hop(body)   in a vehicle: get out (Cockpit.eject); on foot: get into
-##               the nearest empty vehicle in reach, of any team (board).
+##               the nearest empty vehicle in reach, of any team (board), or
+##               call a new one when theirs is gone (Respawner.recall).
 ## Vehicles that can be left have a Cockpit component; pilots have
 ## UnitStats.on_foot.
 
@@ -22,7 +23,11 @@ static func hop(body: Unit) -> Unit:
 		if vehicle:
 			board(body, vehicle)
 			return vehicle
-		PlayerController.tell(body, "No empty vehicle in reach", body.global_position, false)
+		var respawner := Respawner.following(body)
+		var left := respawner.recall_left() if respawner else INF
+		if left <= 0.0:
+			return respawner.recall()
+		PlayerController.tell(body, "No empty vehicle in reach" + (" · a new tank in %d s" % ceili(left) if is_finite(left) else ""), body.global_position, false)
 	return body
 
 

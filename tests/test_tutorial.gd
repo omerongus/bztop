@@ -61,3 +61,38 @@ func test_every_goal_and_action_is_handled() -> void:
 	var actions := (load("res://tutorial/tutorial_actions.gd") as GDScript).source_code
 	for action in TutorialActions.ACTIONS:
 		assert_contains(actions, "&\"%s\":" % action, "action %s is run" % action)
+
+
+func test_build_limits() -> void:
+	assert_true(TutorialDirector.allows("all", "Scout"))
+	assert_true(TutorialDirector.allows("Harvester|Scout", "Scout"))
+	assert_false(TutorialDirector.allows("Harvester|Scout", "Factory"))
+	assert_false(TutorialDirector.allows("none", "Harvester"))
+
+
+## Issue #79: a mission must never ask for what it does not let you build.
+func test_what_a_step_asks_for_can_be_built() -> void:
+	var missions := []
+	for i in TutorialCatalog.MISSIONS.size():
+		missions.append(TutorialCatalog.mission(i))
+	for i in CampaignCatalog.MISSIONS.size():
+		missions.append(CampaignCatalog.mission(i))
+	var names := ["all", "none"]
+	for file in ResourceLoader.list_directory("res://data/buildables"):
+		var item := load("res://data/buildables/" + file) as BuildableData
+		if item:
+			names.append(item.display_name)
+	for mission: TutorialMission in missions:
+		var build := "all"
+		for step in mission.steps:
+			build = step.build if step.build != "" else build
+			for part in build.split("|"):
+				assert_true(names.has(part), "%s: %s is a thing to build" % [mission.title, part])
+			if step.goal == &"own":
+				assert_true(TutorialDirector.allows(build, step.goal_arg), "%s: %s" % [mission.title, step.goal_arg])
+
+
+func test_the_factory_goes_away_from_the_tower() -> void:
+	var step := TutorialCatalog.mission(2).steps[3]
+	assert_eq(step.goal_arg, "Factory")
+	assert_eq(step.marker, "FactorySite")

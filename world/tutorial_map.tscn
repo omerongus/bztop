@@ -126,6 +126,9 @@ position = Vector2(-650, 150)
 [node name="RaidFrom" type="Marker2D" parent="Markers"]
 position = Vector2(700, 150)
 
+[node name="FactorySite" type="Marker2D" parent="Markers"]
+position = Vector2(-1200, 350)
+
 [node name="TowerSite" type="Marker2D" parent="Markers"]
 position = Vector2(-900, -250)
 

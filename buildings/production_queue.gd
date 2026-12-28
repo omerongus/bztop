@@ -26,7 +26,8 @@ var paused := false
 var speed := 1.0
 
 
-## Why the last enqueue() failed: "", "full", "scrap", "locked" (see TechTree) or "invalid".
+## Why the last enqueue() failed: "", "full", "scrap", "locked" (see TechTree), "mission"
+## (see TutorialDirector.forbids) or "invalid".
 var last_error := ""
 
 
@@ -37,6 +38,8 @@ func enqueue(item: BuildableData) -> bool:
 		last_error = "invalid"
 	elif is_inside_tree() and TechTree.locked_by(get_tree(), team, item) != null:
 		last_error = "locked"
+	elif is_inside_tree() and TutorialDirector.forbids(get_tree(), team, item):
+		last_error = "mission"
 	elif items.size() >= max_size:
 		last_error = "full"
 	elif _economy() == null or not _economy().spend(team, item.cost):
@@ -62,7 +65,7 @@ func cancel_at(index: int) -> BuildableData:
 	if index == 0:
 		progress = 0.0
 	if _economy():
-		_economy().deposit(team, item.cost)
+		_economy().refund(team, item.cost)
 	queue_changed.emit()
 	return item
 

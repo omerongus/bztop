@@ -13,3 +13,6 @@
 - `decisions/2026-12-27-todo-owner-calls.md` - Choices made for the owner in TODO 1-5: speed, picks, upgrades, modifiers, directional damage
 - `experiments/2026-12-27-balance-duels.md` - Equal-scrap duels before and after the balance pass; sniping; wall corners
 - `experiments/2026-12-27-performance.md` - Frame times in big fights, what was slow and what is left
+- `decisions/2026-12-28-issue-79.md` - Salvador's playtest: new tank for a stranded pilot, build limits per step, mission 1 without hard lock
+- `gotchas/units-get-stuck.md` - Harvesters that stop for ever: two causes, the fixes and how it was measured
+- `gotchas/question-mark-key.md` - "?" and other signs: compare the typed character, not the key code
