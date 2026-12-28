@@ -34,7 +34,7 @@ text = "Wave 1 of 4: hold."
 goal = &"survive"
 goal_count = 40
 action = &"spawn_wave"
-action_arg = "skitter,skitter,skitter,skitter,skitter,stalker"
+action_arg = "skitter,skitter,skitter,stalker"
 action_marker = "WaveNE"
 
 [sub_resource type="Resource" id="s6"]
@@ -51,7 +51,7 @@ goal = &"survive"
 goal_count = 40
 marker = "EastField"
 action = &"spawn_wave"
-action_arg = "skitter,skitter,skitter,skitter,stalker,stalker"
+action_arg = "skitter,skitter,skitter,stalker"
 action_marker = "WaveSE"
 action_target = "EastField"
 
@@ -68,7 +68,7 @@ text = "Wave 3 of 4: a Brute. Armoured, slow, deadly up close: kite it, and use 
 goal = &"survive"
 goal_count = 40
 action = &"spawn_wave"
-action_arg = "brute,skitter,skitter,skitter,stalker"
+action_arg = "brute,skitter,skitter"
 action_marker = "WaveNE"
 
 [sub_resource type="Resource" id="s10"]
@@ -83,7 +83,7 @@ script = ExtResource("2_step")
 text = "Wave 4 of 4: destroy everything that is left."
 goal = &"targets_destroyed"
 action = &"spawn_wave"
-action_arg = "brute,stalker,stalker,skitter,skitter,skitter"
+action_arg = "brute,stalker,skitter,skitter"
 action_marker = "WaveSE"
 
 [sub_resource type="Resource" id="s12"]

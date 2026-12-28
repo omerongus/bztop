@@ -35,6 +35,10 @@ open; choices in `kb/decisions/2026-12-27-todo-owner-calls.md`.
   *kb/decisions/2026-12-27-web-input-grab.md*
 - [x] **2.5** Tanks catch on wall and rock corners and look stuck. Check whether
   it still happens since the terrain rework. S. *Playtest, item 15*
+- [ ] **2.6** The hud needs more improvement. A first thing to do will be to
+  use the same kind of bar for the hull as the one for ammo. A vertical bar
+  with something symbolic to the hull status. This will free up some horizontal
+  space
 
 ## 3. Interface
 
@@ -73,7 +77,9 @@ open; choices in `kb/decisions/2026-12-27-todo-owner-calls.md`.
   **Done:** a first pass on the Core Guard's own units, and directional damage
   on the Brood. **Left:** Core Guard against the Brood, where every tank wins
   at equal scrap. *kb/experiments/2026-12-27-balance-duels.md*
-  **Left now:** the owner chooses between three candidates, in the studio.
+  **Done:** Blend, chosen by the owner: the factions are even (+0.06).
+  **Left now:** play missions 1 to 4 by hand, Rocket Tanks against
+  Brutes.
   *kb/experiments/2026-12-28-brood-balance.md*
 - [x] **5.3** Directional damage: Brood weak points, Brute front armour. M.
   *campaign.md*

@@ -58,16 +58,16 @@ goal = &"survive"
 goal_count = 6
 marker = "HiveCore"
 action = &"spawn_wave"
-action_arg = "skitter,skitter,skitter,skitter,skitter,skitter,skitter"
+action_arg = "skitter,skitter,skitter,skitter,skitter"
 action_marker = "HiveMaw"
 
 [sub_resource type="Resource" id="s9"]
 script = ExtResource("2_step")
-text = "MIREK: Brutes crawling out of it! Finish the Hive Core!"
+text = "MIREK: A Brute crawling out of it! Finish the Hive Core!"
 goal = &"enemy_foundry_destroyed"
 marker = "HiveCore"
 action = &"spawn_wave"
-action_arg = "brute,brute"
+action_arg = "brute,stalker"
 action_marker = "HiveMaw"
 
 [resource]

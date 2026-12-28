@@ -5,6 +5,19 @@
   respawn countdown visible again. decisions/2026-12-28-tank-panel-gauges.md.
 - Tests: 285 of 285. Not committed; the owner ticks the task.
 
+## 2026-12-28 - Studio: Art shows the whole game, not only units
+- Art module: new half "Screens" (HUD, menus, maps, fights from the real game,
+  now and before), panels to click, drafts in `build/drafts/`. howto/game-screens.md.
+- Agents: harmless commands no longer ask (`which`, `mkdir` and `cp` inside the
+  project, `S=folder; cat $S/x`). Works after the studio is started again.
+- Pending: restart the studio when no agent is working.
+
+## 2026-12-28 (Brood balance) - Branch studio
+- Done: Blend applied to the Brood; endless and mission waves rescaled to keep
+  the difficulty. experiments/2026-12-28-brood-balance.md.
+- Tests: 283 of 283 game tests, 27 of 27 balance tests. Not committed.
+- Pending: missions by hand; rockets against Brutes.
+
 ## 2026-12-28 (studio) - Branch studio, on top of balance-skill
 - Done: BZTOP Studio, one page for the conversation with four agents (Design,
   Gameplay, Producer, Tester), approvals, questions and notes, with modules Art,

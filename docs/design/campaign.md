@@ -25,20 +25,20 @@ Economy rule for every mission: the player always has Harvesters and fields near
 ### 1. Silent Survey
 1. Varga: Survey Team Four went quiet at the north wash; Mirek takes the Harvester up, Cinder escorts.
 2. Reach the north field (marker).
-3. Ambush: three Skitters burst out of the scrap and go for the **Harvester**. Destroy them.
+3. Ambush: two Skitters burst out of the scrap and go for the **Harvester**. Destroy them.
 4. Mirek: "Something is eating the field." A Gorger walks in and swallows scrap. Kill it: it drops what it ate.
 5. Bank 120 scrap (you start with 40; the Harvester or your own cargo brings the rest, including what the dead Brood drop).
-6. Raid on the Foundry: four Skitters and two Stalkers (the Foundry repairs tanks fighting near it). Destroy them all. Outro: "Rival outfit, Colonel? Their wrecks are still warm. And soft."
+6. Raid on the Foundry: three Skitters and a Stalker (the Foundry repairs tanks fighting near it). Destroy them all. Outro: "Rival outfit, Colonel? Their wrecks are still warm. And soft."
 If the Harvester dies the mission goes on (Mirek says so on the radio); you bank the scrap yourself. The north wash is the only field, so the Harvester goes there on its own.
 
 ### 2. Dig In
 1. Deploy the Foundry at the plateau marker.
 2. Build a Factory (80) **or** a Constructor and a Gun Tower (115): 140 scrap can't buy both before the first wave (50 s).
-3. Four waves, 50 s apart, each announced 10 s before with the side it comes from. Waves: 5 Skitters + Stalker; 4 Skitters + 2 Stalkers at the Harvester in the east field; a Brute + 3 Skitters + Stalker; 2 Brutes + 3 Stalkers + 2 Skitters.
+3. Four waves, 50 s apart, each announced 10 s before with the side it comes from. Waves: 3 Skitters + Stalker; 3 Skitters + Stalker at the Harvester in the east field; a Brute + 2 Skitters; a Brute + Stalker + 2 Skitters.
 4. Mirek's convoy arrives: win. Outro: "They didn't retreat. They went back down into the ground."
 
 ### 3. Spreading
-- Two Spawning Pits wake at the start; a third grows in the player's own north field at 70 s (the reveal: "It's a brood."). Each sends a wave of 2-3 units every 45 s, at most 5 of its units alive.
+- Two Spawning Pits wake at the start; a third grows in the player's own north field at 70 s (the reveal: "It's a brood."). Each sends a wave of 2 units every 45 s, at most 3 of its units alive.
 - Every 90 s, while any pit lives, a new pit grows at the next expansion marker (6 markers, those by scrap fields first), with a radio line ("Another pit is growing! Check the tacmap.").
 - A Gorger lives by each pit and eats the nearest field, then carries it home: the pit stores what it is fed and, after a 4 s gestation, hatches a Skitter per 60 scrap (at most 6 fed Skitters alive per pit, apart from its waves; leftover food waits). Kill Gorgers on the way and the scrap is yours.
 - A ruined survey outpost with a working Gun Tower stands between base and pits: a place to hold.
@@ -46,8 +46,8 @@ If the Harvester dies the mission goes on (Mirek says so on the radio); you bank
 - Outro: "Every pit we burn leaves scrap behind. They are made of it, Colonel. Same as our tanks."
 
 ### 4. Burn the Hive
-- Large map. The Hive Core sits behind two outer Spawning Pits and a rock wall with two passes. The outer pits spawn Brutes (the first after 2 and 2.5 minutes, then one every 60 s, at most 2 each): killing them stops the Brutes. Both down grants 300 scrap.
-- Steps: deploy the Foundry; build a Factory; destroy the outer pits (with a bonus line); bring the Hive Core under half health; it **rages** (7 Skitters burst out of it, then 2 Brutes 6 s later); destroy it.
+- Large map. The Hive Core sits behind two outer Spawning Pits and a rock wall with two passes. The outer pits spawn Brutes (the first after 2 and 2.5 minutes, then one every 90 s, at most 2 each): killing them stops the Brutes. Both down grants 300 scrap.
+- Steps: deploy the Foundry; build a Factory; destroy the outer pits (with a bonus line); bring the Hive Core under half health; it **rages** (5 Skitters burst out of it, then a Brute and a Stalker 6 s later); destroy it.
 - Outro: "The Hive is ash. The scrap it was made of is still out there. So are the others."
 
 ## The Brood in the game (first version)
@@ -55,19 +55,19 @@ The Brood are an enemy in this arc, so they need no build menu and no commander 
 
 | Unit | Role | Speed | Health | Weapon | Scrap value |
 |---|---|---|---|---|---|
-| Skitter | swarmer/scout | very fast (340) | 35 | Bite: 95 px range, 5 damage every 0.5 s, 40% against armour | 20 |
-| Stalker | line unit | 270 | 90 | Acid spit: 340 px, 16 damage every 1.1 s, slow shots you can dodge, 60% against armour | 40 |
-| Brute | heavy | 170 | 320, armoured | Scythes: 125 px, 45 damage every 1 s: the building breaker | 90 |
+| Skitter | swarmer/scout | very fast (410) | 45 | Bite: 95 px range, 15 damage every 1 s, 40% against armour | 12 |
+| Stalker | line unit | 325 | 115 | Acid spit: 340 px, 24 damage every 1.1 s, slow shots you can dodge, 60% against armour | 24 |
+| Brute | heavy | 205 | 340, armoured | Scythes: 125 px, 68 damage every 1 s: the building breaker | 54 |
 | Gorger | harvester | 200 | 160 | none; eats scrap (40 capacity) and unloads it into a Spawning Pit or the Hive Core, which hatch a Skitter per 60 after 4 s | 40 + what it carries |
 
 | Building | Health | Does |
 |---|---|---|
 | Spawning Pit | 900 | spawns a wave (2-4 units from its list) every N s, up to a cap alive, and sends them to a target marker |
-| Hive Core | 2500 | the Brood's "Foundry": the Brood lose when it dies; sends packs (Skitter, Stalker, Skitter) every 50 s from 1:30, at most 8 alive |
+| Hive Core | 2500 | the Brood's "Foundry": the Brood lose when it dies; sends packs (Skitter, Stalker, Skitter) every 75 s from 1:30, at most 6 alive |
 
 Rules kept:
 - Scrap stays scarce: Brood waves are scripted and capped, and a dead Brood drops its scrap value like any wreck, so the amount of scrap in play stays near a normal match.
-- The Brood eat scrap: a Gorger takes it from fields and feeds it to the pits, which turn it into Skitters (60 scrap each; a dead Skitter drops 20, so feeding drains the map). Mirek warns, and the pit is pinged on the tacmap. Killing a Gorger gives back what it carries. In mission 1 there is no pit: the Gorger fills up and waits to be killed.
+- The Brood eat scrap: a Gorger takes it from fields and feeds it to the pits, which turn it into Skitters (60 scrap each; a dead Skitter drops 12, so feeding drains the map). Mirek warns, and the pit is pinged on the tacmap. Killing a Gorger gives back what it carries. In mission 1 there is no pit: the Gorger fills up and waits to be killed.
 - No Core Guard art is reused for the Brood: units and buildings are drawn with the Brood kit.
 
 ## Engine work

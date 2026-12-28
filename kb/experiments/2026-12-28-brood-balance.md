@@ -54,8 +54,28 @@ Sentries and 1 Heavy Tank. Share of that defence left, k = 1, 2, 3:
 # Limits
 - Flat open ground, which is the worst place for melee: real maps have cover.
 - AI against AI. A person controls range and focus better, which favours tanks.
-- Not played by a person. No number of the game changed yet.
+- Not played by a person.
 
-# Next
-- The owner chooses (question on the studio's page). Then `balance.py apply`, the
-  endless and mission numbers above, and a playtest of each mission.
+# Choice: Blend (owner, 2026-12-28), applied
+- Units and weapons: exact numbers in result.json, `candidates.blend.changes`.
+- `goals`: Brood against Core Guard +0.06 (wanted -0.15 to 0.15).
+- Single match-ups, 6 rounds each: runs/20261228-0910-balance-blend. Rocket Tanks
+  now lose to every Brood unit (Skitter -0.60, Stalker -0.50, Brute -0.39; before,
+  +0.77 against the Brute). Missions 2 and 4 still advise rockets against Brutes.
+- To keep the difficulty (a unit is worth about 1.5 of before):
+  - Endless (`siege_normal.tres`): `wave_scale` 0.4, `pit_interval` 70 -> 105 s,
+    `pit_cap` 4 -> 3.
+  - Missions 1, 2, 4: scripted waves hold about a third less in old scrap value.
+  - Mission 4: pits every 90 s (was 60), Hive Core every 75 s (was 50), cap 6.
+  - Mission 3: 2 units per 45 s (was 3), cap 3 (was 5). The interval stays, as
+    the radio line says 45 seconds.
+- Endless wrecks (owner, 2026-12-28): `brood_salvage` 0.4 -> 0.8, about 80 % of
+  the income before Blend; `NEST_SALVAGE` 0.6 -> 1.0 so NEST still pays more.
+- Checked: 283 of 283 game tests, 27 of 27 balance tests; endless wave 6 and the
+  start of mission 1 run without errors. These wave sizes are estimated from
+  the table above, not measured in the missions.
+
+# Open
+- Rocket Tanks against Brutes, and the advice in missions 2 and 4.
+- Late endless: `max_alive` 30 counts units, each now worth 1.5; not changed.
+- A person must play missions 1 to 4: the playtest tool only shows their start.

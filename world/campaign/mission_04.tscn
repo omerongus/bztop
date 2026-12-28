@@ -155,7 +155,7 @@ team = 2
 [node name="BroodSpawner" parent="Nav/Bases/PitPassN"]
 units = PackedStringArray("brute")
 wave_size = 1
-interval = 60
+interval = 90
 cap = 2
 first_delay = 120
 
@@ -166,7 +166,7 @@ team = 2
 [node name="BroodSpawner" parent="Nav/Bases/PitPassS"]
 units = PackedStringArray("brute")
 wave_size = 1
-interval = 60
+interval = 90
 cap = 2
 first_delay = 150
 
@@ -179,8 +179,8 @@ rally_offset = Vector2(-240, 0)
 [node name="BroodSpawner" parent="Nav/Bases/HiveCore"]
 units = PackedStringArray("skitter", "stalker", "skitter")
 wave_size = 3
-interval = 50
-cap = 8
+interval = 75
+cap = 6
 first_delay = 90
 
 [node name="Scrap" type="Node2D" parent="."]

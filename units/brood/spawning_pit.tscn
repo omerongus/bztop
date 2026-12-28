@@ -39,8 +39,8 @@ radius = 100.0
 [node name="BroodSpawner" type="Node" parent="."]
 script = ExtResource("6_spawner")
 units = PackedStringArray("skitter", "stalker", "skitter")
-wave_size = 3
+wave_size = 2
 interval = 45.0
 first_delay = 20.0
-cap = 5
+cap = 3
 active = false

@@ -1,0 +1,264 @@
+diff --git a/campaign/missions/mission_01_silent_survey.tres b/campaign/missions/mission_01_silent_survey.tres
+index 94bc403..a8f047e 100644
+--- a/campaign/missions/mission_01_silent_survey.tres
++++ b/campaign/missions/mission_01_silent_survey.tres
+@@ -29,7 +29,7 @@ goal = &"targets_destroyed"
+ keys = "{fire_primary} cannon  ·  {fire_secondary} machine gun"
+ marker = "Ambush"
+ action = &"spawn_wave"
+-action_arg = "skitter,skitter,skitter"
++action_arg = "skitter,skitter"
+ action_marker = "Ambush"
+ action_target = "NorthField"
+ 
+@@ -62,7 +62,7 @@ text = "Raid on the Foundry: destroy every attacker."
+ goal = &"targets_destroyed"
+ marker = "Home"
+ action = &"spawn_wave"
+-action_arg = "skitter,skitter,skitter,skitter,stalker,stalker"
++action_arg = "skitter,skitter,skitter,stalker"
+ action_marker = "RaidFrom"
+ 
+ [resource]
+diff --git a/campaign/missions/mission_02_dig_in.tres b/campaign/missions/mission_02_dig_in.tres
+index d767dbf..00168b5 100644
+--- a/campaign/missions/mission_02_dig_in.tres
++++ b/campaign/missions/mission_02_dig_in.tres
+@@ -34,7 +34,7 @@ text = "Wave 1 of 4: hold."
+ goal = &"survive"
+ goal_count = 40
+ action = &"spawn_wave"
+-action_arg = "skitter,skitter,skitter,skitter,skitter,stalker"
++action_arg = "skitter,skitter,skitter,stalker"
+ action_marker = "WaveNE"
+ 
+ [sub_resource type="Resource" id="s6"]
+@@ -51,7 +51,7 @@ goal = &"survive"
+ goal_count = 40
+ marker = "EastField"
+ action = &"spawn_wave"
+-action_arg = "skitter,skitter,skitter,skitter,stalker,stalker"
++action_arg = "skitter,skitter,skitter,stalker"
+ action_marker = "WaveSE"
+ action_target = "EastField"
+ 
+@@ -68,7 +68,7 @@ text = "Wave 3 of 4: a Brute. Armoured, slow, deadly up close: kite it, and use
+ goal = &"survive"
+ goal_count = 40
+ action = &"spawn_wave"
+-action_arg = "brute,skitter,skitter,skitter,stalker"
++action_arg = "brute,skitter,skitter"
+ action_marker = "WaveNE"
+ 
+ [sub_resource type="Resource" id="s10"]
+@@ -83,7 +83,7 @@ script = ExtResource("2_step")
+ text = "Wave 4 of 4: destroy everything that is left."
+ goal = &"targets_destroyed"
+ action = &"spawn_wave"
+-action_arg = "brute,stalker,stalker,skitter,skitter,skitter"
++action_arg = "brute,stalker,skitter,skitter"
+ action_marker = "WaveSE"
+ 
+ [sub_resource type="Resource" id="s12"]
+diff --git a/campaign/missions/mission_04_burn_the_hive.tres b/campaign/missions/mission_04_burn_the_hive.tres
+index 2580fad..57a85ce 100644
+--- a/campaign/missions/mission_04_burn_the_hive.tres
++++ b/campaign/missions/mission_04_burn_the_hive.tres
+@@ -58,16 +58,16 @@ goal = &"survive"
+ goal_count = 6
+ marker = "HiveCore"
+ action = &"spawn_wave"
+-action_arg = "skitter,skitter,skitter,skitter,skitter,skitter,skitter"
++action_arg = "skitter,skitter,skitter,skitter,skitter"
+ action_marker = "HiveMaw"
+ 
+ [sub_resource type="Resource" id="s9"]
+ script = ExtResource("2_step")
+-text = "MIREK: Brutes crawling out of it! Finish the Hive Core!"
++text = "MIREK: A Brute crawling out of it! Finish the Hive Core!"
+ goal = &"enemy_foundry_destroyed"
+ marker = "HiveCore"
+ action = &"spawn_wave"
+-action_arg = "brute,brute"
++action_arg = "brute,stalker"
+ action_marker = "HiveMaw"
+ 
+ [resource]
+diff --git a/data/endless/siege_normal.tres b/data/endless/siege_normal.tres
+index bfc6a6c..cfabb79 100644
+--- a/data/endless/siege_normal.tres
++++ b/data/endless/siege_normal.tres
+@@ -4,6 +4,9 @@
+ 
+ [resource]
+ script = ExtResource("1_profile")
++wave_scale = 0.4
++pit_interval = 105.0
++pit_cap = 3
+ sector_quota = 5
+ lift_time = 20.0
+ surge_scale = 1.5
+diff --git a/data/units/brute.tres b/data/units/brute.tres
+index 25c8620..e11db5d 100644
+--- a/data/units/brute.tres
++++ b/data/units/brute.tres
+@@ -6,7 +6,7 @@
+ script = ExtResource("1")
+ display_name = "Brute"
+ short_name = "BR"
+-max_speed = 170.0
++max_speed = 205.0
+ boost_multiplier = 1.0
+ acceleration = 600.0
+ glide_drag = 3.0
+@@ -16,10 +16,10 @@ radius = 26.0
+ armored = true
+ front_damage = 0.65
+ rear_damage = 1.75
+-max_health = 260.0
++max_health = 340.0
+ max_ammo = 0.0
+ ammo_regen = 0.0
+ vision_radius = 550.0
+-scrap_value = 90
++scrap_value = 54
+ hull_shape = 1
+ top_part = 0
+diff --git a/data/units/skitter.tres b/data/units/skitter.tres
+index c3b7359..f95ece0 100644
+--- a/data/units/skitter.tres
++++ b/data/units/skitter.tres
+@@ -6,17 +6,17 @@
+ script = ExtResource("1")
+ display_name = "Skitter"
+ short_name = "SK"
+-max_speed = 340.0
++max_speed = 410.0
+ boost_multiplier = 1.0
+ acceleration = 1500.0
+ glide_drag = 4.0
+ hull_turn_speed = 12.0
+ turret_turn_speed = 12.0
+ radius = 14.0
+-max_health = 35.0
++max_health = 45.0
+ max_ammo = 0.0
+ ammo_regen = 0.0
+ vision_radius = 500.0
+-scrap_value = 20
++scrap_value = 12
+ hull_shape = 0
+ top_part = 2
+diff --git a/data/units/stalker.tres b/data/units/stalker.tres
+index 4f5c072..84f13ce 100644
+--- a/data/units/stalker.tres
++++ b/data/units/stalker.tres
+@@ -6,18 +6,18 @@
+ script = ExtResource("1")
+ display_name = "Stalker"
+ short_name = "ST"
+-max_speed = 270.0
++max_speed = 325.0
+ boost_multiplier = 1.0
+ acceleration = 1000.0
+ glide_drag = 3.0
+ hull_turn_speed = 9.0
+ turret_turn_speed = 7.0
+ radius = 18.0
+-max_health = 90.0
++max_health = 115.0
+ rear_damage = 1.5
+ max_ammo = 0.0
+ ammo_regen = 0.0
+ vision_radius = 600.0
+-scrap_value = 40
++scrap_value = 24
+ hull_shape = 0
+ top_part = 0
+diff --git a/units/brood/spawning_pit.tscn b/units/brood/spawning_pit.tscn
+index 1ee3a0d..4417dd2 100644
+--- a/units/brood/spawning_pit.tscn
++++ b/units/brood/spawning_pit.tscn
+@@ -39,8 +39,8 @@ radius = 100.0
+ [node name="BroodSpawner" type="Node" parent="."]
+ script = ExtResource("6_spawner")
+ units = PackedStringArray("skitter", "stalker", "skitter")
+-wave_size = 3
++wave_size = 2
+ interval = 45.0
+ first_delay = 20.0
+-cap = 5
++cap = 3
+ active = false
+diff --git a/weapons/data/acid_spit.tres b/weapons/data/acid_spit.tres
+index b958891..638acbd 100644
+--- a/weapons/data/acid_spit.tres
++++ b/weapons/data/acid_spit.tres
+@@ -5,7 +5,7 @@
+ [resource]
+ script = ExtResource("1")
+ display_name = "Acid Spit"
+-damage = 16.0
++damage = 24.0
+ fire_interval = 1.1
+ ammo_cost = 0.0
+ spread_deg = 2.0
+diff --git a/weapons/data/bite.tres b/weapons/data/bite.tres
+index 5cd400b..8045fac 100644
+--- a/weapons/data/bite.tres
++++ b/weapons/data/bite.tres
+@@ -5,7 +5,7 @@
+ [resource]
+ script = ExtResource("1")
+ display_name = "Bite"
+-damage = 10.0
++damage = 15.0
+ fire_interval = 1.0
+ ammo_cost = 0.0
+ projectile_speed = 900.0
+diff --git a/weapons/data/scythes.tres b/weapons/data/scythes.tres
+index f739056..719a314 100644
+--- a/weapons/data/scythes.tres
++++ b/weapons/data/scythes.tres
+@@ -5,7 +5,7 @@
+ [resource]
+ script = ExtResource("1")
+ display_name = "Scythes"
+-damage = 45.0
++damage = 68.0
+ fire_interval = 1.0
+ ammo_cost = 0.0
+ projectile_speed = 900.0
+diff --git a/world/campaign/mission_04.tscn b/world/campaign/mission_04.tscn
+index 7e13308..0ba164a 100644
+--- a/world/campaign/mission_04.tscn
++++ b/world/campaign/mission_04.tscn
+@@ -155,7 +155,7 @@ team = 2
+ [node name="BroodSpawner" parent="Nav/Bases/PitPassN"]
+ units = PackedStringArray("brute")
+ wave_size = 1
+-interval = 60
++interval = 90
+ cap = 2
+ first_delay = 120
+ 
+@@ -166,7 +166,7 @@ team = 2
+ [node name="BroodSpawner" parent="Nav/Bases/PitPassS"]
+ units = PackedStringArray("brute")
+ wave_size = 1
+-interval = 60
++interval = 90
+ cap = 2
+ first_delay = 150
+ 
+@@ -179,8 +179,8 @@ rally_offset = Vector2(-240, 0)
+ [node name="BroodSpawner" parent="Nav/Bases/HiveCore"]
+ units = PackedStringArray("skitter", "stalker", "skitter")
+ wave_size = 3
+-interval = 50
+-cap = 8
++interval = 75
++cap = 6
+ first_delay = 90
+ 
+ [node name="Scrap" type="Node2D" parent="."]

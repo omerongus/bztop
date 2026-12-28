@@ -84,10 +84,97 @@
      }
     }
    ],
-   "answered": false,
-   "choice": null,
+   "answered": true,
+   "choice": 1,
    "comment": "",
-   "read": false
+   "read": true
+  },
+  {
+   "id": 2,
+   "date": "2026-12-28 09:10",
+   "agent": "gameplay",
+   "module": "balance",
+   "text": "How much scrap should dead Brood leave in endless? With Blend they cost less scrap and endless waves are smaller, so their wrecks now pay the player only about 40 % of what they did. The threat should be about the same (estimated from test fights). I recommend 80 % of a unit's value.",
+   "options": [
+    {
+     "title": "80 % of their value (recommended)",
+     "detail": "Wrecks pay about 80 % of what they did before Blend. They still leave less than the unit's value. In NEST sectors I would raise it from 60 % to 100 %, so that sector still pays more.",
+     "picture": "",
+     "show": null
+    },
+    {
+     "title": "Leave it at 40 %",
+     "detail": "No change. Wrecks pay about 40 % of what they did, so endless gets poorer and the scrap fields matter more.",
+     "picture": "",
+     "show": null
+    },
+    {
+     "title": "100 % of their value",
+     "detail": "Wrecks pay about the same as before Blend. It drops the rule that Brood wrecks leave less than their value, and NEST sectors lose their bonus.",
+     "picture": "",
+     "show": null
+    }
+   ],
+   "answered": true,
+   "choice": 0,
+   "comment": "",
+   "read": true
+  },
+  {
+   "id": 3,
+   "date": "2026-12-28 09:32",
+   "agent": "design",
+   "module": "graphics",
+   "text": "Task 2.6: which symbol for the hull bar? Everything else is the same in the three pictures. Each shows the hull at 100, 65, 40 and 15 %: game size on top, enlarged below. The bar empties from the top, like the shells, and turns amber, then red.",
+   "options": [
+    {
+     "title": "Tank from above",
+     "detail": "Says 'your tank' most clearly; on foot it would become a man. Busiest shape. My pick.",
+     "picture": "08f40df1c206.png",
+     "show": null
+    },
+    {
+     "title": "Shield",
+     "detail": "Simple and bold, and works for any vehicle. Its tip is small, so little is lit when the hull is low.",
+     "picture": "81b4d354ec2d.png",
+     "show": null
+    },
+    {
+     "title": "Armour plates",
+     "detail": "Riveted plates, the closest match to the shells and the narrowest. Least symbolic.",
+     "picture": "89a6260bb715.png",
+     "show": null
+    }
+   ],
+   "answered": true,
+   "choice": 2,
+   "comment": "",
+   "read": true
+  },
+  {
+   "id": 4,
+   "date": "2026-12-28 09:45",
+   "agent": "design",
+   "module": "graphics",
+   "text": "Keep the exact hull points as a small number? The panel has the same size either way.",
+   "options": [
+    {
+     "title": "With the number",
+     "detail": "Hull points in the header, where the three ticks were. You see exactly how much is left. My pick, as big tanks have more points per plate.",
+     "picture": "49a84603886b.png",
+     "show": null
+    },
+    {
+     "title": "Only the plates",
+     "detail": "Same as the ammo: no number, one plate is 10 %.",
+     "picture": "2554533d7d9e.png",
+     "show": null
+    }
+   ],
+   "answered": true,
+   "choice": 0,
+   "comment": "",
+   "read": true
   }
  ]
 }
