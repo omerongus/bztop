@@ -101,7 +101,7 @@ Team colour (owner, 2026-12-27, in the game): the first step of this pass. **Thi
 
 Skulls (owner, 2026-12-27): **they stay as they are**. A shell growing from the shoulders over the skull, to fuse it into the body as the reviewers asked, was drafted and rejected.
 
-Build (owner, 2026-12-27): the Brood is **slim rather than bulky**. No bigger team sacs, against what the reviewers asked; judge every new shape by this. Legs, ribs and the dark shell's brightness stay as they are. The Skitter's fingers are splayed and the Brute's scythes open slightly away from its skull.
+Build (owner, 2026-12-27): the Brood is **slim rather than bulky**. No bigger team sacs, against what the reviewers asked; judge every new shape by this. Legs, ribs and the dark shell's brightness stay as they are. The Skitter's fingers are splayed and the Brute's scythes open slightly away from its skull. The Brute's body is 20 % narrower than first drawn.
 
 ## Suggested next steps
 1. Draw cards (`sf.py card`) for 3-4 Brood units, to judge whether the xenomorph-inspired look reads at game size with team-colour markings. Reviewed before any code.

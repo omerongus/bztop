@@ -401,17 +401,30 @@ def stalker_top():
     return s
 
 
+BRUTE_WIDTH = .8    # of the Brute's body and hump as first drawn; its limbs keep their size and move in
+
+
+def narrowed(s, first, width):
+    """Squeeze the parts drawn since part number `first` sideways."""
+    for p in s.parts[first:]:
+        p['shape'] = affinity.scale(p['shape'], 1, width, origin=(0, 0))
+    s.lines = [(i, affinity.scale(ln, 1, width, origin=(0, 0)) if i >= first else ln) for i, ln in s.lines]
+
+
 def brute_hull():
     """Heavy. Head forward, hump behind: a huge skull low at the front between two scythes (the right
     one bigger), a lumped shoulder, a black wet hump of blisters and dorsal tubes, three thick legs a
     side and a heavy tail."""
     s = Sprite(36)
     s.rim = WET_RIM
+    width = BRUTE_WIDTH
     vertebrae(s, [(-22, 0), (-30, 5), (-38, 2), (-45, 7), (-50, 3)], 5, 1.8, 7)
     blade(s, -49.5, 3, -9, 170, 2.4, 7.6)
     for pts in (((-4, 13), (-12, 21), (-22, 19)), ((-15, 12), (-24, 19), (-32, 15)),
                 ((-5, -13), (-13, -19), (-23, -17)), ((-16, -11), (-25, -15), (-32, -11))):
-        banded(s, list(pts), 3, 1.5, 6)
+        inward = math.copysign(13 * (1 - width), pts[0][1])
+        banded(s, [(x, y - inward) for x, y in pts], 3, 1.5, 6)
+    trunk = len(s.parts)
     body = poly([(14, 9), (8, 16), (-6, 19), (-18, 15), (-24, 7), (-25, 0), (-24, -7), (-18, -15), (-6, -19), (8, -16), (14, -9)])
     outlined(s, body, 9, 'chitin', 3)
     s.add(oval(-6, 0, 14, 9, -4), 11, 'chitin', 5)
@@ -422,12 +435,13 @@ def brute_hull():
     hoses(s, [(13, -5), (2, -9), (-12, -9), (-20, -4)], 12, 3, 1.5, .75)
     hoses(s, [(13, 4), (2, 5), (-8, 3)], 12.6, 2, 1.5, .75)
     spine(s, [(14, 0), (-22, 0)], 2, 14.6, 7)
-    weak_point(s, -17, -6, knob('brute/team sac', 5, 2, 10), 15.4, feeds=([(10, -9), (-4, -12), (-13, -10)],))
+    narrowed(s, trunk, width)
+    weak_point(s, -17, -6 * width, knob('brute/team sac', 5, 2, 10), 15.4, feeds=([(10, -9 * width), (-4, -12 * width), (-13, -10 * width)],))
     for y, a, L in ((-6, -150, 11), (-11, -125, 9), (8, 150, 10)):
-        dorsal_tube(s, -12, y, L, a, 1.8, 14)
+        dorsal_tube(s, -12, y * width, L, a, 1.8, 14)
     spread = 12     # degrees the scythes open away from the skull
     for k, big in ((1, knob('brute/right scythe', 1.25, 0.6, 1.8)), (-1, knob('brute/left scythe', 0.9, 0.6, 1.8))):
-        banded(s, [(10, 12 * k), (16, 20 * k), (25 * big, 22 * k)], 3.2, 2.4, 10, spur=False)
+        banded(s, [(10, 12 * k * width), (16, 20 * k), (25 * big, 22 * k)], 3.2, 2.4, 10, spur=False)
         sc = poly([(24, 24 * k), (33, 23 * k), (44, 16 * k), (50, 7 * k), (41, 12 * k), (31, 17 * k), (24, 19 * k)])
         sc = affinity.rotate(affinity.scale(sc, big, big, origin=(24, 21 * k)), k * spread, origin=(24, 21 * k))
         outlined(s, sc, 11, 'cranium', 1.2)
@@ -444,8 +458,10 @@ def brute_top():
     for y in (-3, 0, 3):
         hoses(s, [(-20, y * 1.8), (-14, y * 1.2), (-9, y * .6)], 18.6, 1, 1, .8)
     mound = poly([(0, 0), (-2, 5), (-7, 7.4), (-13, 6), (-15, 1), (-13, -5), (-8, -7.6), (-3, -5.4)])
+    trunk = len(s.parts)
     outlined(s, mound, 20, 'chitin', 4)
     blisters(s, ((-11, 4.4, 1.6), (-12, -3.6, 1.2)), 21)
+    narrowed(s, trunk, BRUTE_WIDTH)
     for i in range(7):
         a = math.tau * i / 7
         s.add(poly([(-4 + math.cos(a) * 1.4, math.sin(a) * 1.4), (-4 + math.cos(a + .35) * 4.2, math.sin(a + .35) * 4.2),

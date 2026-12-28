@@ -20,7 +20,12 @@
   Tests: game 264 of 264, workbench 27 of 27.
 - Faster than the whole export (90 s): `sf.py export skitter brute --damage -o
   assets/gfx/sprites` and `sf.py icons -o assets/gfx/icons`.
-- Pending in 6.1: owner to say if it is final; proposed: a leaner Brute body.
+- Leaner Brute, chosen by the owner (question 8): `BRUTE_WIDTH = .8`. Its team
+  colour went from 17.3 % to 14.6 % (heading 0; the tests ask for 14 %), so any
+  further cut needs longer plates. Exported; same checks and results as above.
+- 6.1 closed in TODO.md; the new art was never seen in a running match.
+- Owner: the Bulwark Pact (6.2, and 6.3 with it) goes last; first balance the
+  Core Guard against the Brood (5.2).
 
 ## 2026-12-27 (breathing glow) - Workbench polish and the owner's note #2
 - Workbench: a note sent while no `--wait` was running was never shown to the
