@@ -1,5 +1,11 @@
 # Log
 
+## 2026-12-28 (studio team, stage 4) - Branch studio-team
+- Done: plans that the owner starts, tests and review of every finished job,
+  Engineer, Reviewer and the helper scout, skills `engineering` and `review`.
+  decisions/2026-12-28-studio-team.md, howto/studio.md.
+- Pending: stage 5 (analyst, designer, levels, sound).
+
 ## 2026-12-28 (studio team, stage 3) - Branch studio-team
 - Done: Home, conversation in turns and as wide as wanted, live line, desktop
   notes, tokens per turn and day, "Continue fresh", a warning about what a new

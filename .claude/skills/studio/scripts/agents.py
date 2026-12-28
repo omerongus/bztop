@@ -23,6 +23,7 @@ from pathlib import Path
 import jobs
 import notify
 import places
+import plans
 import rules
 import sandbox
 import talk
@@ -55,6 +56,10 @@ and the questions you ask, in a narrow column beside the module "{module}".
   anything that changes git, installing, files that decide what agents may do,
   and leaving the sandbox (only for a commit the owner asked for). If one is
   refused, do not try it another way.
+- To search the project widely, use the helper agent `scout`: it is cheap and
+  keeps your own memory free. Read the lines it names yourself.
+- If the next step is work for another agent, use propose_work: the owner sees
+  it as a plan and starts it.
 - Write what must be remembered to kb/, as CLAUDE.md says: the conversation
   stays on this computer.
 {place}"""
@@ -65,27 +70,31 @@ failed. It sees the project and kb/, but nothing that was said here."""
 IN_A_COPY = """- This conversation is one job. You work in a copy of the project made for it,
   {root}; the owner's folder and other jobs are not affected.
 - Do not commit: the studio saves the copy after every turn.
-- When the work is done and checked, use the tool finish. The owner then sees
-  what changed and accepts it as one commit, or asks for more.
+- When the work is done and checked, use the tool finish. The studio then runs
+  the tests and a reviewer reads the changes. What they find comes back to you;
+  after that the owner sees the job and accepts it as one commit.
 """
 IN_THE_FOLDER = """- You work in the owner's folder. You do not change the game: you may write
-  only {only}. If the game must change, say what and which agent should do it.
+  only {only}. If the game must change, use propose_work.
 - Do not commit, push or delete unless the owner asks.
 """
 
 
 def read_agent(path):
-    """An agent file: {name, title, description, model, skill, copy, module,
-    prompt}."""
+    """An agent file: {name, title, description, model, skill, more, copy,
+    module, prompt}. more: skills it needs only now and then."""
     m = re.fullmatch(r'---\n(.*?)\n---\n(.*)', path.read_text(), re.S)
     if not m:
         raise ValueError(f'{path} needs a header between two lines of ---.')
     head = dict(re.findall(r'^([\w-]+):[ \t]*(.*?)[ \t]*$', m[1], re.M))
     name = head['name']
-    skill = head.get('skills', '').strip('[] ').split(',')[0].strip()
+    skill, *more = [s.strip() for s in
+                    head.get('skills', '').strip('[] ').split(',')]
     return {'name': name, 'title': head.get('title', name.capitalize()),
             'description': head.get('description', ''),
-            'model': head.get('model', 'opus'), 'skill': skill,
+            'model': head.get('model', 'opus'), 'skill': skill, 'more': more,
+            'module': head.get('module', ''),
+            'helper': head.get('helper') == 'yes',
             'copy': head.get('copy') == 'yes', 'prompt': m[2].strip()}
 
 
@@ -94,9 +103,11 @@ class Conversation:
     the standing one of an agent that does not change the game, in the owner's
     folder. All its methods run in the office's event loop."""
 
-    def __init__(self, office, about, job=None):
+    offers = ('ask_owner', 'show_owner', 'propose_work', 'finish')
+
+    def __init__(self, office, about, job=None, name=''):
         self.office, self.about, self.job = office, about, job
-        self.name = job['id'] if job else about['name']
+        self.name = name or (job['id'] if job else about['name'])
         self.root = Path(job['folder']) if job else places.ROOT
         self.only = () if job else NOTEBOOK
         saved = office.saved.get(self.name, {})
@@ -110,7 +121,7 @@ class Conversation:
         self.doing = None                       # {tool, text} right now
         self.client = None
         self.reader = None
-        self.state = 'idle'                     # queued, working or waiting
+        self.state = 'idle'         # queued, working, waiting or checking
         self.pending = saved.get('pending', []) # messages of a queued job
         if self.pending:
             self.state = 'queued'
@@ -119,20 +130,33 @@ class Conversation:
         self.allowed = set()                    # actions allowed for good
         self.last = time.time()
         self.connecting = asyncio.Lock()
+        self.checking = None                    # the task that checks the job
+        self.helper = None                      # the reviewer, while it reads
+
+    def rules(self):
+        """What the agent is told besides its own file."""
+        place = IN_A_COPY.format(root=self.root) if self.job else \
+            IN_THE_FOLDER.format(only=', '.join(self.only))
+        about = self.about
+        return HOUSE_RULES.format(
+            module=about.get('module') or '-', place=place,
+            skill='`, and when you need them `'.join(
+                [about['skill'], *about['more']]))
 
     def view(self):
         return {'name': self.name, 'agent': self.about['name'],
                 'state': self.state,
                 'model': self.model, 'context': self.context,
                 'tokens': self.tokens, 'began': self.began,
-                'doing': self.doing,
+                'doing': (self.helper and self.helper.doing) or self.doing,
                 'approvals': [{k: v for k, v in w.items() if k != 'future'}
                               for w in self.waiting.values()]}
 
     def set_state(self, state):
-        if state == 'working' and self.state in ('idle', 'queued'):
+        if state in ('working', 'checking') and self.state != 'waiting' \
+                and state != self.state:
             self.began = int(time.time())
-        if state != 'working':
+        if state not in ('working', 'checking'):
             self.doing = None
         self.state = state
         self.office.changed()
@@ -159,7 +183,9 @@ class Conversation:
         if not quiet:
             self.say('you', text=text, pictures=pictures, attach=attach)
         if self.job:
-            self.office.jobs.change(self.job, state='open')
+            await self.stop_check()
+            self.office.jobs.change(self.job, state='open', rounds=0,
+                                    checks=[], problems='')
             if self.state == 'queued' or (self.state == 'idle'
                                           and self.office.full()):
                 self.pending.append([text, pictures, attach])
@@ -199,7 +225,7 @@ class Conversation:
         async def message():
             yield {'type': 'user', 'parent_tool_use_id': None,
                    'message': {'role': 'user', 'content': content}}
-        if self.state in ('idle', 'queued'):
+        if self.state in ('idle', 'queued', 'checking'):
             self.set_state('working')
         try:
             await self.connect()
@@ -241,8 +267,12 @@ class Conversation:
             await self.broken(error)
 
     async def broken(self, error):
+        if self.checking:                       # its work is done
+            return await self.close()
         self.say('error', text=f'{error}' or type(error).__name__)
         self.renewing = False
+        if self.job and self.job['state'] == 'checking':
+            self.office.jobs.change(self.job, state='open')
         self.office.desktop.tell(f'{self.about["title"]}: something failed',
                                  f'{error}', self.name)
         await self.close()
@@ -271,12 +301,74 @@ class Conversation:
                 self.say('error', text=f'The copy could not be saved. {e}')
         self.touched.clear()
         self.office.save()
+        self.set_state('checking' if self.checking else 'idle')
+
+    async def turned(self, message):
+        """The agent ended its turn."""
+        done = self.job and self.job['state'] == 'checking'
+        if done:                                # it used finish
+            self.checking = asyncio.create_task(self._check())
+        elif not message.is_error:
+            self.office.desktop.tell(f'{self.about["title"]} answered',
+                                     message.result or '', self.name)
+        await self.settle()
+
+    # --- The end of a job ---------------------------------------------------
+
+    async def _check(self):
+        """Tests and review, see checks.py."""
+        import checks                           # it needs this file
+        await asyncio.sleep(0)                  # turned() goes first
+        while self.state == 'working':
+            await asyncio.sleep(.05)            # the copy is being saved
+        try:
+            await checks.check(self)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:                  # the page must show any
+            traceback.print_exc()
+            self.ready(f'The checks could not be made: {e}')
+
+    async def stop_check(self):
+        task, self.checking = self.checking, None
+        if task and task is not asyncio.current_task():
+            task.cancel()
+            await asyncio.wait([task], timeout=STOP_WAIT)
+        if self.state == 'checking':
+            self.set_state('idle')
+
+    async def again(self, problems):
+        """The checks found something: back to the agent, but not forever."""
+        import checks
+        rounds = self.job.get('rounds', 0) + 1
+        if rounds > checks.ROUNDS:
+            return self.ready(problems)
+        self.checking = None
+        self.office.jobs.change(self.job, state='open', rounds=rounds)
+        await self.deliver(f'{problems}\n\nThen use finish again.', (), None)
+
+    def ready(self, problems=''):
+        """Now it is the owner's turn. problems: what the checks left."""
+        self.checking = None
+        self.office.jobs.change(self.job, state='ready', problems=problems)
+        self.say('ready', text='Ready to accept'
+                 + (', with open problems.' if problems else '.'))
         self.set_state('idle')
+        self.office.desktop.tell(
+            f'Ready to accept: {self.job["title"]}',
+            'With open problems.' if problems else self.job['report'],
+            self.name)
 
     async def stop(self):
         """Stops the work, not the conversation."""
         if self.state == 'idle':
             return
+        if self.job and self.job['state'] == 'checking':
+            over = self.state == 'checking'     # the agent's turn is
+            await self.stop_check()
+            self.ready('You stopped the checks.')
+            if over:
+                return
         self.renewing = False
         if self.state == 'queued':
             self.pending = []
@@ -384,11 +476,7 @@ class Conversation:
                 return
             self.say('turn', tokens=used,
                      seconds=max(0, int(time.time()) - self.began))
-            if not message.is_error and not (
-                    self.job and self.job['state'] == 'ready'):
-                self.office.desktop.tell(f'{self.about["title"]} answered',
-                                         message.result or '', self.name)
-            asyncio.get_running_loop().create_task(self.settle())
+            asyncio.get_running_loop().create_task(self.turned(message))
 
     def keep_session(self, session):
         if session and session != self.session:
@@ -508,13 +596,24 @@ class Conversation:
             raise ValueError('Marks of a conflict are still in '
                              + ', '.join(left))
         self.office.jobs.change(
-            self.job, state='ready', title=jobs.short_title(title),
-            report=report, unchecked=unchecked)
+            self.job, state='checking', title=jobs.short_title(title),
+            report=report, unchecked=unchecked, checks=[], problems='')
         self.office.changed()                   # the page shows it right away
         self.say('finish', title=title, text=report, unchecked=unchecked)
-        self.office.desktop.tell(f'Ready to accept: {title}', report,
-                                 self.name)
-        return 'The owner sees it. End your turn with one line.'
+        return 'The studio checks it now. End your turn with one line.'
+
+    async def propose(self, why, items):
+        """A plan of jobs, for the owner to start."""
+        # In a thread: who holds the lock may be waiting for this loop.
+        await asyncio.to_thread(self.office.plans.add, self.name, why, items,
+                                self.office.people)
+        self.say('plan', text=why)
+        self.office.changed()
+        self.office.desktop.tell(f'{self.about["title"]} proposes a plan', why,
+                                 'home')
+        return ('The owner sees the plan, can change it and starts it. You '
+                'hear from it when all of it is over. End your turn with one '
+                'line.')
 
 
 class Office:
@@ -532,10 +631,14 @@ class Office:
         self.watchers = set()
         self.guard = threading.Lock()
         self.jobs = jobs.Jobs()
+        self.plans = plans.Plans()
+        self.one_check = asyncio.Lock()         # tests of one job at a time
         self.people = {}                        # name -> its agent file
         self.talks = {}                         # name -> Conversation
         for path in sorted(places.AGENTS.glob('*.md')):
             about = read_agent(path)
+            if about['helper']:
+                continue                        # only other agents use it
             self.people[about['name']] = about
             if not about['copy']:
                 self.talks[about['name']] = Conversation(self, about)
@@ -548,6 +651,10 @@ class Office:
         asyncio.set_event_loop(self.loop)
         self.loop.create_task(self._close_idle())
         self.loop.call_soon(self.next)
+        for c in self.talks.values():           # checks go on after a restart
+            if c.job and c.job['state'] == 'checking':
+                c.state = 'checking'
+                c.checking = self.loop.create_task(c._check())
         self.loop.run_forever()
 
     def do(self, coroutine, wait=None):
@@ -619,7 +726,7 @@ class Office:
 
     def full(self):
         return sum(1 for c in self.talks.values()
-                   if c.job and c.state == 'working') >= JOBS_AT_ONCE
+                   if c.job and c.state in ('working', 'checking')) >= JOBS_AT_ONCE
 
     def next(self):
         """Starts a queued job if there is room."""
@@ -627,6 +734,48 @@ class Office:
             if c.state == 'queued' and not self.full():
                 c.state = 'working'             # its place is taken now
                 self.loop.create_task(c.go())
+
+    # --- Plans --------------------------------------------------------------
+
+    def plan(self, number, do, items=(), n=0):
+        """What the owner does with a plan: start or refuse it; go: start its
+        job n now; skip: leave job n out."""
+        if do == 'start':
+            self.plans.start(number, items, self.people)
+        elif do == 'refuse':
+            self.plans.refuse(number)
+        elif do == 'go':
+            self._begin(self.plans.find(number), n)
+        elif do == 'skip':
+            self.plans.change(number, n, state='removed')
+        else:
+            raise ValueError(f'A plan cannot "{do}".')
+        self.advance()
+
+    def _begin(self, plan, n):
+        item = plan['items'][n - 1]
+        if item['state'] != 'waiting':
+            raise ValueError('This job was started or removed.')
+        name = self.send(item['agent'], self.plans.brief(
+            plan, n, self.jobs.all), title=item['title'])
+        self.plans.change(plan['id'], n, state='started', job=name)
+        self.jobs.change(self.jobs.all[name], task=item['task'])
+
+    def advance(self):
+        """Starts what a plan was waiting for, and ends plans."""
+        with self.plans.lock:
+            for plan in [p for p in self.plans.all
+                         if p['state'] == 'started']:
+                for n, _ in self.plans.due(plan, self.jobs.all):
+                    self._begin(plan, n)
+                if self.plans.finished(plan, self.jobs.all):
+                    plan['state'] = 'over'
+                    self.plans.write()
+                    by = self.talks.get(plan['by'])
+                    if by and not by.job:
+                        self._tell(by, self.plans.summary(plan,
+                                                          self.jobs.all))
+        self.changed()
 
     def accept(self, name, title):
         c = self.talk(name)
@@ -648,15 +797,18 @@ class Office:
                 'source. Then run the tests and use finish again.'))
             return {'conflict': e.files}
         self._over(c)
+        self.advance()
         return {'commit': commit}
 
     def drop(self, name):
         c = self.talk(name)
         if not c.job:
             raise ValueError('This is not a job.')
+        self.do(c.stop_check(), wait=30)
         self.do(c.close(), wait=30)
         self.jobs.drop(c.job)
         self._over(c)
+        self.advance()
 
     def _over(self, c):
         self.do(c.close(), wait=30)
@@ -677,6 +829,7 @@ class Office:
     def close(self):
         async def all_of_them():
             for a in list(self.talks.values()):
+                await a.stop_check()
                 if a.client:
                     await a.close()
         self.do(all_of_them(), wait=30)
@@ -763,13 +916,15 @@ class Office:
         everything = sorted(self.jobs.all.values(),
                             key=lambda j: j['created'], reverse=True)
         over = [j for j in everything if j['state'] not in jobs.OPEN]
-        hide = ('prompt', 'skill')
+        hide = ('prompt', 'skill', 'more')
         return {
             'agents': [{k: v for k, v in p.items() if k not in hide}
                        | {'module': p.get('module', '')}
                        for p in self.people.values()],
             'talks': [c.view() for c in list(self.talks.values())],
             'jobs': [j for j in everything if j not in over] + over[:SHOWN],
+            'plans': [p for p in self.plans.all
+                      if p['state'] in ('proposed', 'started')],
             'today': self.used.get(time.strftime('%F'), {}),
             'limit': self.limit}
 
@@ -893,18 +1048,64 @@ def claude(agent):
         return await careful(agent.finish(a['title'], a['report'],
                                           a.get('unchecked', '')))
 
+    who = '; '.join(f'{n}: {p["description"]}'
+                    for n, p in agent.office.people.items() if p['copy'])
+
+    @sdk.tool('propose_work', 'Propose jobs to the owner: who does what, in '
+              'which order. The owner can change the plan and starts it. A '
+              'new proposal replaces the one that waits. Agents that work in '
+              f'jobs: {who}', {
+                  'type': 'object', 'required': ['why', 'jobs'],
+                  'properties': {
+                      'why': {'type': 'string', 'description': 'What the '
+                              'player gets from all of it, in one or two '
+                              'sentences.'},
+                      'jobs': {'type': 'array', 'items': {
+                          'type': 'object',
+                          'required': ['title', 'agent', 'goal', 'done'],
+                          'properties': {
+                              'title': {'type': 'string'},
+                              'agent': {'type': 'string'},
+                              'goal': {'type': 'string', 'description':
+                                       'All that the agent must know: it sees '
+                                       'the project, not this conversation.'},
+                              'done': {'type': 'string', 'description': 'How '
+                                       'anybody can tell that it is done.'},
+                              'after': {'type': 'array',
+                                        'items': {'type': 'integer'},
+                                        'description': 'Numbers, from 1, of '
+                                        'jobs in this list that must be '
+                                        'accepted before.'},
+                              'task': {'type': 'string', 'description':
+                                       'Its number in TODO.md.'}}}}}})
+    async def propose_work(a):
+        return await careful(agent.propose(a['why'], a['jobs']))
+
+    @sdk.tool('verdict', 'The result of your review.', {
+        'type': 'object', 'required': ['summary', 'problems'],
+        'properties': {
+            'summary': {'type': 'string', 'description': 'One or two '
+                        'sentences for the owner.'},
+            'problems': {'type': 'array', 'items': {
+                'type': 'object', 'required': ['text', 'must'],
+                'properties': {
+                    'file': {'type': 'string'}, 'line': {'type': 'integer'},
+                    'text': {'type': 'string', 'description': 'What goes '
+                             'wrong, when, and what to do.'},
+                    'must': {'type': 'boolean', 'description': 'true: it '
+                             'must be fixed before the owner sees it.'}}}}}})
+    async def verdict(a):
+        return await careful(agent.verdict(a['summary'], a['problems']))
+
     about = agent.about
-    place = IN_A_COPY.format(root=agent.root) if agent.job else \
-        IN_THE_FOLDER.format(only=', '.join(agent.only))
-    tools = [ask_owner, show_owner] + ([finish] if agent.job else [])
+    tools = [t for t in (ask_owner, show_owner, propose_work, finish, verdict)
+             if t.name in agent.offers and (agent.job or t is not finish)]
     return sdk.ClaudeSDKClient(sdk.ClaudeAgentOptions(
         cwd=agent.root, cli_path=shutil.which('claude'), model=agent.model,
         resume=agent.session, setting_sources=['user', 'project'],
         system_prompt={
             'type': 'preset', 'preset': 'claude_code',
-            'append': about['prompt'] + '\n' + HOUSE_RULES.format(
-                module=about.get('module') or '-', skill=about['skill'],
-                place=place)},
+            'append': about['prompt'] + '\n' + agent.rules()},
         hooks={'PreToolUse': [sdk.HookMatcher(hooks=[agent.gate],
                                               timeout=NEVER)]},
         can_use_tool=may, include_partial_messages=True,

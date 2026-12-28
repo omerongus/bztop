@@ -52,8 +52,10 @@ class Studio:
         self.copies = {}                        # (job, name) -> Module
         for m in self.modules.values():
             if m.agent in self.office.people:
-                self.office.people[m.agent]['module'] = m.name
+                about = self.office.people[m.agent]
+                about['module'] = about['module'] or m.name
         threading.Thread(target=self.watch, daemon=True).start()
+        self.office.advance()                   # plans go on after a restart
 
     def state(self):
         return {**self.office.view(), 'talk': talk.load(),
@@ -135,6 +137,8 @@ class Studio:
                                          q.get('attach'), q.get('title', ''))}
         elif path == 'accept':
             return office.accept(q['agent'], q['title'])
+        elif path == 'plan':
+            office.plan(q['id'], q['do'], q.get('items', ()), q.get('n', 0))
         elif path == 'drop':
             office.drop(q['agent'])
         elif path == 'approve':

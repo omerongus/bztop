@@ -10,7 +10,7 @@ const VERBS = { Read: 'Reads', Edit: 'Edits', Write: 'Writes', Bash: '', Skill: 
 export const action = ({ tool, text, why }) => `${VERBS[tool] ?? tool + ':'} ${why || text}`.trim();
 
 /* What stays in sight when a turn is over; the rest are steps. */
-const RESULT = new Set(['you', 'finish', 'show', 'error', 'info', 'asked', 'handover']);
+const RESULT = new Set(['you', 'finish', 'show', 'error', 'info', 'asked', 'handover', 'check', 'plan', 'ready']);
 
 /* The conversation in `list`, inside `box`, which scrolls. `card(line)` draws what is not a step. */
 export function conversation(list, box, tools) {

@@ -21,7 +21,7 @@ related: [kb/decisions/2026-12-28-studio.md, .claude/skills/studio/scripts/sandb
   Gameplay analyst.
 
 # Stages
-- [x] 1 sandbox  [x] 2 jobs  [x] 3 page  [ ] 4 Producer leads  [ ] 5 members
+- [x] 1 sandbox  [x] 2 jobs  [x] 3 page  [x] 4 Producer leads  [ ] 5 members
 
 # Stage 1, sandbox: what was tried (Claude Code 2.1.358, real agents, `haiku`)
 - Writes outside the project, to `.git`, `.github`, the agents and the studio
@@ -64,7 +64,23 @@ related: [kb/decisions/2026-12-28-studio.md, .claude/skills/studio/scripts/sandb
 - Desktop notes come from the server, not the browser: they need no permission
   and arrive with the page closed.
 
+# Stage 4, the Producer leads: how and why
+- The studio runs the tests itself, so nobody has to believe a report. They are
+  code of an agent: they run in `bwrap`, without network, writing only in the
+  copy. The game tests take 25 s.
+- The Reviewer starts from zero every time and sees what the owner asked, the
+  report and the changes. It cannot write, and what needs a permission is
+  refused.
+- Two rounds at most, or two agents could argue on the owner's account.
+- Plans are data of the studio, not a conversation: they survive a restart and
+  the owner changes them without asking an agent.
+- Helper agents (Agent tool) are free now: what they do passes the same rules.
+- Checked with real agents in a throwaway clone (Producer, Engineer, Reviewer on
+  `sonnet`): one goal, plan, job, tests, review, commit, TODO.md; 122 s and 95k
+  tokens for a fix of 4 lines.
+
 # Limits
+- After Accept merges a job with newer work, the tests do not run again.
 - The module of a job runs outside the sandbox, with code of the copy.
 - A script can delete files of the project without asking.
 - Claude Code itself refuses commands that write in `.claude/skills`; Edit and

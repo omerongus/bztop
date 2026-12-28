@@ -15,7 +15,8 @@ from pathlib import Path
 ALLOW, ASK = 'allow', 'ask'
 
 # Tools of Claude Code that change nothing.
-HARMLESS = {'Glob', 'Grep', 'LS', 'ToolSearch', 'Skill', 'TodoWrite',
+# What a helper agent does goes through these rules as well.
+HARMLESS = {'Agent', 'Task', 'Glob', 'Grep', 'LS', 'ToolSearch', 'Skill', 'TodoWrite',
             'TaskCreate', 'TaskUpdate', 'TaskList', 'TaskGet', 'TaskOutput',
             'BashOutput', 'WebSearch', 'ListMcpResourcesTool'}
 READ = {'Read': 'file_path', 'NotebookRead': 'notebook_path'}

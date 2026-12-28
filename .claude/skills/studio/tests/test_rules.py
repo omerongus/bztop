@@ -96,7 +96,7 @@ def test_a_file_another_agent_is_changing_asks(root):
     assert verdict == 'ask' and 'Gameplay' in why
 
 
-@pytest.mark.parametrize('tool', ['WebFetch', 'Agent', 'Task', 'KillShell',
+@pytest.mark.parametrize('tool', ['WebFetch', 'KillShell',
                                   'mcp__other__send', 'SomethingNew'])
 def test_unknown_tools_ask(root, tool):
     assert rules.decide(tool, {}, root)[0] == 'ask'

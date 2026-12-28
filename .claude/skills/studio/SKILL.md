@@ -17,12 +17,16 @@ Needs `uv`, Claude Code, `bubblewrap` and `socat`; Xvfb for pictures of the game
 
 ## Jobs
 
-An agent with `copy: yes` in its file changes the game, and works in **jobs**: a message to it starts one, with a copy of the project (a git worktree in `~/.cache/bztop-studio/`) and a conversation of its own. The studio saves the copy after every turn. The agent ends with the tool `finish`; the owner looks at what changed and accepts it as one commit on the branch of the owner's folder, or drops it. The steps of both stay in git: `git branch again refs/studio/design-3`.
+An agent with `copy: yes` in its file changes the game, and works in **jobs**: a message to it starts one, with a copy of the project (a git worktree in `~/.cache/bztop-studio/`) and a conversation of its own. The studio saves the copy after every turn. The agent ends with the tool `finish`, the studio checks the job, and the owner looks at what changed and accepts it as one commit on the branch of the owner's folder, or drops it. The steps of both stay in git: `git branch again refs/studio/design-3`.
 
 - At most two jobs work at once, the others queue: `STUDIO_JOBS=3` changes it.
 - If the project changed in the same places, Accept sends the conflict to the agent of the job.
 - An agent without `copy` has one conversation, in the owner's folder, and may write only `TODO.md`, `kb/`, `runs/` and `build/`.
 - The module of a job runs from its copy. In a tool, the version `HEAD` is where the job began: use `game.commit()`.
+
+**Checks** (`checks.py`): the tests of what changed (the game, or the skills), in a sandbox, then the Reviewer in a conversation of its own that nobody answers. Problems go back to the agent, twice at most; after that the owner sees the job with what is left. A job that changes only notes is not checked. To test something else, add it to `commands()`.
+
+**Plans** (`plans.py`): an agent proposes jobs with the tool `propose_work`; the owner changes and starts them on Home. A job starts when those it comes after are accepted. The agent that proposed the plan hears how it ended.
 
 ## What belongs where
 
@@ -56,7 +60,7 @@ export default async function open(root, studio) {
 ```
 
 4. `module/page.css`, optional: every rule starts with `.module-SKILL`. Colours are variables in `scripts/page/studio.css`.
-5. `.claude/agents/NAME.md` with `skills: SKILL` and, if it changes the game, `copy: yes`, and a section "In the studio" in the skill that says what `show` takes.
+5. `.claude/agents/NAME.md` with `skills: SKILL` (the first is loaded at once, others when needed) and, if it changes the game, `copy: yes`, and a section "In the studio" in the skill that says what `show` takes. An agent with `helper: yes` is not on the page: only other agents use it (`scout` searches the project).
 6. Tests in `SKILL/tests/`, and look at the page with `--stand-in`.
 
 `studio` also has: `post(name, body)`, `url(name, query)`, `send(text, attach, agent, title)`, `write()` (cursor to the message), `agents()`, `talk()` (notes and questions), `go(agent, show)`. `attach` may have `picture`, a name from `places.files()`: the agent sees it.
@@ -76,4 +80,4 @@ A tool that opens a window uses `game.screen(size)`: Xvfb cannot start in the sa
 
 ## Changing the shared part
 
-`studio.py` server and commands, `agents.py` agents and conversations, `jobs.py` jobs and their copies, `rules.py` permissions, `sandbox.py` where commands run, `talk.py` notes and questions, `modules.py` and `host.py` the module processes, `game.py` the copy of the game that tools run, `notify.py` desktop notes, `page/` the page (`studio.js`, `turns.js` the conversation, `home.js` Home). Tests: `uv run --with pytest pytest .claude/skills/studio/tests`; they use `stand_in.py`, no tokens.
+`studio.py` server and commands, `agents.py` agents and conversations, `jobs.py` jobs and their copies, `checks.py` tests and review, `plans.py` plans, `rules.py` permissions, `sandbox.py` where commands run, `talk.py` notes and questions, `modules.py` and `host.py` the module processes, `game.py` the copy of the game that tools run, `notify.py` desktop notes, `page/` the page (`studio.js`, `turns.js` the conversation, `home.js` and `plans.js` Home). Tests: `uv run --with pytest pytest .claude/skills/studio/tests`; they use `stand_in.py`, no tokens.

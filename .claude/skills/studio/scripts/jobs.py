@@ -6,7 +6,8 @@ owner's folder; dropping removes it. Both keep the steps under refs/studio/ID,
 so nothing is lost: `git branch again refs/studio/design-3`.
 
 A job: {id, agent, title, state, folder, branch, created, report, commit}.
-state: open, ready (the agent says it is done), accepted or dropped.
+state: open, checking (the agent says it is done, see checks.py), ready,
+accepted or dropped.
 """
 import os
 import re
@@ -21,7 +22,7 @@ import places
 
 COPIES = (Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache'))
           / 'bztop-studio')
-OPEN = ('open', 'ready')
+OPEN = ('open', 'checking', 'ready')
 # Both the owner's folder and the jobs write here; on accepting, what is not
 # committed yet in the owner's folder goes first into a commit of its own.
 NOTEBOOK = ('TODO.md', 'kb/', 'docs/studio/')

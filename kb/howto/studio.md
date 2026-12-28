@@ -10,6 +10,9 @@ related: [.claude/skills/studio/SKILL.md, kb/decisions/2026-12-28-studio.md, .cl
   http://localhost:8020. Adding a module: `.claude/skills/studio/SKILL.md`.
 - Design and Gameplay work in jobs: What changed, Accept (one commit), Drop. A
   job starts from the last commit: what is not committed is not in it.
+- To get something done, tell the Producer the goal. It proposes a plan; change
+  it and press Start. Jobs start in order, are tested and reviewed, and wait for
+  Accept. The Producer hears how it ended and brings TODO.md up to date.
 - Home shows what waits for you, who works, the next tasks and the tokens used
   today: new tokens and answers, not what is read again from the cache.
 - A desktop note comes when an agent asks, answers, finishes or fails, and at a

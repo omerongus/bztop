@@ -21,7 +21,7 @@ Check it, do not believe the box: look for the commit, the test and the behaviou
 
 ## What next?
 
-Recommend one task and give the reason in a sentence: first what blocks others, then what every player sees, then new content. Name the agent who should do it.
+Recommend one task and give the reason in a sentence: first what blocks others, then what every player sees, then new content. In the studio, propose it with `propose_work`; elsewhere name the agent who should do it.
 
 ## In the studio
 

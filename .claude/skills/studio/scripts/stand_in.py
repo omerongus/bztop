@@ -6,6 +6,7 @@ no tokens. It does what the message says:
   "ask"           a question with two options
   "make PATH"     writes a file in the copy of the job, really
   "finish"        says that the job is done
+  "plan"          proposes two jobs, the second after the first
   "slow"          works until it is stopped
   "crash"         its process ends
 Anything else is repeated back.
@@ -111,7 +112,17 @@ class StandIn:
             number, 'done (not really)' if good else extra, not good)]))
         return good
 
+    async def review(self):
+        """Files called "bad" must be fixed."""
+        bad = [f for f in self.agent.files if 'bad' in f
+               and 'good' not in (self.agent.root / f).read_text()]
+        await self.agent.verdict('Looked at it.', [
+            {'file': f, 'text': 'This is bad.', 'must': True} for f in bad])
+        self.queue.put_nowait(ResultMessage(self.session, result='Done.'))
+
     async def answer(self, words):
+        if 'verdict' in self.agent.offers:
+            return await self.review()
         order = words.split(']\n\n')[-1].strip()
         verb, _, rest = order.partition(' ')
         text = f'You said: **{order}**'
@@ -131,6 +142,13 @@ class StandIn:
                 text = await self.agent.finish('A finished job', 'It works.')
             except ValueError as e:
                 text = f'{e}'
+        elif verb == 'plan':
+            who = next(n for n, p in self.agent.office.people.items()
+                       if p['copy'])
+            text = await self.agent.propose('Two files.', [
+                {'title': 'First file', 'agent': who, 'goal': 'make 1.txt'},
+                {'title': 'Second file', 'agent': who, 'goal': 'make 2.txt',
+                 'after': [1]}])
         elif verb == 'ask':
             text = 'You chose: ' + await self.agent.ask(
                 'Which colour?', [{'title': 'Red', 'detail': 'Warm'},
