@@ -14,7 +14,7 @@ extends Camera2D
 ## Zoom while the player is in a vehicle, and on foot (closer: a pilot is
 ## small and slow).
 @export var vehicle_zoom := 1.0
-@export var on_foot_zoom := 1.6
+@export var on_foot_zoom := 1.35
 ## How quickly the zoom changes when the player gets in or out.
 @export var zoom_speed := 3.0
 @export_group("Shake")
