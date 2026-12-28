@@ -9,7 +9,12 @@
    "headings": 32,
    "fans": [],
    "headlights": [],
-   "ground_glow": []
+   "ground_glow": [],
+   "breath": [
+    3.6,
+    0.1,
+    1.0
+   ]
   },
   "top": {
    "frame": 28,

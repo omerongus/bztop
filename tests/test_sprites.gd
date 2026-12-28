@@ -33,6 +33,17 @@ func test_heading_frames_turn_clockwise_from_plus_x() -> void:
 	assert_eq(SpriteCatalog.region(9, 48.0, 8), Rect2(48, 48, 48, 48))
 
 
+func test_only_the_brood_glow_breathes() -> void:
+	for key in ["skitter", "stalker", "brute", "gorger", "hive_core", "spawning_pit"]:
+		var sheet := SpriteCatalog.sheet(key, "hull")
+		var b: Array = sheet.get("breath", [])
+		assert_eq(b.size(), 3, key)
+		assert_true(sheet.glow != null, key + " glow")
+		assert_true(is_equal_approx(UnitVisual.breath(sheet, 0.0), b[1]), key + " dimmest")
+		assert_true(is_equal_approx(UnitVisual.breath(sheet, b[0] * 0.5), b[2]), key + " brightest")
+	assert_eq(UnitVisual.breath(SpriteCatalog.sheet("scout", "hull"), 1.0), 1.0)
+
+
 func test_damage_levels() -> void:
 	assert_eq(SpriteCatalog.damage_level(1.0), 0)
 	assert_eq(SpriteCatalog.damage_level(0.5), 1)

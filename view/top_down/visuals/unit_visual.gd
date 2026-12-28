@@ -38,7 +38,7 @@ var _drawn_body := []
 var _drawn_light := []
 var _drawn_marks := []
 var _moving := false
-## Seconds, offset per unit so flames and dust don't pulse together.
+## Seconds, offset per unit so flames, dust and breath don't pulse together.
 var _time := 0.0
 
 
@@ -82,6 +82,7 @@ func _process(delta: float) -> void:
 		_glow.material = SpriteCatalog.team_material(unit.look_team(), true)
 		_drawn_body = []
 	_glow.visible = not _is_empty()  # nobody aboard: the engines are off
+	_glow.modulate.a = breath(_hull, _time)
 	_light.visible = not _is_empty()
 	_redraw_changes()
 
@@ -106,6 +107,17 @@ func _redraw_changes() -> void:
 	if marks != _drawn_marks:
 		_drawn_marks = marks
 		_marks.queue_redraw()
+
+
+## How strong the glow of `sheet` is at `seconds`: the Brood's swells and fades
+## like breath, everything else's is steady (1). The sheet's "breath" is
+## [seconds per breath, dimmest, brightest]; same curve as breath() in the
+## art's palette.py, so previews and game agree.
+static func breath(sheet: Dictionary, seconds: float) -> float:
+	var b: Array = sheet.get("breath", [])
+	if b.is_empty():
+		return 1.0
+	return lerpf(b[1], b[2], 0.5 - 0.5 * cos(TAU * seconds / b[0]))
 
 
 ## Which of the unload and repair rings are on.

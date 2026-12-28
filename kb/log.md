@@ -1,5 +1,23 @@
 # Log
 
+## 2026-12-27 (breathing glow) - Workbench polish and the owner's note #2
+- Workbench: a note sent while no `--wait` was running was never shown to the
+  agent (each `--wait` took what was there as already seen). Now a read list
+  shared by all commands; also `--reply`, `--film`, moving pictures, `--at` with
+  a negative X, "last commit" follows new commits. Previews add the glow on top
+  of the sprite, as the game does.
+- Brood: material `glowhide` (back plates, Skitter's hide, Pit's petals) glows
+  and the unit's whole glow breathes: `BREATH` in palette.py -> `breath` in the
+  sprite's JSON -> `UnitVisual.breath()`. Units are out of step.
+- The glow adds one shade darker than the hide, or it bleaches to white and the
+  side's colour is lost.
+- Checked in Godot 4.8 (sheets with the game's shaders and `UnitVisual.breath`,
+  not a running match): six units, blue and red, undamaged and damaged.
+- Tests: game 264 of 264, workbench 27 of 27. Page: Chromium only.
+- Owner chose the soft glow (question 3), which is what is built and exported.
+- Pending in 6.1: fuse the skull into the body, fewer spikes, lumpier team
+  sac, body brighter than the ground, Skitter's fingers, Brute's scythes.
+
 ## 2026-12-27 (Brood team colour) - First step of 6.1
 - Skull lines, back plates and torn petals in team-coloured hide; owner
   approved on the workbench page. Numbers: findings/brood-team-colour.md.
@@ -10,9 +28,6 @@
 - Fixed: a second `Studio` in one process could reuse the old part lists of an
   earlier one (`library_at`); it made a test depend on the order.
 - Tests: game 263 of 263, workbench 21 of 21.
-- Open owner note (docs/design/art-notes/brute.json #2), not started: the back
-  plates glow in the team colour and dim slowly, like breathing. The game's
-  glow layer is a fixed additive sheet today (unit_visual.gd, `_paint_glow`).
 - Pending in 6.1: fuse the skull into the body, fewer spikes, lumpier team
   sac, body brighter than the ground, Skitter's fingers, Brute's scythes.
 

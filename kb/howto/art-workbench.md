@@ -16,7 +16,14 @@ related: [.claude/skills/graphics/scripts/workbench.py, .claude/skills/graphics/
   (first time on a machine: about 60 MB of packages, no system install).
 - Open notes, for an agent or on the other machine: same command with
   `--notes [KEY]`. Notes are in `docs/design/art-notes/KEY.json`; commit them.
-- Tests: the command at the top of `tests/test_workbench.py` (about 40 s).
+- Tests: the command at the top of `tests/test_workbench.py` (about 65 s in one go, 32 s in four parts with `-k`).
+
+# Notes and answers
+- Any agent command prints what the owner sent since the last one, and marks it
+  read in `.workbench/read.json` (per machine, not in git: on another machine
+  all open notes count as unread). `--wait` ends at once if something is unread.
+- `--reply N TEXT` answers note N on the page. `--film` shows the glow through a
+  breath in one still picture.
 
 # Timings (12-thread desktop, Brute, Chromium)
 - `--shot`: 11 s. A sweep of three values: 15 s. `--at`: about 1 s.
@@ -28,5 +35,6 @@ related: [.claude/skills/graphics/scripts/workbench.py, .claude/skills/graphics/
 - Close-ups use coarser dirt noise than an export would. Game-size views use
   the exact one.
 - A knob needs a literal name and number, and its name only once in the code.
-- After a commit, the "last commit" pictures refresh at the next edit or
-  page reload.
+- Pictures move only for units with `glowhide`: 30 pictures per breath, as an
+  animated PNG. `Scene.film` mixes them from three drawings (0.4 s more than a
+  still).

@@ -30,6 +30,13 @@ def studio():
     return s
 
 
+@pytest.fixture(autouse=True)
+def own_folders(monkeypatch, tmp_path):
+    """Commands mark what they print as read: keep off the owner's notes."""
+    monkeypatch.setattr(wb, 'ASKED', tmp_path / 'asked')
+    monkeypatch.setattr(wb, 'NOTES', tmp_path / 'notes')
+
+
 def picture(out):
     return np.array(Image.open(io.BytesIO(base64.b64decode(out['png']))))
 
@@ -73,9 +80,10 @@ def test_unknown_unit_and_commit_say_so(studio):
 
 @pytest.mark.parametrize('heading', [0, 90, 205])
 def test_close_up_placement_matches_the_picture(studio, heading):
-    """The weak point is team coloured, so blue and red differ there."""
+    """The weak point is team coloured, so blue and red differ there. At the
+    dimmest moment: when bright it is white on both sides."""
     a, b = (studio.draw(KEY, 'close', team=t, heading=heading,
-                        values={KNOB: 6.5}) for t in ('blue', 'red'))
+                        values={KNOB: 6.5}, moments=[0]) for t in ('blue', 'red'))
     place = a['place']
     part = next(p for p in reversed(studio.now.find(KEY)[1][KEY][1]().parts)
                 if p['mat'] in ('team', 'tlight', 'tcoil'))
@@ -198,8 +206,6 @@ def test_a_drawing_reaches_the_agent(studio, monkeypatch, capsys, tmp_path):
 
 
 def test_asking_and_waiting_for_the_answer(monkeypatch, capsys, tmp_path):
-    monkeypatch.setattr(wb, 'ASKED', tmp_path / 'asked')
-    monkeypatch.setattr(wb, 'NOTES', tmp_path / 'notes')
     wb.ask(KEY, 'Which?', [(f'v{i}', {KNOB: i}, Image.new('RGB', (9, 9)))
                            for i in (3, 4)])
     waiter = threading.Thread(target=wb.wait, args=(1,))
@@ -232,3 +238,75 @@ def test_team_pixels_keep_their_exact_marker(studio, key):
         assert found <= set(markers)
     _, mat = studio.measure(key)
     assert .14 <= np.isin(mat, team).sum() / (mat > 0).sum() <= .36
+
+
+def test_a_note_sent_while_nobody_waits_is_not_missed(studio, monkeypatch,
+                                                      capsys):
+    """An owner's second note came between two --wait and was never printed."""
+    wb.add_note(studio, {'key': KEY, 'text': 'first'})
+    wb.wait(1)
+    assert 'first' in capsys.readouterr().out
+    wb.add_note(studio, {'key': KEY, 'text': 'second'})
+    wb.wait(1)                      # ends at once
+    text = capsys.readouterr().out
+    assert 'second' in text and 'first' not in text
+    assert not wb.tell_news()
+
+
+def test_any_command_prints_unread_notes_of_any_unit(studio, monkeypatch,
+                                                     capsys):
+    wb.add_note(studio, {'key': 'brute', 'text': 'longer claws'})
+    assert [n['read'] for n in wb.notes_for_page('brute')] == [False]
+    run(monkeypatch, KEY, '--at', '-3,-2.6')
+    assert 'longer claws' in capsys.readouterr().out
+    assert [n['read'] for n in wb.notes_for_page('brute')] == [True]
+    run(monkeypatch, KEY, '--at', '-3,-2.6')
+    assert 'longer claws' not in capsys.readouterr().out
+    run(monkeypatch, 'brute', '--notes')
+    assert 'longer claws' in capsys.readouterr().out
+
+
+def test_a_reply_is_kept_with_the_note(studio, monkeypatch, capsys):
+    wb.add_note(studio, {'key': KEY, 'text': 'paler'})
+    run(monkeypatch, KEY, '--reply', '1', 'Built')
+    assert wb.notes_for_page(KEY)[0]['reply'] == 'Built'
+    with pytest.raises(SystemExit, match='no note #7'):
+        run(monkeypatch, KEY, '--reply', '7', 'Built')
+
+
+def test_the_glow_breathes_and_the_loop_closes(studio):
+    out = Image.open(io.BytesIO(base64.b64decode(
+        studio.draw(KEY, 'close', moments=[0, .25, .5, 1])['png'])))
+    assert out.n_frames == 4
+    frames = []
+    for i in range(4):
+        out.seek(i)
+        frames.append(np.array(out.convert('RGB')).astype(int))
+    light = [f.sum() for f in frames]
+    assert light[0] < light[1] < light[2]
+    assert (frames[0] == frames[3]).all()
+    still = Image.open(io.BytesIO(base64.b64decode(
+        studio.draw('scout', 'game', moments=[0, .5])['png'])))
+    assert not getattr(still, 'is_animated', False)
+
+
+def test_film_and_moving_questions(monkeypatch, capsys, tmp_path):
+    out = tmp_path / 'a.png'
+    run(monkeypatch, KEY, '--shot', out, '--film')
+    assert not getattr(Image.open(out), 'is_animated', False)
+    with pytest.raises(SystemExit, match='does not move'):
+        run(monkeypatch, 'scout', '--shot', out, '--film')
+    monkeypatch.setattr(wb, 'MOTION', 3)
+    run(monkeypatch, KEY, '--ask', 'Like this?', '--sweep', 'team sac=3,4')
+    assert Image.open(wb.ASKED / 'question-1-0.png').n_frames == 3
+
+
+def test_a_film_is_the_same_as_drawing_every_moment(studio):
+    scene = wb.scenes.Scene(90, 60, grid=False)
+    pool = studio.now.pools()['Brood']
+    for x, key in ((22, 'skitter'), (44, 'stalker'), (68, 'gorger')):
+        scene.unit(*pool[key][1:3], x, 30, 20, 'blue')
+    moments = [0, .4, 1.7, 3.1]
+    for moment, picture in zip(moments, scene.film(moments, 1)):
+        exact = scene.render(1, seconds=moment)
+        assert np.abs(picture - exact).max() < 1e-9     # rounding only

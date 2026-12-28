@@ -106,5 +106,10 @@ class Sprite:
         self.glows = [(x * k, y * k, r * k, c, a) for x, y, r, c, a in self.glows]
         return self
 
+    @property
+    def breathes(self):
+        """Whether its glow swells and fades (palette.BREATH) instead of staying still."""
+        return any(p['mat'] == 'glowhide' for p in self.parts)
+
     def silhouette(self):
         return unary_union([p['shape'].buffer(.01) for p in self.parts if p['mat'] not in ('scorch', 'soil')])

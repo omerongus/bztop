@@ -202,11 +202,11 @@ def torn_edge(at, x, half, depth, n=5):
 
 
 def back_plates(s, xs, half, z, sweep=3.0):
-    """Overlapping plates of team hide down the back, front one on top. half: half width of each plate."""
+    """Overlapping plates of glowing team hide down the back, front one on top. half: half width of each plate."""
     for x, w in reversed(list(zip(xs, half))):
         edge = torn_edge(lambda u, v: (u, v), x, w, 2.2, 3)
         outlined(s, poly(edge + [(x - sweep, -w * 1.02), (x - sweep * 2.2, -w * .5), (x - sweep * 2.6, 0),
-                                 (x - sweep * 2.2, w * .5), (x - sweep, w * 1.02)]), z, 'hide', 1.8, .5)
+                                 (x - sweep * 2.2, w * .5), (x - sweep, w * 1.02)]), z, 'glowhide', 1.8, .5)
 
 
 WIDE_SKULL = 7      # half-width from which a skull carries two lines of hide; on a narrower one they run together
@@ -349,7 +349,7 @@ def skitter_hull():
     outlined(s, palm, 8, 'cranium', 2.4)
     cover = poly(torn_edge(lambda u, v: (u, v), knob('skitter/crest', 1.5, -4, 6), 8.4, 3)
                  + [(-3, -9.4), (-8.6, -6.6), (-13, -1.8), (-13, 1.8), (-8.6, 6.6), (-3, 9.4)])
-    outlined(s, cover, 9, 'hide', 2.4, .5)
+    outlined(s, cover, 9, 'glowhide', 2.4, .5)
     for x, y in ((6, 6), (7.4, 2.4), (7.4, -1.8), (6, -5.6), (-1, 7.6)):
         s.add(circ(x, y, 1.6), 9.2, 'cranium', 1)
     flank_ribs(s, (2, -2), knob('skitter/rib reach', 7.4, 3, 12), 9.2)
@@ -566,7 +566,7 @@ def spawning_pit():
             return -1 + c * (30 + out), -1 + d * (27 + out)
         petal = poly([rim(a - w, -2), rim(a - w * .8, 4), rim(a - w * .35, reach * .75), rim(a + w * .15, reach), rim(a + w * .4, reach * .5),
                       rim(a + w * .85, 4), rim(a + w, -2), rim(a, -4)])
-        outlined(s, petal.buffer(.8), 6.3, 'hide', 3.4, .5)
+        outlined(s, petal.buffer(.8), 6.3, 'glowhide', 3.4, .5)
     s.add(lip.buffer(-3.4), 6.4, 'cranium', 1.6)
     hole = poly([(26, -6), (20, -17), (4, -24), (-14, -23), (-26, -13), (-29, 0), (-24, 13), (-10, 21), (6, 20), (14, 11), (10, 4), (22, 0)])
     s.add(hole, 7, 'pit', .2)
