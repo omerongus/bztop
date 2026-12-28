@@ -266,6 +266,16 @@ def test_a_question_waits_and_its_answer_goes_on(site):
                                   'comment': ''})[0] == 400
 
 
+def test_closing_while_a_question_waits_leaves_nobody_working(site):
+    say(site, 'ask')
+    q = open_question(site)
+    call(site, '/fresh', {'agent': 'one'})
+    time.sleep(.3)
+    assert state(site) == 'idle'
+    call(site, '/answer', {'id': q['id'], 'choice': 0, 'comment': ''})
+    until(lambda: [x for x in lines(site, 'you') if 'Red' in x['text']])
+
+
 def test_an_answer_after_a_restart_arrives_as_a_message(site):
     n = talk.add_question('one', 'Which?', ['A', 'B'])
     call(site, '/answer', {'id': n, 'choice': 0, 'comment': ''})

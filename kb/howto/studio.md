@@ -25,3 +25,9 @@ related: [.claude/skills/studio/SKILL.md, kb/decisions/2026-12-28-studio.md, .cl
   and says so.
 - Recorded plays (1 to 5 MB each) are never removed by the tool.
 - Not checked: Firefox, phones, two browsers open at once.
+
+# Keep it running without a terminal
+- `systemd-run --user --unit=lr-bztop-studio --working-directory="$PWD" --setenv=PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin" /usr/bin/python3 .claude/skills/studio/scripts/studio.py page --no-browser`
+- Log: `journalctl --user -u lr-bztop-studio -f`. Stop: `systemctl --user stop
+  lr-bztop-studio`. It does not start again with the computer; conversations
+  resume when the page is started by hand.

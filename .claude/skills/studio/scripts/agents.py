@@ -352,7 +352,8 @@ class Agent:
             return 'No answer: the owner stopped this. Do not go on.'
         finally:
             self.office.asking.pop(number, None)
-            self.set_state('working')
+            if self.client:                     # not if it was closed
+                self.set_state('working')
 
     async def show(self, picture='', text='', show=None):
         name = talk.keep_picture(places.ROOT / picture) if picture else ''
