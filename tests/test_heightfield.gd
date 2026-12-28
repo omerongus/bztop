@@ -64,6 +64,7 @@ func test_fog_hides_behind_a_rise() -> void:
 	var grid := FogGrid.new(Rect2(0, 0, 500, 50), 50.0)
 	grid.ground = PackedFloat32Array([0, 0, 0, 120, 0, 0, 0, 0, 0, 0])
 	grid.reveal(Vector2(25, 25), 500.0)
+	grid.commit()
 	assert_true(grid.is_visible(Vector2(175, 25)), "the rise itself")
 	assert_false(grid.is_visible(Vector2(275, 25)), "behind it")
 

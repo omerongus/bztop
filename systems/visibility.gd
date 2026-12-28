@@ -17,8 +17,8 @@ const GROUP := "visibility"
 
 ## Grid cell size in px.
 @export var cell_size := 50.0
-## Seconds between sight passes; passes alternate between the teams, so each
-## team's fog refreshes every 2 x update_interval.
+## Seconds a sight pass takes, a few units per frame; passes alternate between
+## the teams, so each team's fog refreshes every 2 x update_interval.
 @export var update_interval := 0.12
 ## Ground area covered (set from MatchSystems.map_bounds).
 @export var area := Rect2(-2000, -1200, 4000, 2400)
@@ -28,7 +28,11 @@ var sight_scale := 1.0
 
 ## Team.Id -> FogGrid.
 var grids := {}
-var _timer := 0.0
+## Team of the pass under way, and its units still to look.
+var _team := Team.Id.BLUE
+var _queue: Array[Node] = []
+## Units that look per frame in this pass.
+var _batch := 1
 ## Index into TEAMS of the team refreshed next.
 var _next := 0
 
@@ -93,26 +97,35 @@ func grid(team: Team.Id) -> FogGrid:
 
 
 func _physics_process(delta: float) -> void:
-	_timer -= delta
-	if _timer > 0.0:
-		return
-	_timer = update_interval
-	var team := TEAMS[_next]
-	_next = (_next + 1) % TEAMS.size()
-	refresh(team)
+	for i in mini(_batch, _queue.size()):
+		_look(_queue.pop_back())
+	if _queue.is_empty():
+		_finish_pass()
+		_start_pass(TEAMS[_next], maxi(1, roundi(update_interval / delta)))
+		_next = (_next + 1) % TEAMS.size()
 
 
-## Recomputes what `team` sees now.
-func refresh(team: Team.Id) -> void:
-	var g := grid(team)
-	g.begin_pass()
-	for node in get_tree().get_nodes_in_group(Unit.ALL_GROUP):
-		var unit := node as Unit
-		if unit and unit.team == team and unit.stats:
-			g.reveal(unit.global_position, unit.stats.vision_radius * Terrain.sight_multiplier(unit.terrain)
-				* Terrain.sight_bonus(Terrain.height_at(get_tree(), unit.global_position))
-				* unit.vision_multiplier * sight_scale)
-	updated.emit(team)
+## Starts a pass of `team` that takes `frames` frames.
+func _start_pass(team: Team.Id, frames: int) -> void:
+	_team = team
+	_queue = get_tree().get_nodes_in_group(Unit.ALL_GROUP)
+	_batch = ceili(_queue.size() / float(frames))
+
+
+func _finish_pass() -> void:
+	grid(_team).commit()
+	updated.emit(_team)
+
+
+## Adds what `node` sees to the pass, if it is a unit of the pass's team.
+func _look(node: Variant) -> void:
+	if not is_instance_valid(node):
+		return  # it died during the pass
+	var unit := node as Unit
+	if unit and unit.team == _team and unit.stats:
+		grid(_team).reveal(unit.global_position, unit.stats.vision_radius * Terrain.sight_multiplier(unit.terrain)
+			* Terrain.sight_bonus(Terrain.height_at(get_tree(), unit.global_position))
+			* unit.vision_multiplier * sight_scale)
 
 
 func _build_blockers() -> void:
@@ -133,6 +146,7 @@ func _fill_blockers(g: FogGrid) -> void:
 			var center := g.center_of(Vector2i(x, y))
 			if _blocks_sight(center):
 				g.set_blocker(center)
+	g.forget_views()
 
 
 func _blocks_sight(point: Vector2) -> bool:

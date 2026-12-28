@@ -17,6 +17,8 @@ const FRAME := 7.0
 const HEADER := HudHeader.HEIGHT + 2.0
 ## Seconds the radar sweep takes to cross the map.
 const SWEEP_TIME := 4.0
+## Seconds between redraws: the map draws every unit and scrap piece.
+const REDRAW_INTERVAL := 0.06
 
 ## World area shown (set from MatchSystems.map_bounds).
 @export var map_bounds := Rect2(-2000, -1200, 4000, 2400)
@@ -37,6 +39,8 @@ const DRAG_THRESHOLD := 4.0
 
 ## Active pings: [{position, age, urgent}].
 var _pings: Array[Dictionary] = []
+## Seconds until the next redraw.
+var _redraw_wait := 0.0
 ## Whether the left button is held on the minimap.
 var _dragging := false
 ## Minimap position where the left press started.
@@ -106,7 +110,10 @@ func _process(delta: float) -> void:
 	for ping in _pings:
 		ping.age += delta
 	_pings = _pings.filter(func(p): return p.age < PING_TIME)
-	_canvas.queue_redraw()
+	_redraw_wait -= delta
+	if _redraw_wait <= 0.0:
+		_redraw_wait = REDRAW_INTERVAL
+		_canvas.queue_redraw()
 
 
 func _on_gui_input(event: InputEvent) -> void:
