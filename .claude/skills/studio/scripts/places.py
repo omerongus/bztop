@@ -23,6 +23,10 @@ def files():
     return folder
 
 
+def read(path, default):
+    return json.loads(path.read_text()) if path.exists() else default
+
+
 def write(path, data):
     """Replace a JSON file in one step, so a crash never leaves half of it."""
     path.parent.mkdir(parents=True, exist_ok=True)

@@ -52,12 +52,13 @@ export function text(source) {
 }
 function inline(source) {
   const out = [];
-  const found = /`([^`]+)`|\*\*([^*]+)\*\*|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g;
+  const found = /`([^`]+)`|\*\*([^*]+)\*\*|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|(?<![*\w])\*([^*\s][^*]*)\*(?![*\w])/g;
   let at = 0;
   for (const m of source.matchAll(found)) {
     out.push(source.slice(at, m.index));
     if (m[1]) out.push(el('code', { textContent: m[1] }));
     else if (m[2]) out.push(el('strong', { textContent: m[2] }));
+    else if (m[5]) out.push(el('em', { textContent: m[5] }));
     else out.push(el('a', { textContent: m[3], href: m[4], target: '_blank', rel: 'noopener noreferrer' }));
     at = m.index + m[0].length;
   }

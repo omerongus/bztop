@@ -1,0 +1,22 @@
+/* The Tasks module. */
+.module-tasks { max-width: 1000px; }
+.module-tasks > header { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.module-tasks > header h1 { margin: 0; }
+.module-tasks section { margin: 22px 0; }
+.module-tasks .task { display: grid; grid-template-columns: 20px 34px minmax(0, 1fr) auto; gap: 8px;
+                      align-items: start; padding: 7px 0; border-top: 1px solid var(--line); }
+.module-tasks .task input { margin: 4px 0 0; }
+.module-tasks .number { color: var(--dim); font-variant-numeric: tabular-nums; }
+.module-tasks .title { background: none; border: 0; padding: 0; text-align: left; font: inherit;
+                       color: inherit; cursor: pointer; }
+.module-tasks .title p { margin: 0; }
+.module-tasks .done .title { color: var(--dim); }
+.module-tasks .tags span { margin-left: 8px; font-size: 13px; }
+.module-tasks .who { color: var(--good); }
+.module-tasks .yours { color: var(--main); }
+.module-tasks .open { background: var(--panel); margin: 0 -12px; padding: 0 12px 12px; border-radius: 8px; }
+.module-tasks .body { margin-left: 70px; }
+.module-tasks .body p { margin: 4px 0; }
+.module-tasks .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.module-tasks .row input[type=text] { flex: 1; min-width: 200px; }
+.module-tasks textarea { width: 100%; }

@@ -100,7 +100,8 @@ class Agent:
             self.say('you', text=text, pictures=list(pictures), attach=attach)
         content = []
         if attach:
-            text = (f'[In the module "{self.about.get("module")}" the owner '
+            where = attach.get('module') or self.about.get('module')
+            text = (f'[In the module "{where}" the owner '
                     f'is pointing at: {attach["text"]}]\n\n{text}')
         if text.strip():
             content.append({'type': 'text', 'text': text})
