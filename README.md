@@ -49,7 +49,7 @@ Snipe an enemy driver through the hatch and the tank is yours, disguised in the 
 
 ## Play it
 
-Skirmish, the tutorial, the campaign and online 1v1 all work end to end. The Brood art is a placeholder, and a second human faction is being designed ([docs/design/factions.md](docs/design/factions.md)). To play:
+Skirmish, the tutorial, the campaign and online 1v1 all work end to end. A second human faction is planned ([docs/design/factions.md](docs/design/factions.md)). To play:
 
 1. Install [Godot 4.8](https://godotengine.org/).
 2. Clone this repository and open its folder in Godot.

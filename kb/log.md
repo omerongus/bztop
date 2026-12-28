@@ -9,7 +9,52 @@
 - Tests: 282 of 282. Web build: menu, match, rebinding, 1v1, co-op with a
   desktop host, Firefox fullscreen.
 - Pending: a playtest by hand (balance, on foot, sliders, a real GPU, two
-  monitors) and online between two homes (TODO 1.1, 1.4). Not pushed.
+  monitors), Core Guard against the Brood (TODO 5.2), and online between two homes (TODO 1.1, 1.4). Not pushed.
+
+## 2026-12-27 (skulls and spikes) - 6.1, draft rejected by the owner
+- Tried: chitin growing from the shoulders over the back of the skull (Stalker,
+  Brute, Gorger), covering 20 % or 50 % of it, together with legs without hooks
+  and fewer flank ribs. Owner's answer (question 4): keep it as it was. The
+  draft is undone; the art is that of 8e4c9f4.
+- So "fuse the skull into the body", asked for by the art reviewers, is dropped.
+- The question mixed skull and spikes, so it does not tell whether smoother legs
+  alone would be welcome.
+- Owner: the Brood should be slim, not bulky; no bigger sac; legs and ribs stay
+  (docs/design/factions.md).
+- Measured (mean luminance 0-255, game size): chitin 37-47, as dark as rubble 39,
+  lake 42, high ground 46, rock 52; swamp 66, plain ground 24.
+- Lighter chitin (two ramps, 'lift' and 'strong') shown on four terrains: owner
+  keeps it as it is (question 5).
+- Built, chosen by the owner (questions 6 and 7): the Skitter's fingers splay
+  28 degrees, the Brute's scythes open 12 degrees. Exported (only those two).
+- Checked in Godot 4.8 with the game's shaders (still moments, not a match).
+  Tests: game 264 of 264, workbench 27 of 27.
+- Faster than the whole export (90 s): `sf.py export skitter brute --damage -o
+  assets/gfx/sprites` and `sf.py icons -o assets/gfx/icons`.
+- Leaner Brute, chosen by the owner (question 8): `BRUTE_WIDTH = .8`. Its team
+  colour went from 17.3 % to 14.6 % (heading 0; the tests ask for 14 %), so any
+  further cut needs longer plates. Exported; same checks and results as above.
+- 6.1 closed in TODO.md; the new art was never seen in a running match.
+- Owner: the Bulwark Pact (6.2, and 6.3 with it) goes last; first balance the
+  Core Guard against the Brood (5.2).
+
+## 2026-12-27 (breathing glow) - Workbench polish and the owner's note #2
+- Workbench: a note sent while no `--wait` was running was never shown to the
+  agent (each `--wait` took what was there as already seen). Now a read list
+  shared by all commands; also `--reply`, `--film`, moving pictures, `--at` with
+  a negative X, "last commit" follows new commits. Previews add the glow on top
+  of the sprite, as the game does.
+- Brood: material `glowhide` (back plates, Skitter's hide, Pit's petals) glows
+  and the unit's whole glow breathes: `BREATH` in palette.py -> `breath` in the
+  sprite's JSON -> `UnitVisual.breath()`. Units are out of step.
+- The glow adds one shade darker than the hide, or it bleaches to white and the
+  side's colour is lost.
+- Checked in Godot 4.8 (sheets with the game's shaders and `UnitVisual.breath`,
+  not a running match): six units, blue and red, undamaged and damaged.
+- Tests: game 264 of 264, workbench 27 of 27. Page: Chromium only.
+- Owner chose the soft glow (question 3), which is what is built and exported.
+- Pending in 6.1: fuse the skull into the body, fewer spikes, lumpier team
+  sac, body brighter than the ground, Skitter's fingers, Brute's scythes.
 
 ## 2026-12-27 (Brood team colour) - First step of 6.1
 - Skull lines, back plates and torn petals in team-coloured hide; owner
@@ -21,9 +66,6 @@
 - Fixed: a second `Studio` in one process could reuse the old part lists of an
   earlier one (`library_at`); it made a test depend on the order.
 - Tests: game 263 of 263, workbench 21 of 21.
-- Open owner note (docs/design/art-notes/brute.json #2), not started: the back
-  plates glow in the team colour and dim slowly, like breathing. The game's
-  glow layer is a fixed additive sheet today (unit_visual.gd, `_paint_glow`).
 - Pending in 6.1: fuse the skull into the body, fewer spikes, lumpier team
   sac, body brighter than the ground, Skitter's fingers, Brute's scythes.
 

@@ -68,7 +68,11 @@ open; choices in `kb/decisions/2026-12-27-todo-owner-calls.md`.
 
 - [x] **5.1** Skirmish: the free respawned tank drops 50 scrap per death, so
   dying creates scrap. Endless already fixed this. S. (owner) *endless.md*
-- [x] **5.2** Balance pass over the `.tres` data. M. *Issue #8*
+- [ ] **5.2** Balance pass over the `.tres` data, Core Guard against the Brood
+  first. M. Comes before 6.2. *Issue #8*
+  **Done:** a first pass on the Core Guard's own units, and directional damage
+  on the Brood. **Left:** Core Guard against the Brood, where every tank wins
+  at equal scrap. *kb/experiments/2026-12-27-balance-duels.md*
 - [x] **5.3** Directional damage: Brood weak points, Brute front armour. M.
   *campaign.md*
 - [x] **5.4** On foot is top-down only now: review whether sniping hatches and
@@ -79,17 +83,18 @@ open; choices in `kb/decisions/2026-12-27-todo-owner-calls.md`.
 
 ## 6. Content
 
-- [ ] **6.1** Final Brood art; the current set is a placeholder. L.
-  *DEVELOPMENT.md, Next*
-- [ ] **6.2** Second human faction (the Bulwark Pact): faction data, a smaller
-  roster, a picker in the menus. L. *factions.md*
-- [ ] **6.3** Its campaign, and later the Brood's. L, after 6.2. *factions.md*
+- [x] **6.1** Final Brood art. Reviewed with the owner on the art workbench;
+  still to be seen in a running match. *factions.md, kb/log.md*
 - [ ] **6.4** More skirmish maps: there are two. M. *Issue #9*
 - [ ] **6.5** Music: there is none. Synthesized like the effects, or licensed
   tracks. M. (owner) *New*
 - [ ] **6.6** A pilot moment (bail out, steal a tank) in a campaign mission. S-M.
   *campaign.md*
 - [ ] **6.7** A 67 reference. S. (owner) *Issue #63*
+- [ ] **6.2** Second human faction (the Bulwark Pact): faction data, a smaller
+  roster, a picker in the menus. L. Last on purpose: heavy work, and the two
+  factions we have must be balanced first (5.2). *factions.md*
+- [ ] **6.3** Its campaign, and later the Brood's. L, after 6.2. *factions.md*
 
 ## 7. Housekeeping
 
@@ -110,4 +115,5 @@ open; choices in `kb/decisions/2026-12-27-todo-owner-calls.md`.
 1. **1.1-1.3** and **2.1**: be sure v0.1.5 is solid and stays that way.
 2. **3.1-3.5**: small changes that every player sees.
 3. **4.1-4.3** or **5.1-5.2**: more depth in the modes that already exist.
-4. **6.x**: large content, on top of a stable base.
+4. **6.4-6.7**: more content, on top of a stable base.
+5. **6.2-6.3**: the second human faction, once **5.2** is done.

@@ -547,7 +547,7 @@
   "x": null,
   "y": null,
   "text": "This could be the glowing parts, glowing in the team color. With some breathe like dimming. ",
-  "done": false,
+  "done": true,
   "parts": [
    {
     "src": "brood.py:408",
@@ -1439,6 +1439,7 @@
    ]
   ],
   "values": {},
-  "picture": "brute-2.png"
+  "picture": "brute-2.png",
+  "reply": "Built for the whole faction: back plates, the hide on the Skitter and the petals of the Spawning Pit glow and breathe, each unit out of step. The skull lines stay still. See question 3 for how strong."
  }
 ]

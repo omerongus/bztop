@@ -50,6 +50,7 @@ $W --notes brute                                  # open notes from the owner: r
 $W brute --shot a.png                             # last commit against the working files
 $W brute --shot a.png --set 'skull width=12'      # try a value; no file changes
 $W brute --shot a.png --sweep 'team sac=4,6,8'    # compare values in one picture
+$W brute --shot a.png --film                      # a glow that breathes: four moments of it
 $W brute --at 25,-4                               # which source lines draw that spot
 $W brute --set 'skull width=12' --save            # write the value into the part list
 ```
@@ -67,7 +68,9 @@ $W brute --ask 'Which skull?' --sweep 'skull width=6,9,12' --wait
 $W brute --ask 'Which draft?' --picture claws.png --picture jaws.png --wait   # different designs, from --shot
 ```
 
-`--wait` ends when the owner clicks a picture or leaves a note, and prints it: run it in the background and you are told when there is an answer. The owner can also draw on the unit, mark a spot, attach slider values or paste a reference picture. `--notes` lists all of that with the picture files: **open them**, the drawing says more than the text. Notes live in `docs/design/art-notes/`, so commit them; questions (`.workbench/`) are not kept in git, so record a decision that matters in `docs/design/factions.md`. The owner ticks notes off.
+`--wait` ends when the owner clicks a picture or leaves a note, and prints it: run it in the background and you are told when there is an answer. The owner often sends more right after, so start it again while you work. Nothing gets lost in between: **every agent command prints, at its end, the notes and answers no command has printed yet** (kept in `.workbench/read.json`), so read the whole output. The page shows the owner which notes were read. Answer a note with `$W brute --reply 2 'Built, see question 3'`; it appears under the note.
+
+Units whose glow breathes (material `glowhide`) move on the page and in `--ask` pictures. The owner can also draw on the unit, mark a spot, attach slider values or paste a reference picture. `--notes` lists all of that with the picture files: **open them**, the drawing says more than the text. Notes live in `docs/design/art-notes/`, so commit them; questions (`.workbench/`) are not kept in git, so record a decision that matters in `docs/design/factions.md`. The owner ticks notes off.
 
 How it fits together: `Library` is the part lists of one version, `Studio` draws and remembers baked sprites with the same `Scene` as `sf.py`, `report` is the drawing commands, `ask` and `wait` the questions, `Handler` and `workbench.html` are the page. Tests: `tests/test_workbench.py`.
 

@@ -149,7 +149,7 @@ A salvage army's field console, built in code and restyled in one place: `HudThe
   - `BroodExpansion` grows new pits at `Expand*` markers.
   - Gorgers harvest like Harvesters and unload into pits and the Hive (a `DropOff` on Brood buildings). A pit stores what it is fed and, after a gestation, hatches a Skitter per `scrap_per_skitter`, at most `fed_cap` alive.
   - Weapons can **wind up** (`WeaponData.windup`). The unit flashes before the shot leaves; the Skitter bite uses it.
-  - The Brood art is still a placeholder; [`design/factions.md`](design/factions.md) holds the faction plans.
+  - [`design/factions.md`](design/factions.md) holds the faction plans and what was decided about the Brood's look.
 - Onboarding & clarity: the **tutorial** (`tutorial/`, TUTORIAL in the main menu) replaces in-match tips: missions (`TutorialMission` .tres, steps `TutorialStep`) played on `world/tutorial_map.tscn` by the `TutorialDirector`, which runs each step's action (`TutorialActions`: spawn target hulls, grant scrap) and advances when its goal holds (`TutorialChecks`: reach a marker, destroy targets, deploy, build, carry scrap...). Four missions: Basic Training (drive, shoot, mortar, mines), Base and Scrap (deploy, Harvester, carry scrap), Command (Factory, tanks, Q/F/H/G orders, a raid, Constructor and Gun Tower), Pilot (get out, steal a tank, destroy the enemy Foundry); in the tutorial the mission, not the match, decides when it's over. `TutorialPanel` (HUD) shows the step and keys, `CommandOverlayVisual` the amber OBJECTIVE marker, `MissionCompleteScreen` next / replay / main menu; progress is saved (`gameplay/tutorial_done`). Foundries are labelled YOUR/ENEMY FOUNDRY, and their rings UNLOAD SCRAP and REPAIR + REARM; scrap fields are labelled. Shots are tinted by team colour, map-edge walls (`Block.Style.BOUNDARY`) are dark and striped, rocks are brown and bevelled, units draw above buildings. `AlertMonitor` also warns when 100+ scrap sits unspent with an idle Foundry.
 - Terrain (`world/terrain/`, `data/terrain/*.tres`): a `TerrainType` resource defines a kind of ground — speed multiplier, spread penalty for shots fired from it (negative = steadier), shot range and AI sight multipliers, and passability (`OPEN`, `BLOCKS_MOVEMENT` = water: shots and sight pass over, `BLOCKS_ALL` = mountains). `TerrainZone` paints one type as a polygon (altitude is separate, see Relief); blocking zones build their own collider (`Layers.WORLD` or `Layers.WATER`) and must sit under `Nav` so paths avoid them. `Terrain.at(tree, point)` returns the ground at a point; each `Unit` applies it every frame to its `HoverMotor` and weapons. The HUD shows the terrain under your tank; the minimap draws the zones.
 
@@ -192,7 +192,6 @@ A salvage army's field console, built in code and restyled in one place: `HudThe
 - Endless siege, solo or online co-op: generated sectors with chokepoints, a Lift Point to move on with what fits in its ring, and run upgrades.
 
 **Next:**
-- Final Brood art.
 - The second human faction and its campaign (see [`design/factions.md`](design/factions.md)).
 - An internet playtest of online 1v1.
 - A playtest by hand of the 2026-12-27 balance.

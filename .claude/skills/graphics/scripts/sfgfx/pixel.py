@@ -83,6 +83,8 @@ def colour(p, team=None, worn=True, damage=0):
         m, s = C.MATERIALS[i - 1], p.mat == i
         if m in C.TEAM_PAINT:
             rgb[s] = np.array(C.KEY_RAMP if team == C.TEMPLATE else C.TEAM[team or 'blue'])[level[s]]
+            if m == 'glowhide':
+                glow = glow | s
         elif m in ('pit', 'bladed'):
             rgb[s] = C.PIT
         elif m in C.LIGHTS:
@@ -113,8 +115,19 @@ def colour(p, team=None, worn=True, damage=0):
         rgb[burn & (depth < edge + .05)] = C.CHIP_PRIMER
         rgb[burn & (depth < edge)] = np.array(C.RAMPS['char'])[np.clip(level + 1, 0, 4)][burn & (depth < edge)]
         dead = glow & (p.chips < (0, .40, .58)[damage])
-        rgb[dead], glow = C.PIT, glow & ~dead
+        rgb[dead & (p.mat != C.ID['glowhide'])], glow = C.PIT, glow & ~dead     # hide goes dull, not black
     return rgb / 255, glow
+
+
+def light_of(p, rgb, glow, team=None):
+    """What the glowing pixels add on top of the sprite. Hide adds a shade darker than its own, or its
+    highlights would bleach to white and lose the side's colour."""
+    lit = rgb * glow[..., None]
+    ramp = np.array(C.KEY_RAMP if team == C.TEMPLATE else C.TEAM[team or 'blue']) / 255
+    hide = glow & (p.mat == C.ID['glowhide'])
+    for i in range(1, len(ramp)):
+        lit[hide & (np.abs(rgb - ramp[i]).max(2) < 1e-6)] = ramp[i - 1]
+    return lit
 
 
 def edges(solid):
@@ -149,7 +162,7 @@ def frame(p, team=None, worn=True, damage=0):
         out[p.solid, :3] = wet[p.solid]
     g = np.zeros_like(out)
     lit = glow & p.solid
-    g[lit, :3], g[lit, 3] = rgb[lit], 1
+    g[lit, :3], g[lit, 3] = light_of(p, rgb, glow, team)[lit], 1
     return (out * 255).round().astype('uint8'), (g * 255).round().astype('uint8')
 
 

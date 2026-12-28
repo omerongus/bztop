@@ -11,7 +11,11 @@ For agents, one command, one picture and a few lines of text:
   workbench.py brute --shot a.png --sweep 'team sac=4,6,8'   compare values
   workbench.py brute --set 'skull width=12' --save      write it to the code
   workbench.py brute --at 25,-4                         what draws that spot
+  workbench.py brute --shot a.png --film                the glow through a breath
   workbench.py --notes [KEY]                            open review notes
+  workbench.py brute --reply 2 'Built, have a look'     answer a note
+
+Every one of these also prints what the owner sent since the last command.
 
 To ask the owner, who answers on the page by clicking a picture:
   workbench.py brute --ask 'Which skull?' --sweep 'skull width=6,9,12' --wait
@@ -85,6 +89,8 @@ CACHE_BYTES = 600e6                         # baked sprites kept in memory
 TEAMS = ('blue', 'red')
 DAMAGE = ('fine', 'hurt', 'critical')
 TILE = 768                                  # width of a --shot picture's half
+MOTION = 30                                 # pictures in one breath, when it moves
+FILM = (0, .2, .33, .5)                     # moments of --film, in breaths
 RULER = 10                                  # game px between ruler marks
 PAPER, INK, FAINT = (8, 14, 9), (255, 189, 66), (127, 176, 136)
 
@@ -258,13 +264,17 @@ class Studio:
         """view() for the page: a dict with the picture as base64 PNG."""
         image, place, seen = self.view(*args, **kw)
         out = io.BytesIO()
-        image.save(out, 'png')
+        save_picture(image, out)
         return {'png': base64.b64encode(out.getvalue()).decode(),
                 'place': place, 'knobs': seen}
 
     def view(self, key, view, ref='', team='blue', heading=0.0,
-             ground='plain', damage=0, values=None):
-        """(picture, where the unit is on it or None, {knob: (value, lo, hi)})"""
+             ground='plain', damage=0, values=None, moments=None):
+        """(picture, where the unit is on it or None, {knob: (value, lo, hi)})
+
+        With moments (in breaths) and a unit that breathes, the picture is a
+        list, one per moment.
+        """
         lib = self.library(ref)
         pool_name, pool = lib.find(key)
         knobs.seen.clear()
@@ -288,10 +298,16 @@ class Studio:
             knobs.overrides.clear()
         prop = pool_name == 'Props'
         if view == 'close':
-            image, place = self.close(entry[key], team, heading, damage, prop)
+            sc, place = self.close(entry[key], team, heading, damage, prop)
         else:
-            image, place = self.field(entry, view, ground, damage, prop)
-        return scenes.image(image), place, seen
+            sc, place = self.field(entry, view, ground, damage, prop)
+        if moments and any(item[5] is not None for item in sc.items):
+            period = palette.BREATH[0]
+            image = [scenes.image(a)
+                     for a in sc.film([m * period for m in moments], PX)]
+        else:
+            image = scenes.image(sc.render(PX))
+        return image, place, seen
 
     def measure(self, key, ref='', values=None):
         """The unit alone at game size, heading 0: colours and materials."""
@@ -322,8 +338,8 @@ class Studio:
         sc.unit(hull, top, cx, cy, heading, None if prop else team, glow=.5,
                 lamps=False, damage=damage)
         # Sprites are stamped on whole art px, so that is where the origin is.
-        return sc.render(PX), {'x': round(cx) * PX, 'y': round(cy) * PX,
-                               'k': scale * PX, 'heading': heading}
+        return sc, {'x': round(cx) * PX, 'y': round(cy) * PX,
+                    'k': scale * PX, 'heading': heading}
 
     def field(self, entry, view, ground, damage, prop):
         w, h = GAME
@@ -351,7 +367,7 @@ class Studio:
                     None if prop else TEAMS[(i + i // cols) % 2],
                     aim=a + 25 * (top is not None), glow=.36, lamps=False,
                     damage=damage)
-        return sc.render(PX), None
+        return sc, None
 
     def parts_at(self, key, *points):
         """What draws these points of the unit, one entry per source line:
@@ -437,6 +453,15 @@ def parse_set(key, text, seen):
     return full, values
 
 
+def save_picture(image, out):
+    """One picture, or a list as an animated PNG that lasts one breath."""
+    if isinstance(image, list):
+        image[0].save(out, 'png', save_all=True, append_images=image[1:],
+                      duration=palette.BREATH[0] * 1000 / len(image), loop=0)
+    else:
+        image.save(out, 'png')
+
+
 def enlarged(image, width):
     k = width // image.width
     return image.resize((image.width * k, image.height * k), Image.NEAREST)
@@ -478,14 +503,22 @@ def _run(item):
 
 
 def tiles_of(studio, key, columns, view, options, across=2):
-    """Close-up over game size for each (title, ref, values)."""
+    """Close-up over game size for each (title, ref, values, moments): a
+    picture, or a list of them if it moves."""
     width = TILE * 2 // across
 
     def draw(column):
-        title, ref, values = column
+        title, ref, values, moments = column
         close, place, _ = studio.view(key, 'close', ref, values=values,
-                                      **options)
-        field = studio.view(key, view, ref, values=values, **options)[0]
+                                      moments=moments, **options)
+        field = studio.view(key, view, ref, values=values, moments=moments,
+                            **options)[0]
+        if isinstance(close, list):
+            tiles = [joined(title, place, *pair) for pair in zip(close, field)]
+            return tiles if len(tiles) > 1 else tiles[0]
+        return joined(title, place, close, field)
+
+    def joined(title, place, close, field):
         close = rulers(enlarged(close, width), place, width // close.width)
         field = enlarged(field, width)
         tile = Image.new('RGB', (width, close.height + field.height + 28),
@@ -554,20 +587,22 @@ def report(a):
         options = {'team': a.team, 'heading': a.heading, 'ground': a.ground,
                    'damage': DAMAGE.index(a.damage)}
         view = 'lineup' if a.lineup else 'game'
+        # The owner sees it move; an agent gets one still, or --film.
+        moving = [i / MOTION for i in range(MOTION)] if a.ask else None
         tried = ', '.join(f'{k.split("/")[1]} = {v:g}'
                           for k, v in values.items())
         if a.sweep:
             name, numbers = parse_set(key, a.sweep, seen)
             short = name.split('/')[1]
-            columns = [(f'{short} = {v:g}', '', {**values, name: v})
+            columns = [(f'{short} = {v:g}', '', {**values, name: v}, moving)
                        for v in numbers]
             across = min(3, max(2, len(columns)))
-            for title, _, v in columns:
+            for title, _, v, _ in columns:
                 print(f'{title}: {describe(*studio.measure(key, "", v))}')
         else:
-            columns = [(f'before: {a.before}', a.before, {}),
+            columns = [(f'before: {a.before}', a.before, {}, moving),
                        ('now' + (f', trying {tried}' if tried else ''), '',
-                        values)]
+                        values, moving)]
             try:
                 old = studio.measure(key, a.before)
             except ValueError as e:         # a unit newer than that commit
@@ -579,13 +614,18 @@ def report(a):
             if old:
                 print('before:', describe(*old))
             print('now:', describe(*studio.measure(key, '', values), old))
+            if a.film:
+                if not hull().breathes:
+                    raise ValueError(f'The glow of {key} does not move.')
+                columns = [(f'now, {m:.0%} of a breath', '', values, [m])
+                           for m in FILM]
         tiles = tiles_of(studio, key, columns, view, options, across)
         if a.shot:
             a.shot.parent.mkdir(parents=True, exist_ok=True)
             sheet(tiles, across).save(a.shot)
             print('picture:', a.shot)
         if a.ask:
-            ask(key, a.ask, [(title, v, tile) for (title, _, v), tile
+            ask(key, a.ask, [(title, v, tile) for (title, _, v, _), tile
                              in zip(columns, tiles)])
         for name, (v, lo, hi) in seen.items():
             print(f'knob: {name.split("/")[1]} = {v:g} ({lo:g} to {hi:g})')
@@ -656,6 +696,62 @@ def add_note(studio, q, folder=None):
     return notes + [note]
 
 
+def load_read():
+    """What an agent has been shown: {'notes': ['brute 2'], 'answers': [1]}.
+    Kept between commands, so nothing is missed while none is running."""
+    path = ASKED / 'read.json'
+    if not path.exists():
+        return {'notes': [], 'answers': []}
+    return json.loads(path.read_text())
+
+
+def save_read(read):
+    write(ASKED / 'read.json', json.dumps(read) + '\n')
+    write(ASKED / '.gitignore', '*\n')
+
+
+def note_name(key, note):
+    return f'{key} {note["id"]}'
+
+
+def tell_news():
+    """Print the notes and answers no command has printed yet. True if any."""
+    read, found = load_read(), False
+    for q in load_questions():
+        if q['answer'] and q['id'] not in read['answers']:
+            print_answer(q)
+            read['answers'].append(q['id'])
+            found = True
+    for path in sorted(NOTES.glob('*.json')):
+        key = path.stem
+        for n in load_notes(key):
+            if not n['done'] and note_name(key, n) not in read['notes']:
+                print_note(key, n)
+                read['notes'].append(note_name(key, n))
+                found = True
+    if found:
+        sys.stdout.flush()      # printed first: better twice than never
+        save_read(read)
+    return found
+
+
+def notes_for_page(key):
+    """The unit's notes, each with whether an agent has read it."""
+    read = load_read()['notes']
+    return [{**n, 'read': note_name(key, n) in read} for n in load_notes(key)]
+
+
+def reply_to(key, number, text):
+    """Answer a note; the owner sees it under the note on the page."""
+    notes = load_notes(key)
+    found = [n for n in notes if n['id'] == number]
+    if not found:
+        raise ValueError(f'{key} has no note #{number}.')
+    found[0]['reply'] = text
+    save_notes(key, notes)
+    print(f'The owner sees it under {key} #{number}.')
+
+
 def load_questions():
     path = ASKED / 'questions.json'
     return json.loads(path.read_text()) if path.exists() else []
@@ -674,7 +770,10 @@ def ask(key, text, options):
     listed = []
     for i, (title, values, picture) in enumerate(options):
         name = f'question-{number}-{i}.png'
-        picture.save(ASKED / name)
+        if getattr(picture, 'is_animated', False):
+            picture.save(ASKED / name, save_all=True)
+        else:
+            save_picture(picture, ASKED / name)
         listed.append({'title': title, 'values': values, 'picture': name})
     save_questions(questions + [{'id': number, 'key': key, 'text': text,
                                  'options': listed, 'answer': None}])
@@ -695,46 +794,49 @@ def print_answer(q):
 
 
 def wait(port):
-    """Block until the owner answers a question or leaves a note."""
+    """Block until there is an answer or a note no command has printed yet.
+    One that came in before this started ends it at once."""
+    if tell_news():
+        return
     try:
         socket.create_connection(('127.0.0.1', port), 1).close()
     except OSError:
         print('The page is not running, so nobody can answer. Start it in '
               'another process: workbench.py KEY', flush=True)
-
-    def state():
-        notes = {(p.stem, n['id']) for p in NOTES.glob('*.json')
-                 for n in load_notes(p.stem)}
-        return notes, {q['id'] for q in load_questions() if q['answer']}
-    notes, answered = state()
-    while True:
+    while not tell_news():
         time.sleep(1)
-        now = state()
-        for q in load_questions():
-            if q['id'] in now[1] - answered:
-                print_answer(q)
-        for key in {k for k, _ in now[0] - notes}:
-            print_notes(key)
-        if now[1] - answered or now[0] - notes:
-            return
 
 
 def print_notes(key):
-    keys = [key] if key else sorted(p.stem for p in NOTES.glob('*.json'))
-    for k in keys:
+    """All questions and open notes of a unit (or of all), read before or not."""
+    read = load_read()
+    for q in load_questions():
+        if key in (None, q['key']):
+            print_answer(q)
+            if q['answer'] and q['id'] not in read['answers']:
+                read['answers'].append(q['id'])
+    for k in [key] if key else sorted(p.stem for p in NOTES.glob('*.json')):
         for n in load_notes(k):
-            if n['done']:
-                continue
-            at = '' if n['x'] is None else f' at ({n["x"]}, {n["y"]})'
-            print(f'{k} #{n["id"]} {n["date"]} on {n["commit"]}{at}: '
-                  f'{n["text"]}')
-            for p in n['parts']:
-                print(f'    {p["src"]}  {p["mat"]}  {p["code"]}')
-            for name, v in n.get('values', {}).items():
-                print(f'    with {name} = {v:g}')
-            for kind in ('picture', 'reference'):
-                if kind in n:
-                    print(f'    {kind}: {NOTES / n[kind]}')
+            if not n['done']:
+                print_note(k, n)
+                if note_name(k, n) not in read['notes']:
+                    read['notes'].append(note_name(k, n))
+    save_read(read)
+
+
+def print_note(key, n):
+    at = '' if n['x'] is None else f' at ({n["x"]}, {n["y"]})'
+    print(f'note {key} #{n["id"]} {n["date"]} on {n["commit"]}{at}: '
+          f'{n["text"]}')
+    for p in n['parts']:
+        print(f'    {p["src"]}  {p["mat"]}  {p["code"]}')
+    for name, v in n.get('values', {}).items():
+        print(f'    with {name} = {v:g}')
+    for kind in ('picture', 'reference'):
+        if kind in n:
+            print(f'    {kind}: {NOTES / n[kind]}')
+    if n.get('reply'):
+        print(f'    replied: {n["reply"]}')
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -785,7 +887,8 @@ class Handler(BaseHTTPRequestHandler):
             page = (HERE / 'workbench.html').read_bytes()
             self.reply(page, 'text/html; charset=utf-8')
         elif url.path == '/version':
-            self.reply(hash(frozenset(st.stamps().items())))
+            head = git('rev-parse', 'HEAD')     # "last commit" moves with it
+            self.reply(str(hash((head, frozenset(st.stamps().items())))))
         elif url.path == '/setup':
             lists = [str((SFGFX / f'{m}.py').relative_to(ROOT)) for m in LISTS]
             log = git('log', '-20', '--format=%h%x09%ad %s', '--date=short',
@@ -805,11 +908,13 @@ class Handler(BaseHTTPRequestHandler):
                               float(q.get('heading', 0)),
                               q.get('ground', 'plain'),
                               int(q.get('damage', 0)),
-                              json.loads(q.get('knobs', '{}')))
+                              json.loads(q.get('knobs', '{}')),
+                              [i / MOTION for i in range(MOTION)]
+                              if q.get('motion') else None)
                 out['ms'] = round((time.perf_counter() - began) * 1000)
             self.reply(out)
         elif url.path == '/notes':
-            self.reply(load_notes(q['key']))
+            self.reply(notes_for_page(q['key']))
         elif url.path == '/questions':
             self.reply([x for x in load_questions() if not x['answer']])
         elif url.path == '/picture':
@@ -833,7 +938,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply({})
             elif self.path == '/note':
                 st.refresh()
-                self.reply(add_note(st, q))
+                add_note(st, q)
+                self.reply(notes_for_page(q['key']))
             elif self.path == '/answer':
                 questions = load_questions()
                 for x in questions:
@@ -847,8 +953,14 @@ class Handler(BaseHTTPRequestHandler):
                 for n in notes:
                     if n['id'] == q['id']:
                         n['done'] = q['done']
+                        if not q['done']:       # opened again: news
+                            read = load_read()
+                            name = note_name(q['key'], n)
+                            read['notes'] = [r for r in read['notes']
+                                             if r != name]
+                            save_read(read)
                 save_notes(q['key'], notes)
-                self.reply(notes)
+                self.reply(notes_for_page(q['key']))
             else:
                 self.reply({'error': 'Not found'}, status=404)
 
@@ -878,6 +990,11 @@ def main():
                       metavar='PNG', help='with --ask: an option; repeatable')
     shot.add_argument('--wait', action='store_true',
                       help='stop when the owner answers or leaves a note')
+    shot.add_argument('--film', action='store_true',
+                      help='with --shot: moments of a breath, for units whose '
+                      'glow moves')
+    shot.add_argument('--reply', nargs=2, metavar=('NOTE', 'TEXT'),
+                      help='answer a note of this unit on the page')
     shot.add_argument('--before', default='HEAD', metavar='COMMIT')
     shot.add_argument('--lineup', action='store_true',
                       help='game size next to its relatives')
@@ -888,16 +1005,22 @@ def main():
     ap.add_argument('--port', type=int, default=8017)
     ap.add_argument('--no-browser', action='store_true',
                     help='do not open the page')
-    a = ap.parse_args()
+    args = sys.argv[1:]
+    if '--at' in args[:-1]:         # argparse takes "-3,2" for an option
+        i = args.index('--at')
+        args[i:i + 2] = [f'--at={args[i + 1]}']
+    a = ap.parse_args(args)
     if a.notes:
-        for q in load_questions():
-            if a.key in (None, q['key']):
-                print_answer(q)
-        return print_notes(a.key)
-    if a.shot or a.set or a.sweep or a.save or a.at or a.ask or a.wait:
+        print_notes(a.key)
+        tell_news()
+        return None
+    if a.shot or a.set or a.sweep or a.save or a.at or a.ask or a.wait \
+            or a.reply:
         if not a.key and not a.wait:
             sys.exit('Say which unit, for example: workbench.py brute --shot '
                      'a.png')
+        if a.film and (not a.shot or a.sweep or a.ask):
+            sys.exit('--film goes with --shot, without --sweep or --ask.')
         if (a.sweep and not (a.shot or a.ask)
                 or a.set and not (a.shot or a.save or a.ask)):
             sys.exit('Add --shot FILE.png to see it.')
@@ -913,8 +1036,15 @@ def main():
                                  '--sweep, --set or --picture.')
             if a.shot or a.set or a.sweep or a.at:
                 report(a)
+            if a.reply:
+                if not a.reply[0].isdigit():
+                    raise ValueError("--reply takes a note's number and a "
+                                     "text: --reply 2 'Built'.")
+                reply_to(a.key, int(a.reply[0]), a.reply[1])
             if a.wait:
                 wait(a.port)
+            else:
+                tell_news()
             return None
         except ValueError as e:
             sys.exit(str(e))

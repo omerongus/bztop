@@ -185,6 +185,12 @@ def bend(s, c, x0=0.0):
     return s
 
 
+def turned(p, about, deg):
+    """Point p turned deg degrees around another."""
+    a, dx, dy = math.radians(deg), p[0] - about[0], p[1] - about[1]
+    return about[0] + dx * math.cos(a) - dy * math.sin(a), about[1] + dx * math.sin(a) + dy * math.cos(a)
+
+
 def outlined(s, shape, z, mat, bevel, pad=.7):
     """A shape with a black rim drawn under it, so it separates from what is behind."""
     s.add(shape.buffer(pad), z - .3, 'pit', .2)
@@ -202,11 +208,11 @@ def torn_edge(at, x, half, depth, n=5):
 
 
 def back_plates(s, xs, half, z, sweep=3.0):
-    """Overlapping plates of team hide down the back, front one on top. half: half width of each plate."""
+    """Overlapping plates of glowing team hide down the back, front one on top. half: half width of each plate."""
     for x, w in reversed(list(zip(xs, half))):
         edge = torn_edge(lambda u, v: (u, v), x, w, 2.2, 3)
         outlined(s, poly(edge + [(x - sweep, -w * 1.02), (x - sweep * 2.2, -w * .5), (x - sweep * 2.6, 0),
-                                 (x - sweep * 2.2, w * .5), (x - sweep, w * 1.02)]), z, 'hide', 1.8, .5)
+                                 (x - sweep * 2.2, w * .5), (x - sweep, w * 1.02)]), z, 'glowhide', 1.8, .5)
 
 
 WIDE_SKULL = 7      # half-width from which a skull carries two lines of hide; on a narrower one they run together
@@ -341,15 +347,17 @@ def skitter_hull():
     s.rim = WET_RIM
     vertebrae(s, [(-7, 0), (-15, 3.5), (-23, 0), (-30, -4.5), (-37, -2), (-41, 2)], 2.4, .9, 6.5)
     hook(s, -41, 2, 150, 5, 1, 7)
+    splay = 28      # degrees outward, less for the inner fingers
     for (x0, y0), mid, knuckle, end in (((5, 6.4), (10, 13), (15, 17), (20, 15)), ((7, 2.6), (14, 6), (21, 7), (25, 4)),
                                         ((7, -1.6), (14, -4.4), (21, -5.4), (25, -2.4)), ((5, -5.8), (10, -12.4), (15, -16.4), (20, -14.4)),
                                         ((-2, 8), (-4, 14), (1, 17), (5, 15))):
-        banded(s, [(x0, y0), mid, knuckle, end], 1.9, 1, 6)
+        turn = splay * (.45 if abs(y0) < 3 else 1) * (1 if y0 > 0 else -1)
+        banded(s, [(x0, y0), *(turned(p, (x0, y0), turn) for p in (mid, knuckle, end))], 1.9, 1, 6)
     palm = poly([(7, -7.4), (8.4, 0), (7, 7.4), (-2, 8.8), (-8, 6), (-10, 0), (-8, -6), (-2, -8.8)])
     outlined(s, palm, 8, 'cranium', 2.4)
     cover = poly(torn_edge(lambda u, v: (u, v), knob('skitter/crest', 1.5, -4, 6), 8.4, 3)
                  + [(-3, -9.4), (-8.6, -6.6), (-13, -1.8), (-13, 1.8), (-8.6, 6.6), (-3, 9.4)])
-    outlined(s, cover, 9, 'hide', 2.4, .5)
+    outlined(s, cover, 9, 'glowhide', 2.4, .5)
     for x, y in ((6, 6), (7.4, 2.4), (7.4, -1.8), (6, -5.6), (-1, 7.6)):
         s.add(circ(x, y, 1.6), 9.2, 'cranium', 1)
     flank_ribs(s, (2, -2), knob('skitter/rib reach', 7.4, 3, 12), 9.2)
@@ -393,17 +401,30 @@ def stalker_top():
     return s
 
 
+BRUTE_WIDTH = .8    # of the Brute's body and hump as first drawn; its limbs keep their size and move in
+
+
+def narrowed(s, first, width):
+    """Squeeze the parts drawn since part number `first` sideways."""
+    for p in s.parts[first:]:
+        p['shape'] = affinity.scale(p['shape'], 1, width, origin=(0, 0))
+    s.lines = [(i, affinity.scale(ln, 1, width, origin=(0, 0)) if i >= first else ln) for i, ln in s.lines]
+
+
 def brute_hull():
     """Heavy. Head forward, hump behind: a huge skull low at the front between two scythes (the right
     one bigger), a lumped shoulder, a black wet hump of blisters and dorsal tubes, three thick legs a
     side and a heavy tail."""
     s = Sprite(36)
     s.rim = WET_RIM
+    width = BRUTE_WIDTH
     vertebrae(s, [(-22, 0), (-30, 5), (-38, 2), (-45, 7), (-50, 3)], 5, 1.8, 7)
     blade(s, -49.5, 3, -9, 170, 2.4, 7.6)
     for pts in (((-4, 13), (-12, 21), (-22, 19)), ((-15, 12), (-24, 19), (-32, 15)),
                 ((-5, -13), (-13, -19), (-23, -17)), ((-16, -11), (-25, -15), (-32, -11))):
-        banded(s, list(pts), 3, 1.5, 6)
+        inward = math.copysign(13 * (1 - width), pts[0][1])
+        banded(s, [(x, y - inward) for x, y in pts], 3, 1.5, 6)
+    trunk = len(s.parts)
     body = poly([(14, 9), (8, 16), (-6, 19), (-18, 15), (-24, 7), (-25, 0), (-24, -7), (-18, -15), (-6, -19), (8, -16), (14, -9)])
     outlined(s, body, 9, 'chitin', 3)
     s.add(oval(-6, 0, 14, 9, -4), 11, 'chitin', 5)
@@ -414,13 +435,16 @@ def brute_hull():
     hoses(s, [(13, -5), (2, -9), (-12, -9), (-20, -4)], 12, 3, 1.5, .75)
     hoses(s, [(13, 4), (2, 5), (-8, 3)], 12.6, 2, 1.5, .75)
     spine(s, [(14, 0), (-22, 0)], 2, 14.6, 7)
-    weak_point(s, -17, -6, knob('brute/team sac', 5, 2, 10), 15.4, feeds=([(10, -9), (-4, -12), (-13, -10)],))
+    narrowed(s, trunk, width)
+    weak_point(s, -17, -6 * width, knob('brute/team sac', 5, 2, 10), 15.4, feeds=([(10, -9 * width), (-4, -12 * width), (-13, -10 * width)],))
     for y, a, L in ((-6, -150, 11), (-11, -125, 9), (8, 150, 10)):
-        dorsal_tube(s, -12, y, L, a, 1.8, 14)
+        dorsal_tube(s, -12, y * width, L, a, 1.8, 14)
+    spread = 12     # degrees the scythes open away from the skull
     for k, big in ((1, knob('brute/right scythe', 1.25, 0.6, 1.8)), (-1, knob('brute/left scythe', 0.9, 0.6, 1.8))):
-        banded(s, [(10, 12 * k), (16, 20 * k), (25 * big, 22 * k)], 3.2, 2.4, 10, spur=False)
+        banded(s, [(10, 12 * k * width), (16, 20 * k), (25 * big, 22 * k)], 3.2, 2.4, 10, spur=False)
         sc = poly([(24, 24 * k), (33, 23 * k), (44, 16 * k), (50, 7 * k), (41, 12 * k), (31, 17 * k), (24, 19 * k)])
-        outlined(s, affinity.scale(sc, big, big, origin=(24, 21 * k)), 11, 'cranium', 1.2)
+        sc = affinity.rotate(affinity.scale(sc, big, big, origin=(24, 21 * k)), k * spread, origin=(24, 21 * k))
+        outlined(s, sc, 11, 'cranium', 1.2)
     cranium(s, 42, 0, knob('brute/skull length', 30, 15, 45), knob('brute/skull width', 8.4, 4, 15), 13, curve=-.05)
     return bend(s, -.003)
 
@@ -434,8 +458,10 @@ def brute_top():
     for y in (-3, 0, 3):
         hoses(s, [(-20, y * 1.8), (-14, y * 1.2), (-9, y * .6)], 18.6, 1, 1, .8)
     mound = poly([(0, 0), (-2, 5), (-7, 7.4), (-13, 6), (-15, 1), (-13, -5), (-8, -7.6), (-3, -5.4)])
+    trunk = len(s.parts)
     outlined(s, mound, 20, 'chitin', 4)
     blisters(s, ((-11, 4.4, 1.6), (-12, -3.6, 1.2)), 21)
+    narrowed(s, trunk, BRUTE_WIDTH)
     for i in range(7):
         a = math.tau * i / 7
         s.add(poly([(-4 + math.cos(a) * 1.4, math.sin(a) * 1.4), (-4 + math.cos(a + .35) * 4.2, math.sin(a + .35) * 4.2),
@@ -566,7 +592,7 @@ def spawning_pit():
             return -1 + c * (30 + out), -1 + d * (27 + out)
         petal = poly([rim(a - w, -2), rim(a - w * .8, 4), rim(a - w * .35, reach * .75), rim(a + w * .15, reach), rim(a + w * .4, reach * .5),
                       rim(a + w * .85, 4), rim(a + w, -2), rim(a, -4)])
-        outlined(s, petal.buffer(.8), 6.3, 'hide', 3.4, .5)
+        outlined(s, petal.buffer(.8), 6.3, 'glowhide', 3.4, .5)
     s.add(lip.buffer(-3.4), 6.4, 'cranium', 1.6)
     hole = poly([(26, -6), (20, -17), (4, -24), (-14, -23), (-26, -13), (-29, 0), (-24, 13), (-10, 21), (6, 20), (14, 11), (10, 4), (22, 0)])
     s.add(hole, 7, 'pit', .2)
