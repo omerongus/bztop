@@ -22,7 +22,8 @@ related: [ui/web_grab.js, ui/web_grab.gd, ui/pause_menu.gd, export_presets.cfg, 
 
 # Rejected
 - Another key for command mode: changes the controls everywhere to fix one
-  platform. Still the only real fix for Firefox and Safari, if wanted.
+  platform. On Firefox and Safari
+  the player can rebind command mode (Settings > Keys).
 
 # Verified facts
 - Ask for the pointer lock before fullscreen: in Chromium 159 fullscreen uses
@@ -32,4 +33,5 @@ related: [ui/web_grab.js, ui/web_grab.gd, ui/pause_menu.gd, export_presets.cfg, 
 
 # Limits
 - Alt+Tab and other system keys also go to the game while grabbed: hold Esc,
-  or pause, to leave. Not tested with a window manager.
+  or pause, to leave. With a window manager, losing the focus
+  pauses the game (Chromium).

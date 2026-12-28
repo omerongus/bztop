@@ -1,5 +1,16 @@
 # Log
 
+## 2026-12-27 (TODO sections 1-5) - Branch todo-endless-coop
+- Done: tests in CI, key rebinding, volume and speed sliders, skirmish setup,
+  end-screen graph, hit marker, endless rewards, upgrades and modifiers, co-op
+  awareness and picks, directional damage, balance, faster big fights.
+- Choices: decisions/2026-12-27-todo-owner-calls.md. Measurements: the two
+  entries in experiments/.
+- Tests: 282 of 282. Web build: menu, match, rebinding, 1v1, co-op with a
+  desktop host, Firefox fullscreen.
+- Pending: a playtest by hand (balance, on foot, sliders, a real GPU, two
+  monitors) and online between two homes (TODO 1.1, 1.4). Not pushed.
+
 ## 2026-12-27 (Brood team colour) - First step of 6.1
 - Skull lines, back plates and torn petals in team-coloured hide; owner
   approved on the workbench page. Numbers: findings/brood-team-colour.md.

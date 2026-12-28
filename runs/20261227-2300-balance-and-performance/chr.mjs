@@ -1,0 +1,23 @@
+import { spawn, execSync } from 'node:child_process';
+import { rmSync, mkdirSync } from 'node:fs';
+const A = process.env.HOME + '/.cache/bztop-agent', sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const home = A + '/chr_wm'; rmSync(home, { recursive: true, force: true }); mkdirSync(home, { recursive: true });
+const env = { PATH: process.env.PATH, HOME: home, DISPLAY: ':92', LANG: 'C.UTF-8', XDG_RUNTIME_DIR: home };
+const kids = []; const run = (c, a) => { const k = spawn(c, a, { env, stdio: 'ignore' }); kids.push(k); return k; };
+const end = () => { for (const k of kids.reverse()) k.kill(); process.exit(); }; setTimeout(() => { console.log('time out'); end(); }, 100000);
+run('Xvfb', [':92', '+xinerama', '-screen', '0', '640x443x24', '-screen', '1', '640x443x24']); await sleep(1000);
+run('awesome', ['-c', '/etc/xdg/awesome/rc.lua']); await sleep(1500);
+run('chromium', ['--remote-debugging-port=9561', `--user-data-dir=${home}/p`, '--no-first-run', '--mute-audio', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=620,400', '--window-position=0,30', '--app=http://localhost:8099/']);
+let ws; for (let i = 0; i < 60 && !ws; i++) { await sleep(300); try { ws = new WebSocket((await (await fetch('http://127.0.0.1:9561/json')).json()).find((p) => p.type === 'page').webSocketDebuggerUrl); } catch {} }
+await new Promise((r) => (ws.onopen = r)); let id = 0; const wait = {}; ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) wait[d.id]?.(d.result); };
+const js = async (e) => (await new Promise((r) => { wait[++id] = r; ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression: e, returnByValue: true } })); })).result?.value;
+for (let i = 0; i < 160 && !(await js('window.bz_ready')); i++) await sleep(250);
+const gd = async (code) => { await js(`window.bz_out=null;window.bz_cmd=${JSON.stringify(code)}`); for (let t = 0; t < 150; t++) { await sleep(100); const o = await js('window.bz_out'); if (o != null) return o; } return 'TIMEOUT'; };
+const x = (a) => execSync('xdotool ' + a, { env }).toString().trim();
+const state = async (n) => console.log('chromium', n, await js('JSON.stringify({fs:!!document.fullscreenElement,lock:!!document.pointerLockElement,inner:innerWidth+"x"+innerHeight,screen:screen.width+"x"+screen.height,focus:document.hasFocus()})'), 'paused', await gd('return tree.paused'));
+const click = async () => { x('mousedown 1'); await sleep(150); x('mouseup 1'); };
+await gd('tree.change_scene_to_file("res://world/map_02.tscn")'); await sleep(6000);
+x('mousemove 300 250'); await click(); await sleep(4000); await state('clicked in match');
+for (let i = 0; i < 12; i++) x('mousemove_relative 200 0'); await sleep(500); console.log('chromium mouse after pushing right 2400 px', x('getmouselocation')); 
+run(process.argv[2], process.argv.slice(3)); await sleep(3500); await state('another window took focus'); execSync(`import -window root ${A}/out/chr_wm.png`, { env });
+end();

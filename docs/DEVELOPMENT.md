@@ -22,6 +22,8 @@ In a skirmish, your Foundry starts **packed**: select it and press H to deploy i
 Push a tag (`git tag v0.1.0 && git push origin v0.1.0`) and `.github/workflows/release.yml` builds Linux, Windows, macOS (universal, ad-hoc signed, not notarised) and web, and attaches the zips to a GitHub release. The same tag publishes the web build at <https://omerongus.github.io/bztop/> (GitHub Pages). Pull requests build the same zips as run artifacts. The export presets are in `export_presets.cfg`; the Godot version is pinned in the workflow and `tools/godot.sha512`. The web zip must be served over HTTP.
 
 ## Controls
+The defaults; most keys can be changed in Settings > Keys.
+
 | Action | Input |
 |---|---|
 | Move (screen directions) | W A S D |
@@ -56,6 +58,7 @@ Push a tag (`git tag v0.1.0 && git push origin v0.1.0`) and `.github/workflows/r
 | Swap the secondary weapon (machine gun / mortar) | N |
 | Lay a mine behind your vehicle (8 scrap, 10 per team) | M |
 | Constructor: build a Repair Depot (50 scrap; repairs and rearms your units within 160 px) | U |
+| Ping your partner at the cursor (online co-op) | Y |
 | **Command mode (hold Ctrl)**: weapons off | |
 | Select unit / box select (Shift adds) | LMB click / drag |
 | Order at cursor (move / attack) | RMB |
@@ -104,6 +107,9 @@ A salvage army's field console, built in code and restyled in one place: `HudThe
 - `data/`: `UnitStats` and `WeaponData` scripts; unit `.tres` in `data/units/`, weapon `.tres` in `weapons/data/`. **Tune here, not in code.**
 - `weapons/`: ray-cast `Projectile` (no tunnelling, never hits its shooter).
 - `core/game_rules.gd`: match rules as project settings, e.g. `gameplay/rules/friendly_fire` (default **on**).
+- **Settings**: `core/settings_store.gd` saves them. `core/key_bindings.gd` holds the keys the player can change; texts name a key with a token (`{order_hold}`) that `KeyBindings.fill()` replaces. `core/game_speed.gd` sets how fast a match runs: one slider for strategy modes (75%), one for endless (100%); online is always 100%.
+- **Skirmish setup** (`ui/skirmish_page.gd`): map, difficulty, rules and colours before the match. The end screen (`ui/game_over_screen.gd`, `ui/match_summary.gd`, `ui/history_chart.gd`) shows army value over time and a table per unit type.
+- **Directional damage**: `UnitStats.front_damage` / `rear_damage` multiply hits by the side they land on (`side_hit`). `ui/hit_marker.gd` shows where your tank was hit from.
 - `systems/`: `UnitFactory` (the only place units are created; picks the controller: none / player / the unit's own AI script) and `Respawner`.
 - `economy/`: `Economy` (per-team scrap bank, a node in the match scene, found via `Economy.of(tree)`), `ScrapPickup` (pieces on the ground, claimed by harvesters) and `ScrapField` (scrap areas). **Scrap is finite by design**: fields are stocked at match start and do not regrow (`regrow_interval` = 0 by default; a map may opt in). New scrap only enters the game from wrecks.
 - `buildings/`: `Foundry`, the team's **mobile base**. It is a `Unit` (selected, ordered, seen and shot like one) with a mode: `PACKED` (a slow vehicle that does nothing else) → `DEPLOYING` (`deploy_time`, clears its footprint of allied units) → `DEPLOYED` (a building: scrap unloads at its `DropOff`, its `ProductionQueue` builds — paid when queued, built in order, refunded on cancel — and its `ServiceAura` repairs/rearms) → `PACKING` (`pack_time`). Maps start it packed (`start_deployed` off), so choosing where to deploy is the opening move; orders can be queued while packed and are built once deployed. `FoundryController`: Move = pack, drive, deploy on arrival; Hold = deploy here; Follow = pack and follow; Attack/Return ignored. Deploying needs firm, clear ground (`Placement`). While deployed it joins `NavRegion.OBSTACLE_GROUP`, and the navmesh is rebaked in the background (`NavRegion.request_rebake`). AI units target it after the units around it (it is also in the buildings group). The Red commander deploys its Foundry where it starts.
@@ -135,6 +141,7 @@ A salvage army's field console, built in code and restyled in one place: `HudThe
   - `LiftPoint` (at the `Exit` marker) opens after `sector_quota` waves. A packed Foundry in its ring starts a lift-off; at zero `RunState.pack_up()` stores the Blue mobile units in the ring (scene, health) and the bank, and `next_sector()` reloads `sector.tscn` one depth deeper. `SectorBuilder._arrive()` spawns them at the new entry. Its ring is drawn by `LiftPointVisual`.
   - Every `upgrade_every` waves wiped out, `RunState` owes a pick: `UpgradePanel` offers 3 `RunUpgrade`s (`data/endless/upgrades/`), and `UpgradeApplier` fits the picks to every Blue unit, building and Respawner, present and future, through multipliers on `WeaponComponent`, `Unit`, `ProductionQueue` and `Respawner`.
   - Online co-op: `NetSession.mode` COOP makes the guest Blue (`guest_team()`). `NetSession._load_sector` loads each sector on both games from the run seed and depth (the guest mirrors the run with `RunState.follow`); the host sends the run state 4 times a second (`NetSync._run_data` / `receive_run`), and run alerts go to both (`NetSync.alert_team`). Test helper: `--net-host=DIR --net-endless=SEED`.
+  - `SectorModifier` gives every sector after the first a twist, chosen by the run seed. Every `special_every`th wave is a special one (`SiegeProfile`, `SiegeDirector`).
   - There is no Hive Core in endless sectors, so the run ends only when Blue loses its last Foundry: `RunOverScreen` (OVERRUN) shows the run, and `GameOverScreen` stands aside.
 - **The Brood** (`units/brood/`): a scripted, static enemy with no commander.
   - Units: Skitter, Stalker, Brute and Gorger. Their stats are in `data/units/`, their weapons are `bite`, `acid_spit` and `scythes`, and their AI profiles are `brood_melee` and `brood_spitter`.
@@ -153,7 +160,7 @@ A salvage army's field console, built in code and restyled in one place: `HudThe
 | Lake | impassable | | shots and sight pass over |
 | Mountains | impassable | | blocks shots and sight |
 - Fog of war (`systems/visibility.gd`, `systems/fog_grid.gd`; rule `gameplay/rules/fog_of_war`, default **on**, toggle in the pause menu): `Visibility` keeps one `FogGrid` per team (50 px cells: unseen / explored / visible), refreshed about 4 times a second per team from every unit's `UnitStats.vision_radius` (times the ground's sight multiplier, and higher units see further) and every Foundry's `vision_radius`. Sight is ray-cast and stops at rocks, mountains and rises of the ground. Gameplay side: the Red commander only reacts to Blue units its team can see, and you can't select or target enemies hidden in the fog. Unit AI keeps its own cone perception (`ai/vision.gd`). Presentation side: `TopDownView` hides hidden enemy units, shots, explosions and scrap, draws the fog (`FogVisual`, from a `FogTexture` that the minimap shares) and keeps an enemy Foundry shown once found.
-- `tests/`: `McpTestSuite` suites (files need `@tool`), run with godot-ai `test_run`.
+- `tests/`: `McpTestSuite` suites (files need `@tool`), run with `tools/run_tests.sh` (headless, in parallel; CI runs it before every build) or godot-ai `test_run`.
 
 ## Conventions
 - Every exported property, constant, signal and important variable has a `##` doc comment on the line above it; these show up as tooltips in the Godot Inspector.
@@ -188,8 +195,8 @@ A salvage army's field console, built in code and restyled in one place: `HudThe
 - Final Brood art.
 - The second human faction and its campaign (see [`design/factions.md`](design/factions.md)).
 - An internet playtest of online 1v1.
-- A skirmish setup screen.
-- Endless: a reward for staying past the quota and more varied upgrades (owner's call, see the design doc).
+- A playtest by hand of the 2026-12-27 balance.
+- The rest of the list: [`TODO.md`](../TODO.md).
 
 ## Online 1v1 (experimental)
 
