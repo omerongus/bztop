@@ -175,6 +175,173 @@
    "choice": 0,
    "comment": "",
    "read": true
+  },
+  {
+   "id": 5,
+   "date": "2026-12-28 10:00",
+   "agent": "gameplay",
+   "module": "balance",
+   "text": "How big should the splash of rockets be? A rocket would also hurt what stands around its target. 80 px is a little more than an artillery shell (75 px). I recommend 80 px.",
+   "options": [
+    {
+     "title": "80 px",
+     "detail": "Beats Brutes and Heavy Tanks, still loses to Skitters and Stalkers. 6 rocket_tank against 9 brute: score +0.24, left 2.0 and 0.5.",
+     "picture": "",
+     "show": {
+      "a": "6 rocket_tank",
+      "b": "9 brute",
+      "changes": {
+       "rockets.splash_radius": 80.0
+      },
+      "replay": "6d795f542eeb",
+      "title": "80 px"
+     }
+    },
+    {
+     "title": "60 px",
+     "detail": "Even with Brutes, a small edge on Heavy Tanks. 6 rocket_tank against 9 brute: score +0.10, left 1.5 and 1.7.",
+     "picture": "",
+     "show": {
+      "a": "6 rocket_tank",
+      "b": "9 brute",
+      "changes": {
+       "rockets.splash_radius": 60.0
+      },
+      "replay": "4bc4b4ee0d3e",
+      "title": "60 px"
+     }
+    },
+    {
+     "title": "No splash",
+     "detail": "As now, loses to Brutes. 6 rocket_tank against 9 brute: score -0.41, left 0.0 and 7.2.",
+     "picture": "",
+     "show": {
+      "a": "6 rocket_tank",
+      "b": "9 brute",
+      "changes": {},
+      "replay": "ffdad4a5fe03",
+      "title": "No splash"
+     }
+    }
+   ],
+   "answered": true,
+   "choice": 1,
+   "comment": "",
+   "read": true
+  },
+  {
+   "id": 6,
+   "date": "2026-12-28 10:09",
+   "agent": "design",
+   "module": "graphics",
+   "text": "Which idea should I continue from? Same moment in all five: you are at the base, one squad is fighting in the middle, and four units in the south are selected. They replace today's bottom panel. If you like parts of two, pick one and write which part of the other.",
+   "options": [
+    {
+     "title": "1. Squad cards",
+     "detail": "The game groups units that stand together. Each card: where, what they do, health. Click it or press F1-F8, so you can keep driving. Weak spot: numbers may jump when squads join or split, and F1-F8 would stop being your own groups. My pick.",
+     "picture": "b2fbbc166df9.png",
+     "show": {
+      "screen": "away",
+      "now": "draft:sq-cards"
+     }
+    },
+    {
+     "title": "2. Command map",
+     "detail": "Hold a key and the map opens large, with a icon per unit. Drag to select, right-click to order. Clean screen the rest of the time. Weak spot: it covers your view while open.",
+     "picture": "05fcdd8a0d46.png",
+     "show": {
+      "screen": "away",
+      "now": "draft:sq-map"
+     }
+    },
+    {
+     "title": "3. Flags at the edge",
+     "detail": "No panel. Each squad has a flag at the edge of the screen, in its direction; click it. Weak spot: flags move as you drive, and sit on the field.",
+     "picture": "e176ed48bbf2.png",
+     "show": {
+      "screen": "away",
+      "now": "draft:sq-flags"
+     }
+    },
+    {
+     "title": "4. Roll call",
+     "detail": "One row per unit: health, what it does, where. Drag down the rows to take several. Best to pick single units. Weak spot: long with a big army, and much to read.",
+     "picture": "0a79f63d7eea.png",
+     "show": {
+      "screen": "away",
+      "now": "draft:sq-roster"
+     }
+    },
+    {
+     "title": "5. Field cameras",
+     "detail": "A small live picture of up to four squads. Drag on it to select, right-click on it to order there. You see the fight. Weak spot: takes the most room, and may cost frame rate (not measured).",
+     "picture": "df054a14135a.png",
+     "show": {
+      "screen": "away",
+      "now": "draft:sq-feeds"
+     }
+    }
+   ],
+   "answered": true,
+   "choice": null,
+   "comment": "",
+   "read": true
+  },
+  {
+   "id": 7,
+   "date": "2026-12-28 10:44",
+   "agent": "design",
+   "module": "graphics",
+   "text": "While you drive, with the map closed: should a selected card unfold the list of its units?",
+   "options": [
+    {
+     "title": "Unfold over the card",
+     "detail": "Pick single units of a squad, or drag over several, without opening the map. Covers a bit more of the field: one row per unit, 10 at most. My pick.",
+     "picture": "bf4a1ed2589a.png",
+     "show": {
+      "screen": "away",
+      "now": "draft:sq-command"
+     }
+    },
+    {
+     "title": "Only cards",
+     "detail": "Cleaner while driving. To pick single units you open the map, where the full list is.",
+     "picture": "c9e7ecc9bc66.png",
+     "show": {
+      "screen": "away",
+      "now": "draft:sq-command-plain"
+     }
+    }
+   ],
+   "answered": true,
+   "choice": 0,
+   "comment": "",
+   "read": true
+  },
+  {
+   "id": 8,
+   "date": "2026-12-28 10:53",
+   "agent": "design",
+   "module": "graphics",
+   "text": "Today F1-F8 recall groups you made yourself with Ctrl+F1-F8. In the new system F1-F8 select the squads the game finds. What happens to your own groups?",
+   "options": [
+    {
+     "title": "Ctrl+F makes a fixed squad",
+     "detail": "Select units, press Ctrl+F2: they become squad F2 and stay together as one card, even when they spread out. All other units are still grouped by the game. My pick.",
+     "picture": "",
+     "show": null
+    },
+    {
+     "title": "Only automatic squads",
+     "detail": "Simplest: nothing to manage. But two groups that stand together become one, and you cannot keep them apart.",
+     "picture": "",
+     "show": null
+    }
+   ],
+   "answered": true,
+   "choice": 0,
+   "comment": "",
+   "read": true
   }
  ]
 }

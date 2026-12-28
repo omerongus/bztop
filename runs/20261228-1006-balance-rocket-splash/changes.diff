@@ -1,0 +1,165 @@
+diff --git a/.claude/skills/graphics/scripts/screens.gd b/.claude/skills/graphics/scripts/screens.gd
+index dae581f..645ba5d 100644
+--- a/.claude/skills/graphics/scripts/screens.gd
++++ b/.claude/skills/graphics/scripts/screens.gd
+@@ -89,6 +89,23 @@ func state_selected_one() -> void:
+ 		return unit is Unit and unit.stats.display_name == "Light Tank")
+ 
+ 
++## Squads all over the map of The Crossing, one of them in a fight and one
++## selected, while the player is at the base.
++func state_away() -> void:
++	_squad("4 light_tank, 1 scout", Vector2(150, -330), Team.Id.BLUE)
++	_squad("3 light_tank", Vector2(480, -330), Team.Id.RED)
++	var south := _squad("2 rocket_tank, 1 heavy_tank, 1 artillery", Vector2(-420, 800), Team.Id.BLUE)
++	_squad("2 harvester", Vector2(-1100, -650), Team.Id.BLUE)
++	_squad("3 sentry", Vector2(-1500, 180), Team.Id.BLUE)
++	for scout: Unit in _squad("2 scout", Vector2(900, 700), Team.Id.BLUE):
++		scout.health.current = scout.health.max_health * 0.3
++	await _ticks(90)
++	SelectionManager.of(get_tree()).select_where(func(unit: Node) -> bool: return south.has(unit))
++	for map in get_tree().get_nodes_in_group(&"minimap"):
++		if map.has_method("open"):  # drafts with a large map
++			map.open(true)
++
++
+ func state_on_foot() -> void:
+ 	Crew.hop(_player())
+ 
+@@ -225,6 +242,17 @@ func _line_up(army: Dictionary, team: Team.Id, side: float) -> void:
+ 				UnitFactory.ControllerKind.AI, profile)
+ 
+ 
++## Units like "2 scout, 1 brute" in a line at `at`.
++func _squad(army: String, at: Vector2, team: Team.Id) -> Array:
++	var made := []
++	for part in army.split(", "):
++		var item := load("res://data/buildables/%s.tres" % part.get_slice(" ", 1)) as BuildableData
++		for i in int(part):
++			made.append(UnitFactory.spawn(item.scene, team, at + Vector2(0, made.size() * SPACING),
++					SpawnLayers.units(get_tree()), UnitFactory.ControllerKind.AI, item.ai_profile))
++	return made
++
++
+ # --- What is on the picture -------------------------------------------------
+ 
+ ## Every visible control: [name, class, whether the class is the game's own,
+diff --git a/data/weapon_data.gd b/data/weapon_data.gd
+index f8ffed5..3255edd 100644
+--- a/data/weapon_data.gd
++++ b/data/weapon_data.gd
+@@ -23,6 +23,10 @@ extends Resource
+ @export var projectile_width := 3.0
+ ## Size of the impact effect in px (visual; lobbed shells use splash_radius).
+ @export var impact_radius := 14.0
++## Splash radius, px (damage falls to half at the edge). A lobbed shell damages
++## all within it where it lands; a direct shot, all around the target it hits.
++## 0 = none.
++@export var splash_radius := 0.0
+ 
+ ## Sniper: a shot through a crewed vehicle's hatch (Cockpit) kills its crew,
+ ## whatever its health, leaving it empty.
+@@ -37,8 +41,6 @@ extends Resource
+ @export var lobbed := false
+ ## Closest a lobbed shell can land, px.
+ @export var min_range := 0.0
+-## Splash damage radius of a lobbed shell, px (damage falls to half at the edge).
+-@export var splash_radius := 0.0
+ ## Peak height of the arc as a fraction of the flight distance (presentation
+ ## and feel only: views use Projectile.altitude()).
+ @export var arc_height := 0.3
+diff --git a/tests/test_artillery.gd b/tests/test_artillery.gd
+index f052bfb..0ca1571 100644
+--- a/tests/test_artillery.gd
++++ b/tests/test_artillery.gd
+@@ -42,3 +42,35 @@ func test_direct_fire_shots_stay_on_the_ground() -> void:
+ 	shot.max_range = 800.0
+ 	shot.traveled = 300.0
+ 	assert_eq(shot.altitude(), 0.0)
++
++
++## A direct hit with splash (WeaponData.splash_radius) hurts what stands around
++## its target, less with distance, and never the target twice.
++func test_direct_hit_splash_spares_its_target() -> void:
++	var tree := Engine.get_main_loop() as SceneTree
++	var data := WeaponData.new()
++	data.damage = 40.0
++	data.splash_radius = 80.0
++	var at := Vector2(90000, 90000)  # far from anything else in the tree
++	var hit := _dummy(tree, at)
++	var near := _dummy(tree, at + Vector2(40, 0))
++	var far := _dummy(tree, at + Vector2(81, 0))
++	Projectile.splash_damage(tree, at, data, Team.Id.BLUE, null, hit)
++	assert_eq(HealthComponent.of(hit).current, 100.0, "the direct hit already hurt it")
++	assert_eq(HealthComponent.of(near).current, 70.0, "three quarters of 40 half way out")
++	assert_eq(HealthComponent.of(far).current, 100.0, "outside the splash")
++	for dummy: Node2D in [hit, near, far]:
++		dummy.free()
++
++
++## Something with 100 health that an explosion can reach.
++func _dummy(tree: SceneTree, at: Vector2) -> Node2D:
++	var body := Node2D.new()
++	var health := HealthComponent.new()
++	health.name = "Health"
++	body.add_child(health)
++	tree.root.add_child(body)
++	body.global_position = at
++	health.current = 100.0
++	body.add_to_group(UnitAIController.BUILDING_GROUP)
++	return body
+diff --git a/weapons/data/rockets.tres b/weapons/data/rockets.tres
+index 3f0fbaf..0dd675f 100644
+--- a/weapons/data/rockets.tres
++++ b/weapons/data/rockets.tres
+@@ -18,3 +18,4 @@ armor_multiplier = 2.8
+ recoil = 30.0
+ fire_shake = 3.0
+ fire_sound = &"rockets"
++splash_radius = 60.0
+diff --git a/weapons/projectile.gd b/weapons/projectile.gd
+index e3efaf0..2a74d9c 100644
+--- a/weapons/projectile.gd
++++ b/weapons/projectile.gd
+@@ -138,8 +138,20 @@ func _land() -> void:
+ ## data.splash_radius), credited to `shooter` of `team`; plays the explosion,
+ ## shakes the camera and sets off nearby enemy mines. Shared by shells and mines.
+ static func apply_splash(tree: SceneTree, at: Vector2, data: WeaponData, team: Team.Id, shooter: Node2D) -> void:
++	splash_damage(tree, at, data, team, shooter)
++	WorldView.effect(tree, WorldView.EFFECT_EXPLOSION, at,
++		{radius = data.splash_radius, color = data.projectile_color, duration = 0.45})
++	EventBus.camera_shake_requested.emit(5.0, at)
++	Mine.detonate_near(tree, at, data.splash_radius, team)
++
++
++## The damage part of apply_splash(). `spared` takes none: the target of a
++## direct hit, which already took the whole damage.
++static func splash_damage(tree: SceneTree, at: Vector2, data: WeaponData, team: Team.Id, shooter: Node2D, spared: Node = null) -> void:
+ 	var friendly_fire := GameRules.friendly_fire()
+ 	var hit := {}
++	if spared != null:
++		hit[spared] = true
+ 	for group in [Unit.ALL_GROUP, UnitAIController.BUILDING_GROUP]:
+ 		for node in tree.get_nodes_in_group(group):
+ 			var target := node as Node2D
+@@ -157,10 +169,6 @@ static func apply_splash(tree: SceneTree, at: Vector2, data: WeaponData, team: T
+ 			if health:
+ 				var falloff := 1.0 - 0.5 * distance / maxf(data.splash_radius, 1.0)
+ 				health.take_damage(damage_to(tree, data, team, target) * falloff, shooter)
+-	WorldView.effect(tree, WorldView.EFFECT_EXPLOSION, at,
+-		{radius = data.splash_radius, color = data.projectile_color, duration = 0.45})
+-	EventBus.camera_shake_requested.emit(5.0, at)
+-	Mine.detonate_near(tree, at, data.splash_radius, team)
+ 
+ 
+ ## Damage a shot of `data` fired by `team` deals to `target`, flying along
+@@ -208,6 +216,8 @@ func _on_hit(hit: Dictionary) -> void:
+ 	var cockpit: Cockpit = (hit.collider as Unit).cockpit if hit.collider is Unit else null
+ 	if cockpit and cockpit.can_be_sniped(data, hit.position, direction):
+ 		cockpit.snipe()
++	if data.splash_radius > 0.0:
++		splash_damage(get_tree(), hit.position, data, team, shooter if is_instance_valid(shooter) else null, hit.collider as Node)
+ 	WorldView.effect(get_tree(), WorldView.EFFECT_EXPLOSION, hit.position,
+-		{radius = data.impact_radius * impact_scale(hit.collider as Node, direction), color = data.projectile_color, duration = 0.2})
++		{radius = maxf(data.impact_radius * impact_scale(hit.collider as Node, direction), data.splash_radius), color = data.projectile_color, duration = 0.2})
+ 	queue_free()

@@ -18,7 +18,8 @@
 - `howto/studio.md` - The page to work with the agents: start it, where things are kept, what was checked, limits
 - `howto/game-screens.md` - See HUD, menus, maps and fights now and before; drafts that do not touch the game
 - `decisions/2026-12-28-studio.md` - Why one page with modules in skills, and why the Agent SDK
-- `experiments/2026-12-28-brood-balance.md` - Why the Brood lose at equal scrap (they die on the way); Blend chosen and applied, waves rescaled; rockets against Brutes open
+- `experiments/2026-12-28-brood-balance.md` - Why the Brood lose at equal scrap (they die on the way); Blend chosen and applied, waves rescaled
 - `decisions/2026-12-28-tank-panel-gauges.md` - Hull as armour plates, number in the header, why the panel is narrower
+- `experiments/2026-12-28-rocket-splash.md` - Splash on direct rocket hits: 60 px chosen, even with Brutes, a small edge on Heavy Tanks
 - `experiments/2026-12-28-selecting-units-away.md` - Five HUD drafts to select units far away: cards, large map, flags, roll call, cameras
 - `decisions/2026-12-28-squads.md` - Units are selected by squad (cards, roll call, command map): rules, keys, cost, what is not verified

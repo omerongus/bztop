@@ -76,6 +76,6 @@ Sentries and 1 Heavy Tank. Share of that defence left, k = 1, 2, 3:
   the table above, not measured in the missions.
 
 # Open
-- Rocket Tanks against Brutes, and the advice in missions 2 and 4.
+- Rocket Tanks against Brutes: solved with splash, 2026-12-28-rocket-splash.md.
 - Late endless: `max_alive` 30 counts units, each now worth 1.5; not changed.
 - A person must play missions 1 to 4: the playtest tool only shows their start.

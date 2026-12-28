@@ -138,8 +138,20 @@ func _land() -> void:
 ## data.splash_radius), credited to `shooter` of `team`; plays the explosion,
 ## shakes the camera and sets off nearby enemy mines. Shared by shells and mines.
 static func apply_splash(tree: SceneTree, at: Vector2, data: WeaponData, team: Team.Id, shooter: Node2D) -> void:
+	splash_damage(tree, at, data, team, shooter)
+	WorldView.effect(tree, WorldView.EFFECT_EXPLOSION, at,
+		{radius = data.splash_radius, color = data.projectile_color, duration = 0.45})
+	EventBus.camera_shake_requested.emit(5.0, at)
+	Mine.detonate_near(tree, at, data.splash_radius, team)
+
+
+## The damage part of apply_splash(). `spared` takes none: the target of a
+## direct hit, which already took the whole damage.
+static func splash_damage(tree: SceneTree, at: Vector2, data: WeaponData, team: Team.Id, shooter: Node2D, spared: Node = null) -> void:
 	var friendly_fire := GameRules.friendly_fire()
 	var hit := {}
+	if spared != null:
+		hit[spared] = true
 	for group in [Unit.ALL_GROUP, UnitAIController.BUILDING_GROUP]:
 		for node in tree.get_nodes_in_group(group):
 			var target := node as Node2D
@@ -157,10 +169,6 @@ static func apply_splash(tree: SceneTree, at: Vector2, data: WeaponData, team: T
 			if health:
 				var falloff := 1.0 - 0.5 * distance / maxf(data.splash_radius, 1.0)
 				health.take_damage(damage_to(tree, data, team, target) * falloff, shooter)
-	WorldView.effect(tree, WorldView.EFFECT_EXPLOSION, at,
-		{radius = data.splash_radius, color = data.projectile_color, duration = 0.45})
-	EventBus.camera_shake_requested.emit(5.0, at)
-	Mine.detonate_near(tree, at, data.splash_radius, team)
 
 
 ## Damage a shot of `data` fired by `team` deals to `target`, flying along
@@ -208,6 +216,8 @@ func _on_hit(hit: Dictionary) -> void:
 	var cockpit: Cockpit = (hit.collider as Unit).cockpit if hit.collider is Unit else null
 	if cockpit and cockpit.can_be_sniped(data, hit.position, direction):
 		cockpit.snipe()
+	if data.splash_radius > 0.0:
+		splash_damage(get_tree(), hit.position, data, team, shooter if is_instance_valid(shooter) else null, hit.collider as Node)
 	WorldView.effect(get_tree(), WorldView.EFFECT_EXPLOSION, hit.position,
-		{radius = data.impact_radius * impact_scale(hit.collider as Node, direction), color = data.projectile_color, duration = 0.2})
+		{radius = maxf(data.impact_radius * impact_scale(hit.collider as Node, direction), data.splash_radius), color = data.projectile_color, duration = 0.2})
 	queue_free()

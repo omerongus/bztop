@@ -1,0 +1,812 @@
+{
+ "commit": "aefbd3c",
+ "dirty": true,
+ "godot": "4.8.stable.arch_linux.6b1d9928d",
+ "seeds": 6,
+ "changes": {},
+ "units": {
+  "artillery": {
+   "acceleration": 380.0,
+   "ammo_regen": 1.5,
+   "armored": false,
+   "boost_multiplier": 1.2,
+   "display_name": "Artillery",
+   "front_damage": 1.0,
+   "glide_drag": 2.5,
+   "hull_shape": 1,
+   "hull_turn_speed": 4.0,
+   "key": "artillery",
+   "max_ammo": 60.0,
+   "max_health": 70.0,
+   "max_speed": 160.0,
+   "on_foot": false,
+   "profile": "artillery_ai",
+   "radius": 20.0,
+   "rear_damage": 1.0,
+   "role": 0,
+   "scrap_value": 70,
+   "short_name": "AR",
+   "top_part": 3,
+   "turret_turn_speed": 1.8,
+   "vision_radius": 380.0,
+   "weapons": [
+    {
+     "ammo_cost": 10.0,
+     "arc_height": 0.3,
+     "armor_multiplier": 1.0,
+     "damage": 45.0,
+     "display_name": "Shell",
+     "fire_interval": 3.5,
+     "fire_shake": 6.0,
+     "impact_radius": 75.0,
+     "key": "artillery_shell",
+     "lobbed": true,
+     "min_range": 300.0,
+     "projectile_range": 1100.0,
+     "projectile_speed": 420.0,
+     "projectile_width": 5.0,
+     "recoil": 60.0,
+     "snipes": false,
+     "splash_radius": 75.0,
+     "spread_deg": 2.5,
+     "windup": 0.0
+    }
+   ]
+  },
+  "assault_tank": {
+   "acceleration": 450.0,
+   "ammo_regen": 5.0,
+   "armored": true,
+   "boost_multiplier": 1.25,
+   "display_name": "Assault Tank",
+   "front_damage": 1.0,
+   "glide_drag": 1.8,
+   "hull_shape": 1,
+   "hull_turn_speed": 3.5,
+   "key": "assault_tank",
+   "max_ammo": 320.0,
+   "max_health": 440.0,
+   "max_speed": 150.0,
+   "on_foot": false,
+   "profile": "default_ai",
+   "radius": 28.0,
+   "rear_damage": 1.0,
+   "role": 0,
+   "scrap_value": 130,
+   "short_name": "AT",
+   "top_part": 6,
+   "turret_turn_speed": 2.5,
+   "vision_radius": 550.0,
+   "weapons": [
+    {
+     "ammo_cost": 12.0,
+     "arc_height": 0.3,
+     "armor_multiplier": 1.0,
+     "damage": 45.0,
+     "display_name": "Heavy Cannon",
+     "fire_interval": 1.1,
+     "fire_shake": 6.0,
+     "impact_radius": 32.0,
+     "key": "heavy_cannon",
+     "lobbed": false,
+     "min_range": 0.0,
+     "projectile_range": 950.0,
+     "projectile_speed": 850.0,
+     "projectile_width": 6.0,
+     "recoil": 50.0,
+     "snipes": false,
+     "splash_radius": 0.0,
+     "spread_deg": 0.0,
+     "windup": 0.0
+    },
+    {
+     "ammo_cost": 1.0,
+     "arc_height": 0.3,
+     "armor_multiplier": 1.0,
+     "damage": 4.0,
+     "display_name": "Machine Gun",
+     "fire_interval": 0.08,
+     "fire_shake": 0.5,
+     "impact_radius": 8.0,
+     "key": "machine_gun",
+     "lobbed": false,
+     "min_range": 0.0,
+     "projectile_range": 380.0,
+     "projectile_speed": 1400.0,
+     "projectile_width": 2.0,
+     "recoil": 4.0,
+     "snipes": false,
+     "splash_radius": 0.0,
+     "spread_deg": 4.0,
+     "windup": 0.0
+    }
+   ]
+  },
+  "brute": {
+   "acceleration": 600.0,
+   "ammo_regen": 0.0,
+   "armored": true,
+   "boost_multiplier": 1.0,
+   "display_name": "Brute",
+   "front_damage": 0.65,
+   "glide_drag": 3.0,
+   "hull_shape": 1,
+   "hull_turn_speed": 5.0,
+   "key": "brute",
+   "max_ammo": 0.0,
+   "max_health": 340.0,
+   "max_speed": 205.0,
+   "on_foot": false,
+   "profile": "brood_melee",
+   "radius": 26.0,
+   "rear_damage": 1.75,
+   "role": 0,
+   "scrap_value": 54,
+   "short_name": "BR",
+   "top_part": 0,
+   "turret_turn_speed": 4.0,
+   "vision_radius": 550.0,
+   "weapons": [
+    {
+     "ammo_cost": 0.0,
+     "arc_height": 0.3,
+     "armor_multiplier": 1.0,
+     "damage": 68.0,
+     "display_name": "Scythes",
+     "fire_interval": 1.0,
+     "fire_shake": 2.0,
+     "impact_radius": 24.0,
+     "key": "scythes",
+     "lobbed": false,
+     "min_range": 0.0,
+     "projectile_range": 125.0,
+     "projectile_speed": 900.0,
+     "projectile_width": 3.0,
+     "recoil": 0.0,
+     "snipes": false,
+     "splash_radius": 0.0,
+     "spread_deg": 0.0,
+     "windup": 0.0
+    }
+   ]
+  },
+  "heavy_tank": {
+   "acceleration": 650.0,
+   "ammo_regen": 4.0,
+   "armored": true,
+   "boost_multiplier": 1.4,
+   "display_name": "Heavy Tank",
+   "front_damage": 1.0,
+   "glide_drag": 1.5,
+   "hull_shape": 0,
+   "hull_turn_speed": 5.0,
+   "key": "heavy_tank",
+   "max_ammo": 260.0,
+   "max_health": 220.0,
+   "max_speed": 190.0,
+   "on_foot": false,
+   "profile": "default_ai",
+   "radius": 24.0,
+   "rear_damage": 1.0,
+   "role": 0,
+   "scrap_value": 90,
+   "short_name": "HT",
+   "top_part": 0,
+   "turret_turn_speed": 3.5,
+   "vision_radius": 550.0,
+   "weapons": [
+    {
+     "ammo_cost": 12.0,
+     "arc_height": 0.3,
+     "armor_multiplier": 1.0,
+     "damage": 45.0,
+     "display_name": "Heavy Cannon",
+     "fire_interval": 1.1,
+     "fire_shake": 6.0,
+     "impact_radius": 32.0,
+     "key": "heavy_cannon",
+     "lobbed": false,
+     "min_range": 0.0,
+     "projectile_range": 950.0,
+     "projectile_speed": 850.0,
+     "projectile_width": 6.0,
+     "recoil": 50.0,
+     "snipes": false,
+     "splash_radius": 0.0,
+     "spread_deg": 0.0,
+     "windup": 0.0
+    },
+    {
+     "ammo_cost": 1.0,
+     "arc_height": 0.3,
+     "armor_multiplier": 1.0,
+     "damage": 4.0,
+     "display_name": "Machine Gun",
+     "fire_interval": 0.08,
+     "fire_shake": 0.5,
+     "impact_radius": 8.0,
+     "key": "machine_gun",
+     "lobbed": false,
+     "min_range": 0.0,
+     "projectile_range": 380.0,
+     "projectile_speed": 1400.0,
+     "projectile_width": 2.0,
+     "recoil": 4.0,
+     "snipes": false,
+     "splash_radius": 0.0,
+     "spread_deg": 4.0,
+     "windup": 0.0
+    }
+   ]
+  },
+  "light_tank": {
+   "acceleration": 900.0,
+   "ammo_regen": 4.0,
+   "armored": false,
+   "boost_multiplier": 1.6,
+   "display_name": "Light Tank",
+   "front_damage": 1.0,
+   "glide_drag": 1.2,
+   "hull_shape": 0,
+   "hull_turn_speed": 8.0,
+   "key": "light_tank",
+   "max_ammo": 200.0,
+   "max_health": 100.0,
+   "max_speed": 260.0,
+   "on_foot": false,
+   "profile": "default_ai",
+   "radius": 18.0,
+   "rear_damage": 1.0,
+   "role": 0,
+   "scrap_value": 50,
+   "short_name": "LT",
+   "top_part": 0,
+   "turret_turn_speed": 6.0,
+   "vision_radius": 600.0,
+   "weapons": [
+    {
+     "ammo_cost": 10.0,
+     "arc_height": 0.3,
+     "armor_multiplier": 1.0,
+     "damage": 30.0,
+     "display_name": "Cannon",
+     "fire_interval": 0.8,
+     "fire_shake": 4.0,
+     "impact_radius": 26.0,
+     "key": "cannon",
+     "lobbed": false,
+     "min_range": 0.0,
+     "projectile_range": 900.0,
+     "projectile_speed": 900.0,
+     "projectile_width": 5.0,
+     "recoil": 70.0,
+     "snipes": false,
+     "splash_radius": 0.0,
+     "spread_deg": 0.0,
+     "windup": 0.0
+    },
+    {
+     "ammo_cost": 1.0,
+     "arc_height": 0.3,
+     "armor_multiplier": 1.0,
+     "damage": 4.0,
+     "display_name": "Machine Gun",
+     "fire_interval": 0.08,
+     "fire_shake": 0.5,
+     "impact_radius": 8.0,
+     "key": "machine_gun",
+     "lobbed": false,
+     "min_range": 0.0,
+     "projectile_range": 380.0,
+     "projectile_speed": 1400.0,
+     "projectile_width": 2.0,
+     "recoil": 4.0,
+     "snipes": false,
+     "splash_radius": 0.0,
+     "spread_deg": 4.0,
+     "windup": 0.0
+    }
+   ]
+  },
+  "rocket_tank": {
+   "acceleration": 750.0,
+   "ammo_regen": 4.0,
+   "armored": false,
+   "boost_multiplier": 1.4,
+   "display_name": "Rocket Tank",
+   "front_damage": 1.0,
+   "glide_drag": 1.3,
+   "hull_shape": 0,
+   "hull_turn_speed": 6.0,
+   "key": "rocket_tank",
+   "max_ammo": 220.0,
+   "max_health": 120.0,
+   "max_speed": 220.0,
+   "on_foot": false,
+   "profile": "default_ai",
+   "radius": 20.0,
+   "rear_damage": 1.0,
+   "role": 0,
+   "scrap_value": 80,
+   "short_name": "RT",
+   "top_part": 5,
+   "turret_turn_speed": 4.5,
+   "vision_radius": 600.0,
+   "weapons": [
+    {
+     "ammo_cost": 14.0,
+     "arc_height": 0.3,
+     "armor_multiplier": 2.8,
+     "damage": 30.0,
+     "display_name": "Rockets",
+     "fire_interval": 1.5,
+     "fire_shake": 3.0,
+     "impact_radius": 24.0,
+     "key": "rockets",
+     "lobbed": false,
+     "min_range": 0.0,
+     "projectile_range": 1000.0,
+     "projectile_speed": 650.0,
+     "projectile_width": 4.0,
+     "recoil": 30.0,
+     "snipes": false,
+     "splash_radius": 60.0,
+     "spread_deg": 2.0,
+     "windup": 0.0
+    },
+    {
+     "ammo_cost": 1.0,
+     "arc_height": 0.3,
+     "armor_multiplier": 1.0,
+     "damage": 4.0,
+     "display_name": "Machine Gun",
+     "fire_interval": 0.08,
+     "fire_shake": 0.5,
+     "impact_radius": 8.0,
+     "key": "machine_gun",
+     "lobbed": false,
+     "min_range": 0.0,
+     "projectile_range": 380.0,
+     "projectile_speed": 1400.0,
+     "projectile_width": 2.0,
+     "recoil": 4.0,
+     "snipes": false,
+     "splash_radius": 0.0,
+     "spread_deg": 4.0,
+     "windup": 0.0
+    }
+   ]
+  },
+  "scout": {
+   "acceleration": 1100.0,
+   "ammo_regen": 5.0,
+   "armored": false,
+   "boost_multiplier": 1.6,
+   "display_name": "Scout",
+   "front_damage": 1.0,
+   "glide_drag": 1.4,
+   "hull_shape": 0,
+   "hull_turn_speed": 10.0,
+   "key": "scout",
+   "max_ammo": 160.0,
+   "max_health": 70.0,
+   "max_speed": 340.0,
+   "on_foot": false,
+   "profile": "scout_ai",
+   "radius": 15.0,
+   "rear_damage": 1.0,
+   "role": 0,
+   "scrap_value": 40,
+   "short_name": "SC",
+   "top_part": 0,
+   "turret_turn_speed": 8.0,
+   "vision_radius": 950.0,
+   "weapons": [
+    {
+     "ammo_cost": 2.0,
+     "arc_height": 0.3,
+     "armor_multiplier": 0.5,
+     "damage": 6.0,
+     "display_name": "Scout Gun",
+     "fire_interval": 0.15,
+     "fire_shake": 0.8,
+     "impact_radius": 10.0,
+     "key": "scout_gun",
+     "lobbed": false,
+     "min_range": 0.0,
+     "projectile_range": 600.0,
+     "projectile_speed": 1300.0,
+     "projectile_width": 2.5,
+     "recoil": 6.0,
+     "snipes": false,
+     "splash_radius": 0.0,
+     "spread_deg": 3.0,
+     "windup": 0.0
+    }
+   ]
+  },
+  "sentry": {
+   "acceleration": 300.0,
+   "ammo_regen": 6.0,
+   "armored": false,
+   "boost_multiplier": 1.0,
+   "display_name": "Sentry",
+   "front_damage": 1.0,
+   "glide_drag": 4.0,
+   "hull_shape": 1,
+   "hull_turn_speed": 3.0,
+   "key": "sentry",
+   "max_ammo": 300.0,
+   "max_health": 140.0,
+   "max_speed": 75.0,
+   "on_foot": false,
+   "profile": "sentry_ai",
+   "radius": 18.0,
+   "rear_damage": 1.0,
+   "role": 1,
+   "scrap_value": 40,
+   "short_name": "S",
+   "top_part": 0,
+   "turret_turn_speed": 4.5,
+   "vision_radius": 700.0,
+   "weapons": [
+    {
+     "ammo_cost": 10.0,
+     "arc_height": 0.3,
+     "armor_multiplier": 1.0,
+     "damage": 30.0,
+     "display_name": "Cannon",
+     "fire_interval": 0.8,
+     "fire_shake": 4.0,
+     "impact_radius": 26.0,
+     "key": "cannon",
+     "lobbed": false,
+     "min_range": 0.0,
+     "projectile_range": 900.0,
+     "projectile_speed": 900.0,
+     "projectile_width": 5.0,
+     "recoil": 70.0,
+     "snipes": false,
+     "splash_radius": 0.0,
+     "spread_deg": 0.0,
+     "windup": 0.0
+    },
+    {
+     "ammo_cost": 1.0,
+     "arc_height": 0.3,
+     "armor_multiplier": 1.0,
+     "damage": 4.0,
+     "display_name": "Machine Gun",
+     "fire_interval": 0.08,
+     "fire_shake": 0.5,
+     "impact_radius": 8.0,
+     "key": "machine_gun",
+     "lobbed": false,
+     "min_range": 0.0,
+     "projectile_range": 380.0,
+     "projectile_speed": 1400.0,
+     "projectile_width": 2.0,
+     "recoil": 4.0,
+     "snipes": false,
+     "splash_radius": 0.0,
+     "spread_deg": 4.0,
+     "windup": 0.0
+    }
+   ]
+  },
+  "skitter": {
+   "acceleration": 1500.0,
+   "ammo_regen": 0.0,
+   "armored": false,
+   "boost_multiplier": 1.0,
+   "display_name": "Skitter",
+   "front_damage": 1.0,
+   "glide_drag": 4.0,
+   "hull_shape": 0,
+   "hull_turn_speed": 12.0,
+   "key": "skitter",
+   "max_ammo": 0.0,
+   "max_health": 45.0,
+   "max_speed": 410.0,
+   "on_foot": false,
+   "profile": "brood_melee",
+   "radius": 14.0,
+   "rear_damage": 1.0,
+   "role": 0,
+   "scrap_value": 12,
+   "short_name": "SK",
+   "top_part": 2,
+   "turret_turn_speed": 12.0,
+   "vision_radius": 500.0,
+   "weapons": [
+    {
+     "ammo_cost": 0.0,
+     "arc_height": 0.3,
+     "armor_multiplier": 0.4,
+     "damage": 15.0,
+     "display_name": "Bite",
+     "fire_interval": 1.0,
+     "fire_shake": 0.0,
+     "impact_radius": 10.0,
+     "key": "bite",
+     "lobbed": false,
+     "min_range": 0.0,
+     "projectile_range": 95.0,
+     "projectile_speed": 900.0,
+     "projectile_width": 2.0,
+     "recoil": 0.0,
+     "snipes": false,
+     "splash_radius": 0.0,
+     "spread_deg": 0.0,
+     "windup": 0.3
+    }
+   ]
+  },
+  "stalker": {
+   "acceleration": 1000.0,
+   "ammo_regen": 0.0,
+   "armored": false,
+   "boost_multiplier": 1.0,
+   "display_name": "Stalker",
+   "front_damage": 1.0,
+   "glide_drag": 3.0,
+   "hull_shape": 0,
+   "hull_turn_speed": 9.0,
+   "key": "stalker",
+   "max_ammo": 0.0,
+   "max_health": 115.0,
+   "max_speed": 325.0,
+   "on_foot": false,
+   "profile": "brood_spitter",
+   "radius": 18.0,
+   "rear_damage": 1.5,
+   "role": 0,
+   "scrap_value": 24,
+   "short_name": "ST",
+   "top_part": 0,
+   "turret_turn_speed": 7.0,
+   "vision_radius": 600.0,
+   "weapons": [
+    {
+     "ammo_cost": 0.0,
+     "arc_height": 0.3,
+     "armor_multiplier": 0.6,
+     "damage": 24.0,
+     "display_name": "Acid Spit",
+     "fire_interval": 1.1,
+     "fire_shake": 0.0,
+     "impact_radius": 18.0,
+     "key": "acid_spit",
+     "lobbed": false,
+     "min_range": 0.0,
+     "projectile_range": 340.0,
+     "projectile_speed": 420.0,
+     "projectile_width": 4.0,
+     "recoil": 0.0,
+     "snipes": false,
+     "splash_radius": 0.0,
+     "spread_deg": 2.0,
+     "windup": 0.0
+    }
+   ]
+  }
+ },
+ "pairs": [
+  {
+   "a": "scout",
+   "b": "rocket_tank",
+   "army_a": {
+    "scout": 10
+   },
+   "army_b": {
+    "rocket_tank": 5
+   },
+   "score": 0.339,
+   "error": 0.046,
+   "rounds": 6,
+   "won_a": 6,
+   "seconds": 8.522,
+   "first_hit": 0.875,
+   "alive_a": 7.333,
+   "alive_b": 0.0,
+   "dealt_a": {
+    "scout": 552
+   },
+   "dealt_b": {
+    "rocket_tank": 396
+   }
+  },
+  {
+   "a": "light_tank",
+   "b": "rocket_tank",
+   "army_a": {
+    "light_tank": 8
+   },
+   "army_b": {
+    "rocket_tank": 5
+   },
+   "score": 0.346,
+   "error": 0.07,
+   "rounds": 6,
+   "won_a": 6,
+   "seconds": 18.4,
+   "first_hit": 1.047,
+   "alive_a": 5.5,
+   "alive_b": 0.167,
+   "dealt_a": {
+    "light_tank": 582
+   },
+   "dealt_b": {
+    "rocket_tank": 400
+   }
+  },
+  {
+   "a": "rocket_tank",
+   "b": "heavy_tank",
+   "army_a": {
+    "rocket_tank": 8
+   },
+   "army_b": {
+    "heavy_tank": 7
+   },
+   "score": 0.19,
+   "error": 0.057,
+   "rounds": 6,
+   "won_a": 6,
+   "seconds": 9.528,
+   "first_hit": 1.075,
+   "alive_a": 3.333,
+   "alive_b": 0.0,
+   "dealt_a": {
+    "rocket_tank": 1465
+   },
+   "dealt_b": {
+    "heavy_tank": 698
+   }
+  },
+  {
+   "a": "rocket_tank",
+   "b": "assault_tank",
+   "army_a": {
+    "rocket_tank": 8
+   },
+   "army_b": {
+    "assault_tank": 5
+   },
+   "score": 0.18,
+   "error": 0.11,
+   "rounds": 6,
+   "won_a": 5,
+   "seconds": 10.819,
+   "first_hit": 1.089,
+   "alive_a": 4.333,
+   "alive_b": 0.5,
+   "dealt_a": {
+    "rocket_tank": 2015
+   },
+   "dealt_b": {
+    "assault_tank": 660
+   }
+  },
+  {
+   "a": "rocket_tank",
+   "b": "artillery",
+   "army_a": {
+    "rocket_tank": 7
+   },
+   "army_b": {
+    "artillery": 8
+   },
+   "score": 0.179,
+   "error": 0.074,
+   "rounds": 6,
+   "won_a": 4,
+   "seconds": 20.542,
+   "first_hit": 1.433,
+   "alive_a": 3.167,
+   "alive_b": 0.333,
+   "dealt_a": {
+    "rocket_tank": 554
+   },
+   "dealt_b": {
+    "artillery": 488
+   }
+  },
+  {
+   "a": "rocket_tank",
+   "b": "sentry",
+   "army_a": {
+    "rocket_tank": 5
+   },
+   "army_b": {
+    "sentry": 10
+   },
+   "score": -0.645,
+   "error": 0.033,
+   "rounds": 6,
+   "won_a": 0,
+   "seconds": 8.914,
+   "first_hit": 1.433,
+   "alive_a": 0.0,
+   "alive_b": 9.667,
+   "dealt_a": {
+    "rocket_tank": 452
+   },
+   "dealt_b": {
+    "sentry": 588
+   }
+  },
+  {
+   "a": "rocket_tank",
+   "b": "skitter",
+   "army_a": {
+    "rocket_tank": 5
+   },
+   "army_b": {
+    "skitter": 33
+   },
+   "score": -0.279,
+   "error": 0.031,
+   "rounds": 6,
+   "won_a": 0,
+   "seconds": 6.639,
+   "first_hit": 1.019,
+   "alive_a": 0.0,
+   "alive_b": 16.667,
+   "dealt_a": {
+    "rocket_tank": 882
+   },
+   "dealt_b": {
+    "skitter": 541
+   }
+  },
+  {
+   "a": "rocket_tank",
+   "b": "stalker",
+   "army_a": {
+    "rocket_tank": 5
+   },
+   "army_b": {
+    "stalker": 17
+   },
+   "score": -0.233,
+   "error": 0.042,
+   "rounds": 6,
+   "won_a": 0,
+   "seconds": 12.733,
+   "first_hit": 1.103,
+   "alive_a": 0.0,
+   "alive_b": 8.167,
+   "dealt_a": {
+    "rocket_tank": 1201
+   },
+   "dealt_b": {
+    "stalker": 550
+   }
+  },
+  {
+   "a": "rocket_tank",
+   "b": "brute",
+   "army_a": {
+    "rocket_tank": 6
+   },
+   "army_b": {
+    "brute": 9
+   },
+   "score": 0.102,
+   "error": 0.126,
+   "rounds": 6,
+   "won_a": 3,
+   "seconds": 9.853,
+   "first_hit": 1.228,
+   "alive_a": 1.5,
+   "alive_b": 1.667,
+   "dealt_a": {
+    "rocket_tank": 2841
+   },
+   "dealt_b": {
+    "brute": 524
+   }
+  }
+ ]
+}

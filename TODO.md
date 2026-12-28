@@ -78,8 +78,7 @@ open; choices in `kb/decisions/2026-12-27-todo-owner-calls.md`.
   on the Brood. **Left:** Core Guard against the Brood, where every tank wins
   at equal scrap. *kb/experiments/2026-12-27-balance-duels.md*
   **Done:** Blend, chosen by the owner: the factions are even (+0.06).
-  **Left now:** play missions 1 to 4 by hand, Rocket Tanks against
-  Brutes.
+  **Left now:** play missions 1 to 4 by hand.
   *kb/experiments/2026-12-28-brood-balance.md*
 - [x] **5.3** Directional damage: Brood weak points, Brute front armour. M.
   *campaign.md*

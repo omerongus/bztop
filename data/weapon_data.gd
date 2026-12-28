@@ -23,6 +23,10 @@ extends Resource
 @export var projectile_width := 3.0
 ## Size of the impact effect in px (visual; lobbed shells use splash_radius).
 @export var impact_radius := 14.0
+## Splash radius, px (damage falls to half at the edge). A lobbed shell damages
+## all within it where it lands; a direct shot, all around the target it hits.
+## 0 = none.
+@export var splash_radius := 0.0
 
 ## Sniper: a shot through a crewed vehicle's hatch (Cockpit) kills its crew,
 ## whatever its health, leaving it empty.
@@ -37,8 +41,6 @@ extends Resource
 @export var lobbed := false
 ## Closest a lobbed shell can land, px.
 @export var min_range := 0.0
-## Splash damage radius of a lobbed shell, px (damage falls to half at the edge).
-@export var splash_radius := 0.0
 ## Peak height of the arc as a fraction of the flight distance (presentation
 ## and feel only: views use Projectile.altitude()).
 @export var arc_height := 0.3
