@@ -1,5 +1,27 @@
 # Log
 
+## 2026-12-27 (skulls and spikes) - 6.1, draft rejected by the owner
+- Tried: chitin growing from the shoulders over the back of the skull (Stalker,
+  Brute, Gorger), covering 20 % or 50 % of it, together with legs without hooks
+  and fewer flank ribs. Owner's answer (question 4): keep it as it was. The
+  draft is undone; the art is that of 8e4c9f4.
+- So "fuse the skull into the body", asked for by the art reviewers, is dropped.
+- The question mixed skull and spikes, so it does not tell whether smoother legs
+  alone would be welcome.
+- Owner: the Brood should be slim, not bulky; no bigger sac; legs and ribs stay
+  (docs/design/factions.md).
+- Measured (mean luminance 0-255, game size): chitin 37-47, as dark as rubble 39,
+  lake 42, high ground 46, rock 52; swamp 66, plain ground 24.
+- Lighter chitin (two ramps, 'lift' and 'strong') shown on four terrains: owner
+  keeps it as it is (question 5).
+- Built, chosen by the owner (questions 6 and 7): the Skitter's fingers splay
+  28 degrees, the Brute's scythes open 12 degrees. Exported (only those two).
+- Checked in Godot 4.8 with the game's shaders (still moments, not a match).
+  Tests: game 264 of 264, workbench 27 of 27.
+- Faster than the whole export (90 s): `sf.py export skitter brute --damage -o
+  assets/gfx/sprites` and `sf.py icons -o assets/gfx/icons`.
+- Pending in 6.1: owner to say if it is final; proposed: a leaner Brute body.
+
 ## 2026-12-27 (breathing glow) - Workbench polish and the owner's note #2
 - Workbench: a note sent while no `--wait` was running was never shown to the
   agent (each `--wait` took what was there as already seen). Now a read list

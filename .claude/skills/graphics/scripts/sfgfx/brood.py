@@ -185,6 +185,12 @@ def bend(s, c, x0=0.0):
     return s
 
 
+def turned(p, about, deg):
+    """Point p turned deg degrees around another."""
+    a, dx, dy = math.radians(deg), p[0] - about[0], p[1] - about[1]
+    return about[0] + dx * math.cos(a) - dy * math.sin(a), about[1] + dx * math.sin(a) + dy * math.cos(a)
+
+
 def outlined(s, shape, z, mat, bevel, pad=.7):
     """A shape with a black rim drawn under it, so it separates from what is behind."""
     s.add(shape.buffer(pad), z - .3, 'pit', .2)
@@ -341,10 +347,12 @@ def skitter_hull():
     s.rim = WET_RIM
     vertebrae(s, [(-7, 0), (-15, 3.5), (-23, 0), (-30, -4.5), (-37, -2), (-41, 2)], 2.4, .9, 6.5)
     hook(s, -41, 2, 150, 5, 1, 7)
+    splay = 28      # degrees outward, less for the inner fingers
     for (x0, y0), mid, knuckle, end in (((5, 6.4), (10, 13), (15, 17), (20, 15)), ((7, 2.6), (14, 6), (21, 7), (25, 4)),
                                         ((7, -1.6), (14, -4.4), (21, -5.4), (25, -2.4)), ((5, -5.8), (10, -12.4), (15, -16.4), (20, -14.4)),
                                         ((-2, 8), (-4, 14), (1, 17), (5, 15))):
-        banded(s, [(x0, y0), mid, knuckle, end], 1.9, 1, 6)
+        turn = splay * (.45 if abs(y0) < 3 else 1) * (1 if y0 > 0 else -1)
+        banded(s, [(x0, y0), *(turned(p, (x0, y0), turn) for p in (mid, knuckle, end))], 1.9, 1, 6)
     palm = poly([(7, -7.4), (8.4, 0), (7, 7.4), (-2, 8.8), (-8, 6), (-10, 0), (-8, -6), (-2, -8.8)])
     outlined(s, palm, 8, 'cranium', 2.4)
     cover = poly(torn_edge(lambda u, v: (u, v), knob('skitter/crest', 1.5, -4, 6), 8.4, 3)
@@ -417,10 +425,12 @@ def brute_hull():
     weak_point(s, -17, -6, knob('brute/team sac', 5, 2, 10), 15.4, feeds=([(10, -9), (-4, -12), (-13, -10)],))
     for y, a, L in ((-6, -150, 11), (-11, -125, 9), (8, 150, 10)):
         dorsal_tube(s, -12, y, L, a, 1.8, 14)
+    spread = 12     # degrees the scythes open away from the skull
     for k, big in ((1, knob('brute/right scythe', 1.25, 0.6, 1.8)), (-1, knob('brute/left scythe', 0.9, 0.6, 1.8))):
         banded(s, [(10, 12 * k), (16, 20 * k), (25 * big, 22 * k)], 3.2, 2.4, 10, spur=False)
         sc = poly([(24, 24 * k), (33, 23 * k), (44, 16 * k), (50, 7 * k), (41, 12 * k), (31, 17 * k), (24, 19 * k)])
-        outlined(s, affinity.scale(sc, big, big, origin=(24, 21 * k)), 11, 'cranium', 1.2)
+        sc = affinity.rotate(affinity.scale(sc, big, big, origin=(24, 21 * k)), k * spread, origin=(24, 21 * k))
+        outlined(s, sc, 11, 'cranium', 1.2)
     cranium(s, 42, 0, knob('brute/skull length', 30, 15, 45), knob('brute/skull width', 8.4, 4, 15), 13, curve=-.05)
     return bend(s, -.003)
 
