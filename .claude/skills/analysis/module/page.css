@@ -1,0 +1,10 @@
+.module-analysis header, .module-analysis .row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.module-analysis .matches { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin: 16px 0; }
+.module-analysis .matches button { text-align: left; padding: 8px; }
+.module-analysis .matches button[aria-pressed=true] { border-color: var(--main); }
+.module-analysis svg { width: 100%; display: block; margin: 4px 0; }
+.module-analysis polyline { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.module-analysis .blue { stroke: var(--a); }
+.module-analysis .red { stroke: var(--bad); }
+.module-analysis input[type=number] { width: 64px; }
+.module-analysis pre { overflow-x: auto; }

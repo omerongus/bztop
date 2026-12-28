@@ -1,5 +1,12 @@
 # Log
 
+## 2026-12-28 (studio team, stage 5) - Branch studio-team
+- Done: Gameplay analyst, Gameplay designer, Level designer, Sound; skills
+  `analysis`, `gameplay`, `levels`, `sound`; modules Matches, Maps, Sounds.
+  decisions/2026-12-28-studio-team.md.
+- Pending: the owner's trial of the page. Units get stuck and 3 of 5 AI matches
+  on map_01 have no winner after 20 min (runs/20261228-1406-matches-stuck).
+
 ## 2026-12-28 (studio team, stage 4) - Branch studio-team
 - Done: plans that the owner starts, tests and review of every finished job,
   Engineer, Reviewer and the helper scout, skills `engineering` and `review`.

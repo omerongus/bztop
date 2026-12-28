@@ -1,0 +1,8 @@
+.module-sound .columns { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; }
+.module-sound .list button { display: flex; justify-content: space-between; gap: 8px; width: 100%; margin-bottom: 4px; text-align: left; }
+.module-sound .list button[aria-pressed=true] { border-color: var(--main); }
+.module-sound .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.module-sound img { width: 100%; max-width: 900px; display: block; }
+.module-sound pre { overflow-x: auto; }
+.module-sound .numbers { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 24px; }
+.module-sound .numbers label { display: grid; grid-template-columns: 96px 1fr 48px; gap: 8px; align-items: center; }

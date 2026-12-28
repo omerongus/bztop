@@ -2,6 +2,7 @@
 name: tester
 title: Tester
 description: Plays and checks BZTOP - runs the game in chosen situations, looks at it, and reports what is wrong.
+order: 8
 model: sonnet
 skills: playtest
 ---

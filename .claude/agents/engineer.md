@@ -2,6 +2,7 @@
 name: engineer
 title: Engineer
 description: Writes and fixes the code of BZTOP - game rules, controls, online play, saving, speed, builds, tests.
+order: 2
 model: opus
 copy: yes
 skills: engineering

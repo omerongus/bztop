@@ -13,6 +13,10 @@ related: [.claude/skills/studio/SKILL.md, kb/decisions/2026-12-28-studio.md, .cl
 - To get something done, tell the Producer the goal. It proposes a plan; change
   it and press Start. Jobs start in order, are tested and reviewed, and wait for
   Accept. The Producer hears how it ended and brings TODO.md up to date.
+- Members: Producer (plans), Engineer, Design, Gameplay analyst (measures),
+  Gameplay designer (proposes and changes), Level designer, Sound, Tester,
+  Reviewer. Nobody has heard or felt what they report: AI matches say nothing
+  about the controls, and the Sound agent cannot hear.
 - Home shows what waits for you, who works, the next tasks and the tokens used
   today: new tokens and answers, not what is read again from the cache.
 - A desktop note comes when an agent asks, answers, finishes or fails, and at a

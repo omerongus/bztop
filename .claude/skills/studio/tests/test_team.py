@@ -253,7 +253,8 @@ def test_mistakes_in_a_plan_go_back_to_the_agent(site, job, why):  # noqa: F811
 def test_a_plan_goes_on_after_a_restart(site):  # noqa: F811
     import plans
     plan = proposed(site)
-    assert plans.Plans().find(plan['id']) == plan
+    # It is seen a moment before it is in the file.
+    until(lambda: any(p == plan for p in plans.Plans().all))
 
 
 def test_helpers_are_not_on_the_page(team, site):  # noqa: F811

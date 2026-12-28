@@ -292,9 +292,9 @@ def crossing(points):
 
 # --- Saved runs -------------------------------------------------------------
 
-def save_run(slug, data):
-    """runs/<date>-balance-<slug>/result.json, with what it was run on."""
-    base = f'{time.strftime("%Y%m%d-%H%M")}-balance-{slug}'
+def save_run(slug, data, kind='balance'):
+    """runs/<date>-<kind>-<slug>/result.json, with what it was run on."""
+    base = f'{time.strftime("%Y%m%d-%H%M")}-{kind}-{slug}'
     folder, n = RUNS / base, 2
     while folder.exists():
         folder, n = RUNS / f'{base}-{n}', n + 1
@@ -305,7 +305,8 @@ def save_run(slug, data):
         (folder / 'changes.diff').write_text(diff)
     data = {'commit': game.git('rev-parse', '--short', start).strip(),
             'dirty': bool(diff), 'godot': godot_version(), **data}
-    (folder / 'result.json').write_text(json.dumps(data, indent=1) + '\n')
+    (folder / 'result.json').write_text(json.dumps(
+        data, indent=1 if kind == 'balance' else None) + '\n')
     return folder.name
 
 

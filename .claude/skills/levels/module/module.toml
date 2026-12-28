@@ -1,0 +1,4 @@
+title = "Maps"
+agent = "levels"
+order = 27
+requires = ["pillow"]

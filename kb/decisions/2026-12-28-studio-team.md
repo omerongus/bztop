@@ -21,7 +21,7 @@ related: [kb/decisions/2026-12-28-studio.md, .claude/skills/studio/scripts/sandb
   Gameplay analyst.
 
 # Stages
-- [x] 1 sandbox  [x] 2 jobs  [x] 3 page  [x] 4 Producer leads  [ ] 5 members
+- [x] 1 sandbox  [x] 2 jobs  [x] 3 page  [x] 4 Producer leads  [x] 5 members
 
 # Stage 1, sandbox: what was tried (Claude Code 2.1.358, real agents, `haiku`)
 - Writes outside the project, to `.git`, `.github`, the agents and the studio
@@ -79,7 +79,24 @@ related: [kb/decisions/2026-12-28-studio.md, .claude/skills/studio/scripts/sandb
   `sonnet`): one goal, plan, job, tests, review, commit, TODO.md; 122 s and 95k
   tokens for a fix of 4 lines.
 
+# Stage 5, the members: how and why
+- Each new member has a tool that measures, not only instructions: `matches.py`
+  (whole AI matches, about 40 times real time), `maps.py` (routes, scrap,
+  mirror image), `sounds.py` (loudness in dB(A), brightness, saturation).
+- Analyst and Gameplay designer are two agents: who measures does not defend a
+  proposal. The Analyst works in the main folder and changes nothing.
+- Ways to the enemy: the widest path is found, closed at its narrowest place,
+  and searched again. The shortest path alone does not show flanking routes.
+- A field with less than 10 % difference between both ways belongs to nobody;
+  before, ties made the maps look unfair.
+- Checked with real agents (`haiku`) in a throwaway clone, one question each to
+  Analyst, Level designer and Sound; the modules in Chromium.
+- First finding of the Analyst's tool: units that stay in one place, 4 of 5
+  matches on map_02 (runs/20261228-1406-matches-stuck).
+
 # Limits
+- `matches.py` needs a full clone: in one made with `--shared` git does not
+  find its objects inside the sandbox.
 - After Accept merges a job with newer work, the tests do not run again.
 - The module of a job runs outside the sandbox, with code of the copy.
 - A script can delete files of the project without asking.

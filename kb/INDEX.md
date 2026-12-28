@@ -1,6 +1,6 @@
 # Knowledge base index
 
-- `decisions/2026-12-28-studio-team.md` - Studio becomes a team: sandbox instead of approvals, jobs with their own copy the new page, Producer leads with tests and review (done), new members; stages and what was tried
+- `decisions/2026-12-28-studio-team.md` - Studio becomes a team: sandbox instead of approvals, jobs with their own copy, the new page, Producer leads with tests and review, new members; stages and what was tried
 - `gotchas/web-build-no-sound.md` - Web build silent: runtime-added SFX bus silences Master on web; fixed by declaring the bus in default_bus_layout.tres
 - `gotchas/pages-wasm-empty-body.md` - Pages stuck on the loading screen: index.wasm served empty to gzip clients; fixed by a fresh deploy (v0.1.4)
 - `howto/run-tests.md` - `tools/run_tests.sh`: every test headless, in parallel (about 40 s); also runs in CI

@@ -94,6 +94,7 @@ def read_agent(path):
             'description': head.get('description', ''),
             'model': head.get('model', 'opus'), 'skill': skill, 'more': more,
             'module': head.get('module', ''),
+            'order': int(head.get('order', 100)),
             'helper': head.get('helper') == 'yes',
             'copy': head.get('copy') == 'yes', 'prompt': m[2].strip()}
 
@@ -635,8 +636,8 @@ class Office:
         self.one_check = asyncio.Lock()         # tests of one job at a time
         self.people = {}                        # name -> its agent file
         self.talks = {}                         # name -> Conversation
-        for path in sorted(places.AGENTS.glob('*.md')):
-            about = read_agent(path)
+        found = map(read_agent, sorted(places.AGENTS.glob('*.md')))
+        for about in sorted(found, key=lambda a: a['order']):
             if about['helper']:
                 continue                        # only other agents use it
             self.people[about['name']] = about

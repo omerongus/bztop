@@ -60,7 +60,7 @@ export default async function open(root, studio) {
 ```
 
 4. `module/page.css`, optional: every rule starts with `.module-SKILL`. Colours are variables in `scripts/page/studio.css`.
-5. `.claude/agents/NAME.md` with `skills: SKILL` (the first is loaded at once, others when needed) and, if it changes the game, `copy: yes`, and a section "In the studio" in the skill that says what `show` takes. An agent with `helper: yes` is not on the page: only other agents use it (`scout` searches the project).
+5. `.claude/agents/NAME.md` with `skills: SKILL` (the first is loaded at once, others when needed), `order` on the page and, if it changes the game, `copy: yes`, and a section "In the studio" in the skill that says what `show` takes. An agent with `helper: yes` is not on the page: only other agents use it (`scout` searches the project).
 6. Tests in `SKILL/tests/`, and look at the page with `--stand-in`.
 
 `studio` also has: `post(name, body)`, `url(name, query)`, `send(text, attach, agent, title)`, `write()` (cursor to the message), `agents()`, `talk()` (notes and questions), `go(agent, show)`. `attach` may have `picture`, a name from `places.files()`: the agent sees it.

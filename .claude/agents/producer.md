@@ -2,6 +2,7 @@
 name: producer
 title: Producer
 description: Leads the team - turns a goal into jobs for the right agents, keeps the tasks in TODO.md and what is really done.
+order: 1
 model: sonnet
 skills: tasks
 ---
