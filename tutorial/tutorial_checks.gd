@@ -7,7 +7,7 @@ class_name TutorialChecks
 const GOALS: Array[StringName] = [&"read", &"reach", &"targets_destroyed", &"secondary", &"mines",
 	&"foundry_deployed", &"deployed", &"own", &"carrying", &"cargo_empty", &"selected", &"order",
 	&"on_foot", &"in_vehicle", &"steal", &"enemy_foundry_destroyed",
-	&"survive", &"destroyed_named", &"scrap_banked", &"health_below", &"own_any"]
+	&"survive", &"destroyed_named", &"scrap_delivered", &"health_below", &"own_any"]
 ## Distance (px) to a marker that counts as reached.
 const REACH_RADIUS := 90.0
 
@@ -57,9 +57,9 @@ static func done(director: TutorialDirector, step: TutorialStep) -> bool:
 			return director.step_time >= step.goal_count
 		&"destroyed_named":
 			return director.step_time > 0.5 and Brood.living_named(tree, Brood.TEAM, step.goal_arg).is_empty()
-		&"scrap_banked":
-			var economy := Economy.of(tree)
-			return economy != null and economy.get_scrap(team) >= step.goal_count
+		&"scrap_delivered":  # spending it does no harm; nor can it get stuck when the scrap runs out
+			return scrap_delivered(tree, team) >= step.goal_count \
+				or (director.step_time > 0.5 and scrap_left(tree, team) == 0)
 		&"health_below":
 			return health_below(tree, Brood.TEAM, step.goal_arg, step.goal_count / 100.0)
 		&"own_any":
@@ -71,6 +71,22 @@ static func done(director: TutorialDirector, step: TutorialStep) -> bool:
 	return true
 
 
+## Scrap `team` has brought home in this match, spent or not.
+static func scrap_delivered(tree: SceneTree, team: Team.Id) -> int:
+	var economy := Economy.of(tree)
+	return economy.gathered.get(team, 0) if economy else 0
+
+
+## Scrap that `team` can still bring home: on the ground or in its cargo.
+static func scrap_left(tree: SceneTree, team: Team.Id) -> int:
+	var total := ScrapPickup.total_on_map(tree)
+	for node in tree.get_nodes_in_group(Unit.ALL_GROUP):
+		var unit := node as Unit
+		if unit and unit.team == team and unit.cargo:
+			total += unit.cargo.amount
+	return total
+
+
 static func reached(at: Vector2, marker: Vector2, radius: float) -> bool:
 	return marker.is_finite() and at.distance_to(marker) <= radius
 
@@ -78,13 +94,21 @@ static func reached(at: Vector2, marker: Vector2, radius: float) -> bool:
 ## Units of `team` named `display_name` (UnitStats.display_name), not counting
 ## the player's own body.
 static func count_own(tree: SceneTree, team: Team.Id, display_name: String) -> int:
-	var count := 0
+	return tree.get_nodes_in_group(Unit.ALL_GROUP).filter(func(node): return _is_own(node, team, display_name)).size()
+
+
+## The first of them, or null.
+static func first_own(tree: SceneTree, team: Team.Id, display_name: String) -> Unit:
 	for node in tree.get_nodes_in_group(Unit.ALL_GROUP):
-		var unit := node as Unit
-		if unit and unit.team == team and unit.stats.display_name == display_name \
-				and not unit.is_in_group(Unit.PLAYER_GROUP):
-			count += 1
-	return count
+		if _is_own(node, team, display_name):
+			return node
+	return null
+
+
+static func _is_own(node: Node, team: Team.Id, display_name: String) -> bool:
+	var unit := node as Unit
+	return unit != null and unit.team == team and unit.stats.display_name == display_name \
+		and not unit.is_in_group(Unit.PLAYER_GROUP)
 
 
 ## Mobile buildings of `team` named `display_name` that are deployed.

@@ -220,3 +220,16 @@ func test_ammo_shells_empty_from_the_top() -> void:
 	assert_eq(AmmoStack.fill_of(0, 0.5), 1.0)
 	assert_eq(AmmoStack.fill_of(0, 0.0), 0.0)
 	assert_true(is_equal_approx(AmmoStack.fill_of(2, 0.25), 0.5), "half a shell")
+
+
+## Issue #79: "?" is on another key in Spanish keyboards.
+func test_controls_card_key_is_the_question_mark_of_any_keyboard() -> void:
+	var event := InputEventKey.new()
+	event.pressed = true
+	event.keycode = KEY_APOSTROPHE
+	event.shift_pressed = true
+	assert_false(ControlsCard.is_controls_key(event))
+	event.unicode = "?".unicode_at(0)
+	assert_true(ControlsCard.is_controls_key(event))
+	event.echo = true
+	assert_false(ControlsCard.is_controls_key(event), "holding it does not flicker")

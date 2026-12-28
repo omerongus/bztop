@@ -115,7 +115,12 @@ func _process(_delta: float) -> void:
 func _update_info(unit: Unit) -> void:
 	var parts := PackedStringArray()
 	if unit.stats.on_foot:
-		parts.append(KeyBindings.fill("{hop_out} in"))
+		var respawner := Respawner.following(unit)
+		var left := respawner.recall_left() if respawner else INF
+		if not is_finite(left):
+			parts.append(KeyBindings.fill("{hop_out} in"))
+		else:
+			parts.append(KeyBindings.fill("{hop_out} new tank") if left <= 0.0 else "new tank in %d s" % ceili(left))
 	elif unit.cockpit:
 		parts.append(KeyBindings.fill("{hop_out} out"))
 	parts.append(unit.terrain.display_name if unit.terrain else "Open ground")

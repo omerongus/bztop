@@ -55,5 +55,7 @@ func _process(_delta: float) -> void:
 		keys = "HOLD  %d:%02d" % [left / 60, left % 60]
 	elif step.goal == &"destroyed_named":
 		keys = "%s LEFT: %d" % [step.goal_arg.to_upper(), Brood.living_named(get_tree(), Brood.TEAM, step.goal_arg).size()]
+	elif step.goal == &"scrap_delivered":
+		keys = "DELIVERED: %d / %d" % [TutorialChecks.scrap_delivered(get_tree(), Visibility.player_team(get_tree())), step.goal_count]
 	_keys.text = "[ %s ]" % keys if keys != "" else ""
 	_keys.visible = keys != ""

@@ -16,6 +16,9 @@ const PICKUP_RADIUS := 14.0
 var claimed_by: Node
 ## Set once collected, so two units touching it in the same frame can't both take it.
 var _collected := false
+## Bodies on the piece whose cargo had no room for it: they get it as soon as
+## there is (e.g. a Harvester that unloads right here, next to its Foundry).
+var _waiting: Array[Node2D] = []
 
 
 ## Spawns a piece at `pos`. Deferred-safe: call it from physics callbacks too.
@@ -48,6 +51,8 @@ func _ready() -> void:
 	shape.shape = circle
 	add_child(shape)
 	body_entered.connect(_on_body_entered)
+	body_exited.connect(_on_body_exited)
+	set_physics_process(false)  # only while somebody waits on it
 	WorldView.attach(self, WorldView.KIND_SCRAP)
 
 
@@ -59,10 +64,29 @@ func is_available_for(harvester: Node) -> bool:
 func _on_body_entered(body: Node2D) -> void:
 	if NetSession.is_guest(get_tree()):
 		return  # a copy: the host collects it
-	if _collected:
-		return
+	if not _collected and not _collect(body) and CargoComponent.of(body):
+		_waiting.append(body)
+		set_physics_process(true)
+
+
+func _on_body_exited(body: Node2D) -> void:
+	_waiting.erase(body)
+	set_physics_process(not _waiting.is_empty())
+
+
+func _physics_process(_delta: float) -> void:
+	for body in _waiting:
+		if is_instance_valid(body) and _collect(body):
+			set_physics_process(false)
+			return
+
+
+## Puts the piece in the cargo of `body`. Returns false when it does not fit.
+func _collect(body: Node2D) -> bool:
 	var cargo := CargoComponent.of(body)
 	var team = body.get("team")
-	if cargo and team != null and cargo.try_collect(value, team):
-		_collected = true
-		queue_free()
+	if _collected or cargo == null or team == null or not cargo.try_collect(value, team):
+		return false
+	_collected = true
+	queue_free()
+	return true

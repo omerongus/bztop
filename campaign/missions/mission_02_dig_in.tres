@@ -39,21 +39,21 @@ action_marker = "WaveNE"
 
 [sub_resource type="Resource" id="s6"]
 script = ExtResource("2_step")
-text = "MIREK: South-east, and they're not going for the base. They want the Harvester in the east field!"
+text = "MIREK: South-east, and they're not going for the base. They want the Harvester!"
 goal = &"survive"
 goal_count = 10
-marker = "EastField"
+marker = "unit:Harvester"
 
 [sub_resource type="Resource" id="s7"]
 script = ExtResource("2_step")
-text = "Wave 2 of 4: protect the Harvester in the east field."
+text = "Wave 2 of 4: protect the Harvester, wherever it works."
 goal = &"survive"
 goal_count = 40
-marker = "EastField"
+marker = "unit:Harvester"
 action = &"spawn_wave"
 action_arg = "skitter,skitter,skitter,skitter,stalker,stalker"
 action_marker = "WaveSE"
-action_target = "EastField"
+action_target = "unit:Harvester"
 
 [sub_resource type="Resource" id="s8"]
 script = ExtResource("2_step")

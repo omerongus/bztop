@@ -1,5 +1,11 @@
 # Log
 
+## 2026-12-28 (issue 79) - Branch issue-79, from main
+- Done: every point of Salvador's playtest. decisions/2026-12-28-issue-79.md,
+  gotchas/units-get-stuck.md, gotchas/question-mark-key.md.
+- Pending: play it by hand (campaign 1 and 2, training 3), online, a real
+  Spanish keyboard. Not pushed, the issue is not answered.
+
 ## 2026-12-27 (TODO sections 1-5) - Branch todo-endless-coop
 - Done: tests in CI, key rebinding, volume and speed sliders, skirmish setup,
   end-screen graph, hit marker, endless rewards, upgrades and modifiers, co-op

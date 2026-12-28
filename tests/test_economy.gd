@@ -46,3 +46,11 @@ func test_signal_reports_new_total() -> void:
 	economy.deposit(Team.Id.BLUE, 5)
 	economy.spend(Team.Id.BLUE, 15)
 	assert_eq(got, [[Team.Id.BLUE, 55], [Team.Id.BLUE, 40]])
+
+
+func test_a_refund_is_not_gathered_scrap() -> void:
+	economy.spend(Team.Id.BLUE, 30)
+	economy.refund(Team.Id.BLUE, 30)
+	assert_eq(economy.get_scrap(Team.Id.BLUE), 50)
+	assert_eq(economy.gathered.get(Team.Id.BLUE, 0), 0)
+	assert_eq(economy.spent.get(Team.Id.BLUE, 0), 0)

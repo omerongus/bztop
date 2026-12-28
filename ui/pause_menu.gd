@@ -31,12 +31,7 @@ func _ready() -> void:
 	_settings = SettingsPanel.new()
 	_settings.match_difficulty = GameRules.difficulty()
 	_box.add_child(_settings)
-	MenuPanel.add_button(_box, "Controls (?)", func():
-		var card := ControlsCard.of(get_tree())
-		if card:
-			card.visible = false
-			card.toggle()  # rebuilt with the keys bound now
-		_close())
+	MenuPanel.add_button(_box, "Controls (?)", show_controls)
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 18)  # keep Main menu and Quit away from the toggles
 	_box.add_child(gap)
@@ -65,6 +60,11 @@ func open_if_playing() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("pause"):
 		return
+	var card := ControlsCard.of(get_tree())
+	if card and card.visible:
+		card.close()
+		get_viewport().set_input_as_handled()
+		return
 	var match_controller := MatchController.of(get_tree())
 	if match_controller and match_controller.is_over:
 		return  # the end screen owns the pause state
@@ -77,6 +77,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		_close()
 	else:
 		_open()
+
+
+## Closes the menu and shows the controls card.
+func show_controls() -> void:
+	_close()
+	var card := ControlsCard.of(get_tree())
+	if card:
+		card.open()
 
 
 func _open() -> void:

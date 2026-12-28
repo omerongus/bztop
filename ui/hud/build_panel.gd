@@ -178,9 +178,12 @@ func _process(delta: float) -> void:
 		var item := foundry.buildables[i]
 		var missing := TechTree.locked_by(get_tree(), foundry.team, item)
 		var affordable := economy != null and economy.can_afford(foundry.team, item.cost)
-		_buttons[i].disabled = full or missing != null or not affordable
+		var forbidden := TutorialDirector.forbids(get_tree(), foundry.team, item)
+		_buttons[i].disabled = full or missing != null or forbidden or not affordable
 		var reason := ""
-		if missing:
+		if forbidden:
+			reason = "  · later"
+		elif missing:
 			reason = "  · needs %s" % missing.display_name
 		elif not affordable:
 			var have := economy.get_scrap(foundry.team) if economy else 0
@@ -370,7 +373,7 @@ static func build_error(building: MobileBuilding, index: int) -> String:
 		missing = TechTree.locked_by(building.get_tree(), building.team, building.buildables[index])
 	if missing:
 		return "Needs a %s (Constructor builds it)" % missing.display_name
-	return {"scrap": "Not enough scrap", "full": "Queue is full"}.get(building.production.last_error, "Can't build")
+	return {"scrap": "Not enough scrap", "full": "Queue is full", "mission": "Not yet in this mission"}.get(building.production.last_error, "Can't build")
 
 
 func _cancel(index: int) -> void:

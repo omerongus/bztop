@@ -54,6 +54,13 @@ func deposit(team: Team.Id, amount: int) -> void:
 		gathered[team] = gathered.get(team, 0) + amount
 
 
+## Gives back what a cancelled order cost: not gathered, and not spent.
+func refund(team: Team.Id, amount: int) -> void:
+	if amount > 0:
+		_store(team, get_scrap(team) + amount)
+		spent[team] = maxi(spent.get(team, 0) - amount, 0)
+
+
 ## Sets a team's scrap to `value` (at least 0), for the bank carried over
 ## from the last sector (RunState.carried_scrap). Not counted as gathered.
 func set_scrap(team: Team.Id, value: int) -> void:

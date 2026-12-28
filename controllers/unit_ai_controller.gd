@@ -29,6 +29,13 @@ const REPATH_DISTANCE := 32.0
 const ROUTE_REPLAN_INTERVAL := 1.5
 ## Distance (px) at which a fastest-route waypoint counts as passed.
 const ROUTE_WAYPOINT_REACHED := 36.0
+## A unit under way that moves less than STUCK_DISTANCE px in STUCK_SECONDS
+## pushes against something that is not on the navigation mesh (a parked ally):
+## it goes sideways for SIDESTEP_SECONDS, longer and to the other side each time.
+const STUCK_DISTANCE := 20.0
+const STUCK_SECONDS := 1.5
+const SIDESTEP_SECONDS := 0.7
+const MAX_SIDESTEP_TRIES := 4
 ## Group of buildings that AI units may target (see Foundry).
 const BUILDING_GROUP := "buildings"
 ## Units returning to base spread randomly within this radius (px) of the
@@ -88,6 +95,15 @@ var _route := PackedVector2Array()
 var _route_goal := Vector2.INF
 var _route_index := 0
 var _route_timer := 0.0
+## Where it was last seen moving, for how long it has not moved since, and the
+## physics frame of the last navigate_to().
+var _moved_from := Vector2.INF
+var _still_time := 0.0
+var _under_way_frame := -1
+## Sidestep in progress: seconds left, side (1 right, -1 left) and how many so far.
+var _sidestep_left := 0.0
+var _sidestep_side := 1.0
+var _sidestep_tries := 0
 ## Current aim offset as a fraction (-1..1) of the current spread, re-rolled
 ## each perception update. Scaled by AimMath.aim_spread_deg() when aiming.
 var _aim_error := 0.0
@@ -401,7 +417,39 @@ func _on_damaged(_amount: float, source: Node) -> void:
 ## Direction toward `goal`: along the shortest route (navigation mesh,
 ## straight through slow terrain), or with `fastest` along the quickest route
 ## around slow terrain (NavRegion.fast_route). Straight line as a fallback.
+## Sideways for a moment when something on the way holds the unit.
 func navigate_to(goal: Vector2, fastest := false) -> Vector2:
+	return _around_blocker(_direction_to(goal, fastest), get_physics_process_delta_time())
+
+
+## `dir`, or a sidestep when the unit has been under way without moving.
+func _around_blocker(dir: Vector2, delta: float) -> Vector2:
+	var pos := unit.global_position
+	var frame := Engine.get_physics_frames()
+	if frame > _under_way_frame + 1:  # it was standing on purpose
+		_sidestep_left = 0.0
+		_sidestep_tries = 0
+		_moved_from = Vector2.INF
+	_under_way_frame = frame
+	if _sidestep_left > 0.0:
+		_sidestep_left -= delta
+		_moved_from = Vector2.INF
+		return dir.rotated(_sidestep_side * PI / 2.0)
+	if pos.distance_to(_moved_from) > STUCK_DISTANCE:
+		if _moved_from.is_finite():
+			_sidestep_tries = 0  # free again
+		_moved_from = pos
+		_still_time = 0.0
+	_still_time += delta
+	if _still_time >= STUCK_SECONDS:
+		# First to the side the allies around push it to.
+		_sidestep_side = -_sidestep_side if _sidestep_tries > 0 else (1.0 if dir.cross(separation()) >= 0.0 else -1.0)
+		_sidestep_tries = mini(_sidestep_tries + 1, MAX_SIDESTEP_TRIES)
+		_sidestep_left = SIDESTEP_SECONDS * _sidestep_tries
+	return dir
+
+
+func _direction_to(goal: Vector2, fastest: bool) -> Vector2:
 	if fastest:
 		var dir := _follow_route(goal)
 		if dir != Vector2.ZERO:

@@ -15,7 +15,8 @@ extends Resource
 @export var goal_arg := ""
 ## Number argument of the goal (seconds for "read", a count otherwise).
 @export var goal_count := 0
-## Name of the Marker2D under the map's "Markers" node shown as the objective; "" = none.
+## Name of the Marker2D under the map's "Markers" node shown as the objective,
+## or "unit:NAME": your first unit with that name, wherever it is; "" = none.
 @export var marker := ""
 ## Action run when the step starts (one of TutorialActions.ACTIONS); &"" = none.
 @export var action := &""
@@ -27,3 +28,6 @@ extends Resource
 @export var action_arg := ""
 ## Marker the action's units are sent to ("" = the player's Foundry).
 @export var action_target := ""
+## What the player may build from this step on ("Harvester|Scout", "none",
+## "all"), so that a goal can't be made impossible; "" = as in the step before.
+@export var build := ""
