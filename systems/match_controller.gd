@@ -1,7 +1,8 @@
 class_name MatchController
 extends Node
 ## Match rules and bookkeeping: a team loses when its last Foundry is
-## destroyed. Tracks match time, units built and lost for the end screen.
+## destroyed (in a mission only the player's team: its goals say when it is won).
+## A team that never had one can't lose this way. Tracks match time, units built and lost for the end screen.
 
 ## Group used to find the MatchController (see MatchController.of()).
 const GROUP := "match_controller"
@@ -93,6 +94,8 @@ func _on_building_destroyed(building: Node) -> void:
 	for node in get_tree().get_nodes_in_group(Foundry.FOUNDRY_GROUP):
 		if node != building and (node as Foundry).team == loser and not node.is_queued_for_deletion():
 			return  # the team still has a Foundry
+	if loser != player_team and TutorialDirector.of(get_tree()) != null:
+		return  # the mission goes on until its goals are reached
 	is_over = true
 	winner = _other_team(loser)
 	EventBus.match_ended.emit(winner, loser)

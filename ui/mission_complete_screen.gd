@@ -1,12 +1,14 @@
 class_name MissionCompleteScreen
 extends CanvasLayer
 ## Shown when a mission ends (TutorialDirector): complete (the story line,
-## next mission, replay, main menu) or failed (retry, main menu).
+## next mission, replay, main menu) or failed (the reason, retry, main menu).
 
 ## Seconds before showing (let the last message be read).
 const SHOW_DELAY := 1.0
 ## Seconds before showing a failure (let the explosion play).
 const FAIL_DELAY := 1.5
+## Width (px) of the story line and the reason before they wrap.
+const TEXT_WIDTH := 420.0
 
 
 func _ready() -> void:
@@ -34,7 +36,7 @@ func _on_completed(mission: TutorialMission) -> void:
 	if mission.outro != "":
 		var story := HudTheme.label(mission.outro, false, HudTheme.TEXT_COLOR)
 		story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		story.custom_minimum_size = Vector2(420, 0)
+		story.custom_minimum_size = Vector2(TEXT_WIDTH, 0)
 		story.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(story)
 	var index := director.index
@@ -53,13 +55,19 @@ func _on_completed(mission: TutorialMission) -> void:
 
 func _on_failed(mission: TutorialMission) -> void:
 	await get_tree().create_timer(FAIL_DELAY).timeout
+	_show_failed(mission)
+
+
+func _show_failed(mission: TutorialMission) -> void:
 	var director := TutorialDirector.of(get_tree())
 	if director == null:
 		return
 	var box := MenuPanel.build(self, "MISSION FAILED")
 	(box.get_node("Title") as Label).add_theme_color_override("font_color", HudTheme.WARNING)
 	_add_info(box, director, mission)
-	var reason := HudTheme.label("Your Foundry was destroyed.", false, HudTheme.TEXT_COLOR)
+	var reason := HudTheme.label(director.fail_reason, false, HudTheme.TEXT_COLOR)
+	reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	reason.custom_minimum_size = Vector2(TEXT_WIDTH, 0)
 	reason.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(reason)
 	var index := director.index

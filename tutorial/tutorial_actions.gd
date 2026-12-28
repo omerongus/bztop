@@ -86,7 +86,7 @@ static func _spawn(director: TutorialDirector, step: TutorialStep, kind: UnitFac
 
 ## Spawns the Brood listed in the step's action_arg ("skitter,skitter,brute")
 ## in a loose group at its action_marker and sends them to its action_target
-## (else the player's Foundry). Returns them.
+## (else Brood.default_target). Returns them.
 static func spawn_wave(director: TutorialDirector, step: TutorialStep) -> Array[Unit]:
 	var tree := director.get_tree()
 	var at := director.marker_named(step.action_marker)

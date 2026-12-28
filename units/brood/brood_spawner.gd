@@ -24,7 +24,7 @@ const FOOD_MAX := 180
 @export var first_delay := 15.0
 ## Most units of this spawner alive at once.
 @export var cap := 8
-## Marker (under the map's "Markers") the waves attack; "" = the player's Foundry.
+## Marker (under the map's "Markers") the waves attack; "" = Brood.default_target.
 @export var target_marker := ""
 ## Spawning now. Off = asleep until wake().
 @export var active := true

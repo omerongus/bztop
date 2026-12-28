@@ -80,7 +80,7 @@ func _process(_delta: float) -> void:
 		_header.title = "DESTROYED"
 		_header.color = HudTheme.WARNING
 		_header.note = ""
-		_info.text = "respawn in %.1f s" % _respawn_time()
+		_info.text = "respawn in %.1f s" % _respawn_time() if _comes_back() else ""
 		_info.add_theme_color_override("font_color", HudTheme.WARNING)
 		return
 	var title := unit.stats.display_name.to_upper()
@@ -103,7 +103,7 @@ func _process(_delta: float) -> void:
 		low_ammo = shot_cost > 0.0 and unit.ammo.current < shot_cost * LOW_AMMO_SHOTS
 		_ammo.set_level(unit.ammo.current / unit.ammo.max_ammo,
 			HudTheme.WARNING if low_ammo and blink else HudTheme.ACCENT)
-	var warning := low_warning(low_hull, low_ammo)
+	var warning := low_warning(low_hull, low_ammo, Foundry.of_team(get_tree(), unit.team) != null)
 	_info.text = warning if warning != "" else _info_text(unit)
 	_info.add_theme_color_override("font_color", HudTheme.WARNING if warning != "" else HudTheme.DIM_COLOR)
 	if unit.cargo:
@@ -139,12 +139,14 @@ func _info_text(unit: Unit) -> String:
 
 
 ## What is running low and what to do about it; empty when nothing is.
-static func low_warning(low_hull: bool, low_ammo: bool) -> String:
+## `has_base`: there is a Foundry to go back to.
+static func low_warning(low_hull: bool, low_ammo: bool, has_base := true) -> String:
 	if low_hull and low_ammo:
 		return "HULL LOW · AMMO LOW"
+	var advice := " · back to base" if has_base else ""
 	if low_hull:
-		return "HULL LOW · back to base"
-	return "AMMO LOW · back to base" if low_ammo else ""
+		return "HULL LOW" + advice
+	return "AMMO LOW" + advice if low_ammo else ""
 
 
 ## Shows `weapon` as a coloured "MG READY" label (see weapon_state()); hides it
@@ -188,6 +190,12 @@ static func short_label(weapon_name: String) -> String:
 			initials += word.substr(0, 1)
 		return initials.to_upper()
 	return weapon_name.to_upper().substr(0, MAX_SHORT_WORD)
+
+
+## Whether the player gets a new tank (in some missions they don't).
+func _comes_back() -> bool:
+	var respawner := get_tree().get_first_node_in_group(Respawner.PLAYER_GROUP) as Respawner
+	return respawner == null or respawner.respawn
 
 
 func _respawn_time() -> float:

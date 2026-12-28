@@ -57,6 +57,9 @@ var controller: Controller
 ## Team this unit passes for, or -1: a vehicle stolen from that team keeps
 ## its colours, and that team's AI leaves it alone until it attacks (reveal()).
 var disguise_team := -1
+## Name of the Respawner that put this unit on the map ("" = none did), so that
+## a mission can mean this one unit (TutorialMission.fatal).
+var placed_by := ""
 ## Share of its value (UnitStats.scrap_value) this unit's wreck leaves, on top
 ## of the salvage rule; carried cargo always drops whole. ENDLESS lowers it
 ## for the Brood, who cost nothing (SiegeProfile.brood_salvage), and for the

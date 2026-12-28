@@ -51,10 +51,18 @@ static func of(tree: SceneTree) -> PauseMenu:
 
 ## Opens the menu unless the match is over or something else paused it.
 func open_if_playing() -> void:
-	var match_controller := MatchController.of(get_tree())
-	if visible or get_tree().paused or (match_controller and match_controller.is_over):
+	if visible or get_tree().paused or _is_over():
 		return
 	_open()
+
+
+## Whether the match is over; a mission says so itself.
+func _is_over() -> bool:
+	var director := TutorialDirector.of(get_tree())
+	if director:
+		return director.finished or director.failed
+	var match_controller := MatchController.of(get_tree())
+	return match_controller != null and match_controller.is_over
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -65,8 +73,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		card.close()
 		get_viewport().set_input_as_handled()
 		return
-	var match_controller := MatchController.of(get_tree())
-	if match_controller and match_controller.is_over:
+	if _is_over():
 		return  # the end screen owns the pause state
 	if not visible:
 		var selection := SelectionManager.of(get_tree())

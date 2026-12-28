@@ -147,9 +147,9 @@ func _on_unit_destroyed(node: Node) -> void:
 	if unit.controller is HarvesterController:
 		_raise(&"lost", "Harvester lost%s" % by_text, unit.global_position, true)
 	elif unit.stats.on_foot and is_you(unit):
-		var respawner := get_tree().get_first_node_in_group(Respawner.PLAYER_GROUP) as Respawner
-		var delay := respawner.respawn_delay if respawner else 0.0
-		_raise(&"you", "Pilot killed%s: a new tank comes out at your base in %d s" % [by_text, ceili(delay)], unit.global_position, true)
+		var respawner := _player_respawner()
+		var next := ": a new tank comes out %s in %d s" % [respawner.place_name(), ceili(respawner.respawn_delay)] if respawner else ""
+		_raise(&"you", "Pilot killed%s%s" % [by_text, next], unit.global_position, true)
 	elif _player_bodies.has(unit.get_instance_id()):
 		_report_vehicle_loss.call_deferred(unit.stats.display_name, by_text, unit.global_position)
 	elif unit.controller is UnitAIController and not unit is MobileBuilding:
@@ -160,9 +160,18 @@ func _on_unit_destroyed(node: Node) -> void:
 ## what to do next (deferred: the ejection happens in the same frame).
 func _report_vehicle_loss(vehicle_name: String, by_text: String, at: Vector2) -> void:
 	var body := get_tree().get_first_node_in_group(Unit.PLAYER_GROUP) as Unit
-	var next := ": you ejected! Get into an empty vehicle ({hop_out}), or call a new tank in %d s" % ceili(Respawner.RECALL_SECONDS) \
-		if body and body.stats.on_foot else ""
+	var next := ""
+	if body and body.stats.on_foot:
+		next = ": you ejected! Get into an empty vehicle ({hop_out})"
+		if _player_respawner():
+			next += ", or call a new tank in %d s" % ceili(Respawner.RECALL_SECONDS)
 	_raise(&"you", "Your %s was destroyed%s%s" % [vehicle_name, by_text, next], at, true)
+
+
+## The Respawner that gives the player new tanks, or null when they get none.
+func _player_respawner() -> Respawner:
+	var respawner := get_tree().get_first_node_in_group(Respawner.PLAYER_GROUP) as Respawner
+	return respawner if respawner and respawner.respawn else null
 
 
 ## Whether this machine's player drives `unit` (in co-op the partner's body is

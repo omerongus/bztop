@@ -8,7 +8,8 @@ extends Node
 ##
 ## Who plays: the player's tank fights like a tank of the computer and goes where
 ## the step points; the base is run by the commander AI of the skirmishes; the
-## army attacks together. It does not read, get out, lay mines or use the mortar.
+## army attacks together. In a mission without a Foundry it drives and attacks
+## with what there is. It does not read, get out, lay mines or use the mortar.
 
 ## Seconds between two samples and two decisions.
 const SAMPLE := 5.0
@@ -56,6 +57,7 @@ var _samples := []
 var _lost := []
 var _killed := []
 var _pilot_lost := 0
+var _had_base := false
 var _skipped := []
 var _attacking := false
 var _waited := 0.0
@@ -101,7 +103,7 @@ func _run() -> void:
 		if _time >= _samples.size() * SAMPLE:
 			_sample()
 	print("MISSION ", JSON.stringify({"seconds": snappedf(_time, 0.1), "won": _director.finished, "lost": _director.failed,
-		"stopped_at": _director.step_index, "steps": _steps, "samples": _samples, "losses": _lost, "kills": _killed,
+		"reason": _director.fail_reason, "stopped_at": _director.step_index, "steps": _steps, "samples": _samples, "losses": _lost, "kills": _killed,
 		"pilot_lost": _pilot_lost, "skipped": _skipped}))
 	get_tree().quit()
 
@@ -141,10 +143,9 @@ func _think() -> void:
 		_goal = Vector2.INF
 	var foundry := Foundry.of_team(get_tree(), _team)
 	_run_base(foundry, step)
-	if foundry == null:
-		return
 	var enemies := _wanted(step)
-	var near := _units(Brood.TEAM).filter(func(u): return u.is_mobile() and u.global_position.distance_to(foundry.global_position) < HOME_RADIUS)
+	var near := _units(Brood.TEAM).filter(func(u): return u.is_mobile() and u.global_position.distance_to(foundry.global_position) < HOME_RADIUS) \
+		if foundry else []
 	var army := _army()
 	if body and body.stats.on_foot:
 		Crew.hop(body)  # a tank next to it, or a new one when it is ready
@@ -152,7 +153,8 @@ func _think() -> void:
 		_drive(body, step, foundry, near if not near.is_empty() else enemies.filter(func(u): return u.is_mobile()))
 	_waited += THINK
 	var worth := _worth(army)
-	_attacking = not enemies.is_empty() and (worth >= ARMY or _waited > PATIENCE or (_attacking and worth >= ARMY_BROKEN))
+	# Without a Foundry the army does not grow: nothing to wait for.
+	_attacking = not enemies.is_empty() and (foundry == null or worth >= ARMY or _waited > PATIENCE or (_attacking and worth >= ARMY_BROKEN))
 	if not near.is_empty():
 		_attack(army, near)
 	elif _attacking:
@@ -172,12 +174,13 @@ func _wanted(step: TutorialStep) -> Array:
 	return []
 
 
-## Where the player's tank goes: at the enemy, to the marker, or home.
+## Where the player's tank goes: at the enemy, to the marker, or home (`foundry`
+## may be null: then there is no home).
 func _drive(body: Unit, step: TutorialStep, foundry: Foundry, targets: Array) -> void:
 	var brain := (body.controller as Pilot).brain
-	if body.health.ratio() < 0.35:
+	if foundry and body.health.ratio() < 0.35:
 		_go(brain, foundry.service_point(), MoveMode.Id.RUSH)
-	elif body.health.ratio() < 0.9 and body.global_position.distance_to(foundry.service_point()) < 200.0 and targets.is_empty():
+	elif foundry and body.health.ratio() < 0.9 and body.global_position.distance_to(foundry.service_point()) < 200.0 and targets.is_empty():
 		return  # it is being repaired
 	elif not targets.is_empty():
 		_attack([body], targets)
@@ -185,7 +188,7 @@ func _drive(body: Unit, step: TutorialStep, foundry: Foundry, targets: Array) ->
 		_go(brain, _closest(get_tree().get_nodes_in_group(ScrapPickup.GROUP), body.global_position).global_position, MoveMode.Id.RUSH)
 	elif _director.marker_position().is_finite() and step.goal in [&"reach", &"survive", &"read"]:
 		_go(brain, _director.marker_position(), MoveMode.Id.SWEEP)
-	elif not _attacking:
+	elif foundry and not _attacking:
 		_go(brain, foundry.service_point(), MoveMode.Id.SWEEP)
 
 
@@ -264,7 +267,9 @@ func _on_destroyed(node: Node) -> void:
 func _sample() -> void:
 	var foundry := Foundry.of_team(get_tree(), _team)
 	var body := get_tree().get_first_node_in_group(Unit.PLAYER_GROUP) as Unit
-	_samples.append({"step": _director.step_index, "base": snappedf(foundry.health.ratio(), 0.01) if foundry else 0.0,
+	_had_base = _had_base or foundry != null
+	var no_base: Variant = 0.0 if _had_base else null  # destroyed, or the mission has none
+	_samples.append({"step": _director.step_index, "base": snappedf(foundry.health.ratio(), 0.01) if foundry else no_base,
 		"tank": snappedf(body.health.ratio(), 0.01) if body and not body.stats.on_foot else 0.0,
 		"army": _worth(_army()), "enemies": _worth(_units(Brood.TEAM).filter(func(u): return u.is_mobile())),
 		"bank": Economy.of(get_tree()).get_scrap(_team), "on_map": ScrapPickup.total_on_map(get_tree())})

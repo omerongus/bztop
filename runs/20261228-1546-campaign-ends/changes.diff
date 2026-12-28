@@ -1,0 +1,657 @@
+diff --git a/.claude/skills/campaign/scripts/bot.gd b/.claude/skills/campaign/scripts/bot.gd
+index 42850fb..e52670c 100644
+--- a/.claude/skills/campaign/scripts/bot.gd
++++ b/.claude/skills/campaign/scripts/bot.gd
+@@ -8,7 +8,8 @@ extends Node
+ ##
+ ## Who plays: the player's tank fights like a tank of the computer and goes where
+ ## the step points; the base is run by the commander AI of the skirmishes; the
+-## army attacks together. It does not read, get out, lay mines or use the mortar.
++## army attacks together. In a mission without a Foundry it drives and attacks
++## with what there is. It does not read, get out, lay mines or use the mortar.
+ 
+ ## Seconds between two samples and two decisions.
+ const SAMPLE := 5.0
+@@ -56,6 +57,7 @@ var _samples := []
+ var _lost := []
+ var _killed := []
+ var _pilot_lost := 0
++var _had_base := false
+ var _skipped := []
+ var _attacking := false
+ var _waited := 0.0
+@@ -101,7 +103,7 @@ func _run() -> void:
+ 		if _time >= _samples.size() * SAMPLE:
+ 			_sample()
+ 	print("MISSION ", JSON.stringify({"seconds": snappedf(_time, 0.1), "won": _director.finished, "lost": _director.failed,
+-		"stopped_at": _director.step_index, "steps": _steps, "samples": _samples, "losses": _lost, "kills": _killed,
++		"reason": _director.fail_reason, "stopped_at": _director.step_index, "steps": _steps, "samples": _samples, "losses": _lost, "kills": _killed,
+ 		"pilot_lost": _pilot_lost, "skipped": _skipped}))
+ 	get_tree().quit()
+ 
+@@ -141,10 +143,9 @@ func _think() -> void:
+ 		_goal = Vector2.INF
+ 	var foundry := Foundry.of_team(get_tree(), _team)
+ 	_run_base(foundry, step)
+-	if foundry == null:
+-		return
+ 	var enemies := _wanted(step)
+-	var near := _units(Brood.TEAM).filter(func(u): return u.is_mobile() and u.global_position.distance_to(foundry.global_position) < HOME_RADIUS)
++	var near := _units(Brood.TEAM).filter(func(u): return u.is_mobile() and u.global_position.distance_to(foundry.global_position) < HOME_RADIUS) \
++		if foundry else []
+ 	var army := _army()
+ 	if body and body.stats.on_foot:
+ 		Crew.hop(body)  # a tank next to it, or a new one when it is ready
+@@ -152,7 +153,8 @@ func _think() -> void:
+ 		_drive(body, step, foundry, near if not near.is_empty() else enemies.filter(func(u): return u.is_mobile()))
+ 	_waited += THINK
+ 	var worth := _worth(army)
+-	_attacking = not enemies.is_empty() and (worth >= ARMY or _waited > PATIENCE or (_attacking and worth >= ARMY_BROKEN))
++	# Without a Foundry the army does not grow: nothing to wait for.
++	_attacking = not enemies.is_empty() and (foundry == null or worth >= ARMY or _waited > PATIENCE or (_attacking and worth >= ARMY_BROKEN))
+ 	if not near.is_empty():
+ 		_attack(army, near)
+ 	elif _attacking:
+@@ -172,12 +174,13 @@ func _wanted(step: TutorialStep) -> Array:
+ 	return []
+ 
+ 
+-## Where the player's tank goes: at the enemy, to the marker, or home.
++## Where the player's tank goes: at the enemy, to the marker, or home (`foundry`
++## may be null: then there is no home).
+ func _drive(body: Unit, step: TutorialStep, foundry: Foundry, targets: Array) -> void:
+ 	var brain := (body.controller as Pilot).brain
+-	if body.health.ratio() < 0.35:
++	if foundry and body.health.ratio() < 0.35:
+ 		_go(brain, foundry.service_point(), MoveMode.Id.RUSH)
+-	elif body.health.ratio() < 0.9 and body.global_position.distance_to(foundry.service_point()) < 200.0 and targets.is_empty():
++	elif foundry and body.health.ratio() < 0.9 and body.global_position.distance_to(foundry.service_point()) < 200.0 and targets.is_empty():
+ 		return  # it is being repaired
+ 	elif not targets.is_empty():
+ 		_attack([body], targets)
+@@ -185,7 +188,7 @@ func _drive(body: Unit, step: TutorialStep, foundry: Foundry, targets: Array) ->
+ 		_go(brain, _closest(get_tree().get_nodes_in_group(ScrapPickup.GROUP), body.global_position).global_position, MoveMode.Id.RUSH)
+ 	elif _director.marker_position().is_finite() and step.goal in [&"reach", &"survive", &"read"]:
+ 		_go(brain, _director.marker_position(), MoveMode.Id.SWEEP)
+-	elif not _attacking:
++	elif foundry and not _attacking:
+ 		_go(brain, foundry.service_point(), MoveMode.Id.SWEEP)
+ 
+ 
+@@ -264,7 +267,9 @@ func _on_destroyed(node: Node) -> void:
+ func _sample() -> void:
+ 	var foundry := Foundry.of_team(get_tree(), _team)
+ 	var body := get_tree().get_first_node_in_group(Unit.PLAYER_GROUP) as Unit
+-	_samples.append({"step": _director.step_index, "base": snappedf(foundry.health.ratio(), 0.01) if foundry else 0.0,
++	_had_base = _had_base or foundry != null
++	var no_base: Variant = 0.0 if _had_base else null  # destroyed, or the mission has none
++	_samples.append({"step": _director.step_index, "base": snappedf(foundry.health.ratio(), 0.01) if foundry else no_base,
+ 		"tank": snappedf(body.health.ratio(), 0.01) if body and not body.stats.on_foot else 0.0,
+ 		"army": _worth(_army()), "enemies": _worth(_units(Brood.TEAM).filter(func(u): return u.is_mobile())),
+ 		"bank": Economy.of(get_tree()).get_scrap(_team), "on_map": ScrapPickup.total_on_map(get_tree())})
+diff --git a/.claude/skills/campaign/scripts/describe.gd b/.claude/skills/campaign/scripts/describe.gd
+index 3e80179..2739068 100644
+--- a/.claude/skills/campaign/scripts/describe.gd
++++ b/.claude/skills/campaign/scripts/describe.gd
+@@ -39,12 +39,13 @@ func _mission(path: String) -> Dictionary:
+ 	var mission := load(path) as TutorialMission
+ 	return {"file": path.get_file().get_basename(), "path": path, "listed": path in CampaignCatalog.MISSIONS,
+ 		"title": mission.title, "briefing": mission.briefing, "scrap": mission.starting_scrap, "map": mission.map,
+-		"outro": mission.outro, "losses": mission.losses, "kills": mission.kills, "steps": mission.steps.map(_step)}
++		"outro": mission.outro, "losses": mission.losses, "kills": mission.kills, "fatal": mission.fatal,
++		"time_limit": mission.time_limit, "time_up": mission.time_up, "steps": mission.steps.map(_step)}
+ 
+ 
+ func _step(step: TutorialStep) -> Dictionary:
+ 	var found := {}
+ 	for property in ["text", "keys", "goal", "goal_arg", "goal_count", "marker", "action", "action_count",
+-			"action_marker", "action_arg", "action_target", "build"]:
++			"action_marker", "action_arg", "action_target", "build", "time_limit", "time_up"]:
+ 		found[property] = step.get(property)
+ 	return found
+diff --git a/systems/alert_monitor.gd b/systems/alert_monitor.gd
+index 385b131..6327f10 100644
+--- a/systems/alert_monitor.gd
++++ b/systems/alert_monitor.gd
+@@ -147,9 +147,9 @@ func _on_unit_destroyed(node: Node) -> void:
+ 	if unit.controller is HarvesterController:
+ 		_raise(&"lost", "Harvester lost%s" % by_text, unit.global_position, true)
+ 	elif unit.stats.on_foot and is_you(unit):
+-		var respawner := get_tree().get_first_node_in_group(Respawner.PLAYER_GROUP) as Respawner
+-		var delay := respawner.respawn_delay if respawner else 0.0
+-		_raise(&"you", "Pilot killed%s: a new tank comes out at your base in %d s" % [by_text, ceili(delay)], unit.global_position, true)
++		var respawner := _player_respawner()
++		var next := ": a new tank comes out %s in %d s" % [respawner.place_name(), ceili(respawner.respawn_delay)] if respawner else ""
++		_raise(&"you", "Pilot killed%s%s" % [by_text, next], unit.global_position, true)
+ 	elif _player_bodies.has(unit.get_instance_id()):
+ 		_report_vehicle_loss.call_deferred(unit.stats.display_name, by_text, unit.global_position)
+ 	elif unit.controller is UnitAIController and not unit is MobileBuilding:
+@@ -160,11 +160,20 @@ func _on_unit_destroyed(node: Node) -> void:
+ ## what to do next (deferred: the ejection happens in the same frame).
+ func _report_vehicle_loss(vehicle_name: String, by_text: String, at: Vector2) -> void:
+ 	var body := get_tree().get_first_node_in_group(Unit.PLAYER_GROUP) as Unit
+-	var next := ": you ejected! Get into an empty vehicle ({hop_out}), or call a new tank in %d s" % ceili(Respawner.RECALL_SECONDS) \
+-		if body and body.stats.on_foot else ""
++	var next := ""
++	if body and body.stats.on_foot:
++		next = ": you ejected! Get into an empty vehicle ({hop_out})"
++		if _player_respawner():
++			next += ", or call a new tank in %d s" % ceili(Respawner.RECALL_SECONDS)
+ 	_raise(&"you", "Your %s was destroyed%s%s" % [vehicle_name, by_text, next], at, true)
+ 
+ 
++## The Respawner that gives the player new tanks, or null when they get none.
++func _player_respawner() -> Respawner:
++	var respawner := get_tree().get_first_node_in_group(Respawner.PLAYER_GROUP) as Respawner
++	return respawner if respawner and respawner.respawn else null
++
++
+ ## Whether this machine's player drives `unit` (in co-op the partner's body is
+ ## a player's too, but not yours).
+ static func is_you(unit: Unit) -> bool:
+diff --git a/systems/match_controller.gd b/systems/match_controller.gd
+index 4241a50..11a2a9d 100644
+--- a/systems/match_controller.gd
++++ b/systems/match_controller.gd
+@@ -1,7 +1,8 @@
+ class_name MatchController
+ extends Node
+ ## Match rules and bookkeeping: a team loses when its last Foundry is
+-## destroyed. Tracks match time, units built and lost for the end screen.
++## destroyed (in a mission only the player's team: its goals say when it is won).
++## A team that never had one can't lose this way. Tracks match time, units built and lost for the end screen.
+ 
+ ## Group used to find the MatchController (see MatchController.of()).
+ const GROUP := "match_controller"
+@@ -93,6 +94,8 @@ func _on_building_destroyed(building: Node) -> void:
+ 	for node in get_tree().get_nodes_in_group(Foundry.FOUNDRY_GROUP):
+ 		if node != building and (node as Foundry).team == loser and not node.is_queued_for_deletion():
+ 			return  # the team still has a Foundry
++	if loser != player_team and TutorialDirector.of(get_tree()) != null:
++		return  # the mission goes on until its goals are reached
+ 	is_over = true
+ 	winner = _other_team(loser)
+ 	EventBus.match_ended.emit(winner, loser)
+diff --git a/systems/respawner.gd b/systems/respawner.gd
+index ee26398..dfcf34e 100644
+--- a/systems/respawner.gd
++++ b/systems/respawner.gd
+@@ -18,7 +18,8 @@ extends Marker2D
+ @export var respawn_delay := 3.0
+ ## Spawn at start. Disable to keep the marker without spawning.
+ @export var enabled := true
+-## Respawn after death. Off = a one-off starting unit.
++## Respawn after death. Off = a one-off starting unit. For the player's tank a
++## mission turns it off (TutorialMission.fatal).
+ @export var respawn := true
+ ## Share of the spawned unit's value its wreck leaves (Unit.salvage_factor).
+ ## Only the first one: a respawned unit is free, so its wreck leaves nothing
+@@ -68,7 +69,7 @@ func _physics_process(delta: float) -> void:
+ 	var before := recall_left()
+ 	_stranded += delta
+ 	if before > 0.0 and recall_left() <= 0.0:
+-		PlayerController.tell(unit, "A new tank is ready at your base: {hop_out} to take it", Vector2.INF, false)
++		PlayerController.tell(unit, "A new tank is ready %s: {hop_out} to take it" % place_name(), Vector2.INF, false)
+ 
+ 
+ ## Whether the player is on foot and can't go back to the vehicle they left:
+@@ -83,7 +84,12 @@ func recall_left() -> float:
+ 	return maxf(RECALL_SECONDS - _stranded, 0.0) if _is_stranded() else INF
+ 
+ 
+-## Puts the pilot in a new vehicle at the base. Returns it.
++## Where the new vehicle appears, for the player.
++func place_name() -> String:
++	return "at your base" if Foundry.of_team(get_tree(), team) else "where you started"
++
++
++## Puts the pilot in a new vehicle here. Returns it.
+ func recall() -> Unit:
+ 	var pilot := unit
+ 	var body := UnitFactory.spawn(unit_scene, team, global_position, SpawnLayers.units(get_tree()))
+@@ -99,6 +105,7 @@ func spawn(free := false) -> void:
+ 	var body := UnitFactory.spawn(unit_scene, team, global_position, SpawnLayers.units(get_tree()),
+ 		controller_kind, ai_profile)
+ 	body.salvage_factor = salvage_of(free)
++	body.placed_by = name
+ 	_watch(body)
+ 
+ 
+diff --git a/tutorial/tutorial_actions.gd b/tutorial/tutorial_actions.gd
+index d9c8386..2f0006c 100644
+--- a/tutorial/tutorial_actions.gd
++++ b/tutorial/tutorial_actions.gd
+@@ -86,7 +86,7 @@ static func _spawn(director: TutorialDirector, step: TutorialStep, kind: UnitFac
+ 
+ ## Spawns the Brood listed in the step's action_arg ("skitter,skitter,brute")
+ ## in a loose group at its action_marker and sends them to its action_target
+-## (else the player's Foundry). Returns them.
++## (else Brood.default_target). Returns them.
+ static func spawn_wave(director: TutorialDirector, step: TutorialStep) -> Array[Unit]:
+ 	var tree := director.get_tree()
+ 	var at := director.marker_named(step.action_marker)
+diff --git a/tutorial/tutorial_director.gd b/tutorial/tutorial_director.gd
+index 897987b..4ebbb55 100644
+--- a/tutorial/tutorial_director.gd
++++ b/tutorial/tutorial_director.gd
+@@ -5,13 +5,15 @@ extends Node
+ ## moving on when its goal holds (TutorialChecks). The tutorial panel shows
+ ## the current step; CommandOverlayVisual draws its objective marker; the
+ ## MissionCompleteScreen listens to mission_completed.
+-## The mission fails when the player's last Foundry dies (mission_failed).
++## The mission fails (mission_failed) when the player's last Foundry dies, when
++## something in TutorialMission.fatal does, or when a time limit runs out.
++## Neither side needs a Foundry.
+ 
+ ## Emitted when a new step starts.
+ signal step_changed(step: TutorialStep)
+ ## Emitted once when the last step is done.
+ signal mission_completed(mission: TutorialMission)
+-## Emitted once when the player loses the mission (their last Foundry died).
++## Emitted once when the player loses the mission (see fail_reason).
+ signal mission_failed(mission: TutorialMission)
+ ## A radio line said outside the steps (losses, kills).
+ signal radio(text: String)
+@@ -22,6 +24,11 @@ const GROUP := "tutorial_director"
+ 
+ ## Start of a marker name that stands for one of the player's units (see TutorialStep.marker).
+ const UNIT_MARKER := "unit:"
++## Key of TutorialMission.fatal that stands for the player and their tank.
++const PLAYER := "player"
++## Key of TutorialMission.fatal with the reason for the last Foundry, and the reason without it.
++const FOUNDRY := "Foundry"
++const FOUNDRY_LOST := "Your Foundry was destroyed."
+ 
+ ## The mission being played.
+ var mission: TutorialMission
+@@ -31,10 +38,16 @@ var index := 0
+ var step_index := 0
+ ## Seconds since the current step started.
+ var step_time := 0.0
++## Seconds since the mission started.
++var mission_time := 0.0
+ ## Set when every step is done.
+ var finished := false
+ ## Set when the mission is lost.
+ var failed := false
++## Why it is lost, for the failed screen.
++var fail_reason := ""
++## The last vehicle the player drove (may be freed).
++var _vehicle: Unit
+ ## What the player may build now (see TutorialStep.build).
+ var _build := "all"
+ ## Display names already mourned (their loss line was said).
+@@ -75,7 +88,15 @@ func _ready() -> void:
+ 		economy.starting_scrap = mission.starting_scrap
+ 	EventBus.match_ended.connect(_on_match_ended)
+ 	EventBus.unit_destroyed.connect(_on_unit_destroyed)
+-	_start_step.call_deferred()
++	EventBus.player_unit_changed.connect(_on_player_unit_changed)
++	_begin.call_deferred()
++
++
++func _begin() -> void:
++	var respawner := get_tree().get_first_node_in_group(Respawner.PLAYER_GROUP) as Respawner
++	if respawner and mission.fatal.has(PLAYER):
++		respawner.respawn = false
++	_start_step()
+ 
+ 
+ func current_step() -> TutorialStep:
+@@ -103,6 +124,17 @@ func marker_named(marker_name: String) -> Vector2:
+ 	return node.global_position if node else Vector2.INF
+ 
+ 
++## Seconds until a time limit of the step or the mission runs out, INF without one.
++func time_left() -> float:
++	var step := current_step()
++	var left := INF
++	if step and step.time_limit > 0.0:
++		left = step.time_limit - step_time
++	if step and mission.time_limit > 0.0:
++		left = minf(left, mission.time_limit - mission_time)
++	return left
++
++
+ ## Number of missions in this mission's catalog.
+ func mission_count() -> int:
+ 	return CampaignCatalog.MISSIONS.size() if campaign else TutorialCatalog.MISSIONS.size()
+@@ -127,12 +159,23 @@ func start_mission(i: int) -> void:
+ 
+ 
+ func _on_match_ended(_winner: Team.Id, loser: Team.Id) -> void:
+-	if finished or failed or loser != Visibility.player_team(get_tree()):
++	if loser == Visibility.player_team(get_tree()):
++		_fail(mission.fatal.get(FOUNDRY, FOUNDRY_LOST))
++
++
++func _fail(reason: String) -> void:
++	if finished or failed:
+ 		return
+ 	failed = true
++	fail_reason = reason
+ 	mission_failed.emit(mission)
+ 
+ 
++func _on_player_unit_changed(body: Node) -> void:
++	if not (body as Unit).stats.on_foot:
++		_vehicle = body
++
++
+ func _on_unit_destroyed(node: Node) -> void:
+ 	if finished or failed or mission == null:
+ 		return
+@@ -145,6 +188,9 @@ func _on_unit_destroyed(node: Node) -> void:
+ 		if mission.losses.has(unit_name) and not _lost_said.has(unit_name):
+ 			_lost_said[unit_name] = true
+ 			say(String(mission.losses[unit_name]), unit.global_position, true)
++		for key: String in [unit_name, unit.name, unit.placed_by, PLAYER if _is_player(unit) else ""]:
++			if mission.fatal.has(key):
++				_fail(mission.fatal[key])
+ 	elif mission.kills.has(unit_name):
+ 		var lines := String(mission.kills[unit_name]).split("|")
+ 		var k: int = _kill_count.get(unit_name, 0)
+@@ -153,6 +199,12 @@ func _on_unit_destroyed(node: Node) -> void:
+ 			say(lines[k], unit.global_position, false)
+ 
+ 
++## Whether `unit`, just destroyed, is the player's: their pilot, or the last
++## vehicle they drove (the pilot has left it by now, see Cockpit.eject).
++func _is_player(unit: Unit) -> bool:
++	return unit == _vehicle or AlertMonitor.is_you(unit)
++
++
+ ## Says a radio line: shown in the alert feed and emitted as `radio`.
+ func say(text: String, at: Vector2, urgent: bool) -> void:
+ 	EventBus.alert_raised.emit(text, at, urgent)
+@@ -164,6 +216,7 @@ func _physics_process(delta: float) -> void:
+ 	if step == null:
+ 		return
+ 	step_time += delta
++	mission_time += delta
+ 	if TutorialChecks.done(self, step):
+ 		step_index += 1
+ 		if step_index >= mission.steps.size():
+@@ -175,6 +228,9 @@ func _physics_process(delta: float) -> void:
+ 			mission_completed.emit(mission)
+ 		else:
+ 			_start_step()
++	elif time_left() <= 0.0:
++		var step_ran_out := step.time_limit > 0.0 and step_time >= step.time_limit
++		_fail(step.time_up if step_ran_out and step.time_up != "" else mission.time_up)
+ 
+ 
+ func _start_step() -> void:
+diff --git a/tutorial/tutorial_mission.gd b/tutorial/tutorial_mission.gd
+index d3b192d..74c0af1 100644
+--- a/tutorial/tutorial_mission.gd
++++ b/tutorial/tutorial_mission.gd
+@@ -17,4 +17,16 @@ extends Resource
+ ## Radio lines said when an enemy with this display name dies, one per kill in
+ ## order (lines separated by "|"; later kills are silent), e.g. "Spawning Pit" -> "One down.|Two down."
+ @export var kills: Dictionary = {}
++## Ways to lose besides the last Foundry: what must not die -> the reason on the
++## failed screen. What: a display name (any of the player's units or buildings
++## called so, e.g. "Harvester"), the name of the map node that places one unit
++## (e.g. "BlueHarvester1"), or "player" (TutorialDirector.PLAYER): the pilot, or
++## the last vehicle they drove; they get no new tank then. The key "Foundry"
++## also sets the reason for the last Foundry.
++@export var fatal: Dictionary = {}
++## Seconds the player has for the whole mission (0 = no limit).
++@export var time_limit := 0.0
++## Reason on the failed screen when time_limit runs out, or a step's
++## (TutorialStep.time_limit) that has no reason of its own.
++@export var time_up := "Time ran out."
+ @export var steps: Array[TutorialStep] = []
+diff --git a/tutorial/tutorial_step.gd b/tutorial/tutorial_step.gd
+index 3f72f0a..e2ae190 100644
+--- a/tutorial/tutorial_step.gd
++++ b/tutorial/tutorial_step.gd
+@@ -26,8 +26,13 @@ extends Resource
+ @export var action_marker := ""
+ ## Text argument of the action (e.g. "skitter,skitter,stalker" for spawn_wave).
+ @export var action_arg := ""
+-## Marker the action's units are sent to ("" = the player's Foundry).
++## Marker the action's units are sent to ("" = the player's Foundry, else
++## their nearest unit).
+ @export var action_target := ""
+ ## What the player may build from this step on ("Harvester|Scout", "none",
+ ## "all"), so that a goal can't be made impossible; "" = as in the step before.
+ @export var build := ""
++## Seconds the player has for this step, or the mission is lost (0 = no limit).
++@export var time_limit := 0.0
++## Reason on the failed screen when they run out ("" = TutorialMission.time_up).
++@export var time_up := ""
+diff --git a/ui/hud/tank_panel.gd b/ui/hud/tank_panel.gd
+index fc37684..fd513f4 100644
+--- a/ui/hud/tank_panel.gd
++++ b/ui/hud/tank_panel.gd
+@@ -80,7 +80,7 @@ func _process(_delta: float) -> void:
+ 		_header.title = "DESTROYED"
+ 		_header.color = HudTheme.WARNING
+ 		_header.note = ""
+-		_info.text = "respawn in %.1f s" % _respawn_time()
++		_info.text = "respawn in %.1f s" % _respawn_time() if _comes_back() else ""
+ 		_info.add_theme_color_override("font_color", HudTheme.WARNING)
+ 		return
+ 	var title := unit.stats.display_name.to_upper()
+@@ -103,7 +103,7 @@ func _process(_delta: float) -> void:
+ 		low_ammo = shot_cost > 0.0 and unit.ammo.current < shot_cost * LOW_AMMO_SHOTS
+ 		_ammo.set_level(unit.ammo.current / unit.ammo.max_ammo,
+ 			HudTheme.WARNING if low_ammo and blink else HudTheme.ACCENT)
+-	var warning := low_warning(low_hull, low_ammo)
++	var warning := low_warning(low_hull, low_ammo, Foundry.of_team(get_tree(), unit.team) != null)
+ 	_info.text = warning if warning != "" else _info_text(unit)
+ 	_info.add_theme_color_override("font_color", HudTheme.WARNING if warning != "" else HudTheme.DIM_COLOR)
+ 	if unit.cargo:
+@@ -139,12 +139,14 @@ func _info_text(unit: Unit) -> String:
+ 
+ 
+ ## What is running low and what to do about it; empty when nothing is.
+-static func low_warning(low_hull: bool, low_ammo: bool) -> String:
++## `has_base`: there is a Foundry to go back to.
++static func low_warning(low_hull: bool, low_ammo: bool, has_base := true) -> String:
+ 	if low_hull and low_ammo:
+ 		return "HULL LOW · AMMO LOW"
++	var advice := " · back to base" if has_base else ""
+ 	if low_hull:
+-		return "HULL LOW · back to base"
+-	return "AMMO LOW · back to base" if low_ammo else ""
++		return "HULL LOW" + advice
++	return "AMMO LOW" + advice if low_ammo else ""
+ 
+ 
+ ## Shows `weapon` as a coloured "MG READY" label (see weapon_state()); hides it
+@@ -190,6 +192,12 @@ static func short_label(weapon_name: String) -> String:
+ 	return weapon_name.to_upper().substr(0, MAX_SHORT_WORD)
+ 
+ 
++## Whether the player gets a new tank (in some missions they don't).
++func _comes_back() -> bool:
++	var respawner := get_tree().get_first_node_in_group(Respawner.PLAYER_GROUP) as Respawner
++	return respawner == null or respawner.respawn
++
++
+ func _respawn_time() -> float:
+ 	var sync := NetSync.of(get_tree())
+ 	if sync and NetSession.is_guest(get_tree()):
+diff --git a/ui/hud/tutorial_panel.gd b/ui/hud/tutorial_panel.gd
+index f89724d..c5840f3 100644
+--- a/ui/hud/tutorial_panel.gd
++++ b/ui/hud/tutorial_panel.gd
+@@ -1,7 +1,7 @@
+ class_name TutorialPanel
+ extends PanelContainer
+ ## The tutorial's instructions (replaces the old tips): under the top bar, the
+-## mission and step, what to do and which keys, and a countdown or a count for timed and hunting steps. Only shown while a TutorialDirector plays a mission (tutorial or campaign maps); hidden in matches.
++## mission and step, what to do and which keys, a countdown or a count for timed and hunting steps, and the time left while a time limit runs. Only shown while a TutorialDirector plays a mission (tutorial or campaign maps); hidden in matches.
+ 
+ ## Group of the panel (the alert feed stays below it).
+ const GROUP := &"tutorial_panel"
+@@ -9,6 +9,7 @@ const GROUP := &"tutorial_panel"
+ var _header: Label
+ var _label: Label
+ var _keys: Label
++var _time: Label
+ 
+ 
+ func _ready() -> void:
+@@ -29,6 +30,9 @@ func _ready() -> void:
+ 	_keys = HudTheme.label("", true, HudTheme.PHOSPHOR)
+ 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ 	column.add_child(_keys)
++	_time = HudTheme.label("", true, HudTheme.WARNING)
++	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
++	column.add_child(_time)
+ 	visible = false
+ 
+ 
+@@ -59,3 +63,7 @@ func _process(_delta: float) -> void:
+ 		keys = "DELIVERED: %d / %d" % [TutorialChecks.scrap_delivered(get_tree(), Visibility.player_team(get_tree())), step.goal_count]
+ 	_keys.text = "[ %s ]" % keys if keys != "" else ""
+ 	_keys.visible = keys != ""
++	var time_left := director.time_left()
++	_time.visible = is_finite(time_left)
++	if _time.visible:
++		_time.text = "TIME LEFT  %s" % MatchSummary.clock(ceilf(time_left))
+diff --git a/ui/mission_complete_screen.gd b/ui/mission_complete_screen.gd
+index b725b30..737bd52 100644
+--- a/ui/mission_complete_screen.gd
++++ b/ui/mission_complete_screen.gd
+@@ -1,12 +1,14 @@
+ class_name MissionCompleteScreen
+ extends CanvasLayer
+ ## Shown when a mission ends (TutorialDirector): complete (the story line,
+-## next mission, replay, main menu) or failed (retry, main menu).
++## next mission, replay, main menu) or failed (the reason, retry, main menu).
+ 
+ ## Seconds before showing (let the last message be read).
+ const SHOW_DELAY := 1.0
+ ## Seconds before showing a failure (let the explosion play).
+ const FAIL_DELAY := 1.5
++## Width (px) of the story line and the reason before they wrap.
++const TEXT_WIDTH := 420.0
+ 
+ 
+ func _ready() -> void:
+@@ -34,7 +36,7 @@ func _on_completed(mission: TutorialMission) -> void:
+ 	if mission.outro != "":
+ 		var story := HudTheme.label(mission.outro, false, HudTheme.TEXT_COLOR)
+ 		story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+-		story.custom_minimum_size = Vector2(420, 0)
++		story.custom_minimum_size = Vector2(TEXT_WIDTH, 0)
+ 		story.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ 		box.add_child(story)
+ 	var index := director.index
+@@ -53,13 +55,19 @@ func _on_completed(mission: TutorialMission) -> void:
+ 
+ func _on_failed(mission: TutorialMission) -> void:
+ 	await get_tree().create_timer(FAIL_DELAY).timeout
++	_show_failed(mission)
++
++
++func _show_failed(mission: TutorialMission) -> void:
+ 	var director := TutorialDirector.of(get_tree())
+ 	if director == null:
+ 		return
+ 	var box := MenuPanel.build(self, "MISSION FAILED")
+ 	(box.get_node("Title") as Label).add_theme_color_override("font_color", HudTheme.WARNING)
+ 	_add_info(box, director, mission)
+-	var reason := HudTheme.label("Your Foundry was destroyed.", false, HudTheme.TEXT_COLOR)
++	var reason := HudTheme.label(director.fail_reason, false, HudTheme.TEXT_COLOR)
++	reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
++	reason.custom_minimum_size = Vector2(TEXT_WIDTH, 0)
+ 	reason.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ 	box.add_child(reason)
+ 	var index := director.index
+diff --git a/ui/pause_menu.gd b/ui/pause_menu.gd
+index 6341d19..7e40c6d 100644
+--- a/ui/pause_menu.gd
++++ b/ui/pause_menu.gd
+@@ -51,12 +51,20 @@ static func of(tree: SceneTree) -> PauseMenu:
+ 
+ ## Opens the menu unless the match is over or something else paused it.
+ func open_if_playing() -> void:
+-	var match_controller := MatchController.of(get_tree())
+-	if visible or get_tree().paused or (match_controller and match_controller.is_over):
++	if visible or get_tree().paused or _is_over():
+ 		return
+ 	_open()
+ 
+ 
++## Whether the match is over; a mission says so itself.
++func _is_over() -> bool:
++	var director := TutorialDirector.of(get_tree())
++	if director:
++		return director.finished or director.failed
++	var match_controller := MatchController.of(get_tree())
++	return match_controller != null and match_controller.is_over
++
++
+ func _unhandled_input(event: InputEvent) -> void:
+ 	if not event.is_action_pressed("pause"):
+ 		return
+@@ -65,8 +73,7 @@ func _unhandled_input(event: InputEvent) -> void:
+ 		card.close()
+ 		get_viewport().set_input_as_handled()
+ 		return
+-	var match_controller := MatchController.of(get_tree())
+-	if match_controller and match_controller.is_over:
++	if _is_over():
+ 		return  # the end screen owns the pause state
+ 	if not visible:
+ 		var selection := SelectionManager.of(get_tree())
+diff --git a/units/brood/brood.gd b/units/brood/brood.gd
+index d6187bf..8a0d29f 100644
+--- a/units/brood/brood.gd
++++ b/units/brood/brood.gd
+@@ -57,10 +57,19 @@ static func send(unit: Unit, target: Vector2) -> void:
+ 
+ 
+ ## Where Brood attacks go when no marker is given: the player's nearest
+-## Foundry to `from`, else Vector2.INF.
++## Foundry to `from`, else their nearest unit, else Vector2.INF.
+ static func default_target(tree: SceneTree, from: Vector2) -> Vector2:
+-	var foundry := Foundry.nearest(tree, Visibility.player_team(tree), from)
+-	return foundry.global_position if foundry else Vector2.INF
++	var team := Visibility.player_team(tree)
++	var foundry := Foundry.nearest(tree, team, from)
++	if foundry:
++		return foundry.global_position
++	var best := Vector2.INF
++	for node in tree.get_nodes_in_group(Unit.ALL_GROUP):
++		var unit := node as Unit
++		if unit.team == team and not unit.health.is_dead \
++				and from.distance_squared_to(unit.global_position) < from.distance_squared_to(best):
++			best = unit.global_position
++	return best
+ 
+ 
+ ## Position of the current scene's marker `marker_name` (a child of its
+diff --git a/units/brood/brood_spawner.gd b/units/brood/brood_spawner.gd
+index bc2c89f..ff5c3c9 100644
+--- a/units/brood/brood_spawner.gd
++++ b/units/brood/brood_spawner.gd
+@@ -24,7 +24,7 @@ const FOOD_MAX := 180
+ @export var first_delay := 15.0
+ ## Most units of this spawner alive at once.
+ @export var cap := 8
+-## Marker (under the map's "Markers") the waves attack; "" = the player's Foundry.
++## Marker (under the map's "Markers") the waves attack; "" = Brood.default_target.
+ @export var target_marker := ""
+ ## Spawning now. Off = asleep until wake().
+ @export var active := true
+diff --git a/units/unit.gd b/units/unit.gd
+index 26c5d01..fd9d0d9 100644
+--- a/units/unit.gd
++++ b/units/unit.gd
+@@ -57,6 +57,9 @@ var controller: Controller
+ ## Team this unit passes for, or -1: a vehicle stolen from that team keeps
+ ## its colours, and that team's AI leaves it alone until it attacks (reveal()).
+ var disguise_team := -1
++## Name of the Respawner that put this unit on the map ("" = none did), so that
++## a mission can mean this one unit (TutorialMission.fatal).
++var placed_by := ""
+ ## Share of its value (UnitStats.scrap_value) this unit's wreck leaves, on top
+ ## of the salvage rule; carried cargo always drops whole. ENDLESS lowers it
+ ## for the Brood, who cost nothing (SiegeProfile.brood_salvage), and for the

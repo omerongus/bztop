@@ -18,7 +18,8 @@ extends Marker2D
 @export var respawn_delay := 3.0
 ## Spawn at start. Disable to keep the marker without spawning.
 @export var enabled := true
-## Respawn after death. Off = a one-off starting unit.
+## Respawn after death. Off = a one-off starting unit. For the player's tank a
+## mission turns it off (TutorialMission.fatal).
 @export var respawn := true
 ## Share of the spawned unit's value its wreck leaves (Unit.salvage_factor).
 ## Only the first one: a respawned unit is free, so its wreck leaves nothing
@@ -68,7 +69,7 @@ func _physics_process(delta: float) -> void:
 	var before := recall_left()
 	_stranded += delta
 	if before > 0.0 and recall_left() <= 0.0:
-		PlayerController.tell(unit, "A new tank is ready at your base: {hop_out} to take it", Vector2.INF, false)
+		PlayerController.tell(unit, "A new tank is ready %s: {hop_out} to take it" % place_name(), Vector2.INF, false)
 
 
 ## Whether the player is on foot and can't go back to the vehicle they left:
@@ -83,7 +84,12 @@ func recall_left() -> float:
 	return maxf(RECALL_SECONDS - _stranded, 0.0) if _is_stranded() else INF
 
 
-## Puts the pilot in a new vehicle at the base. Returns it.
+## Where the new vehicle appears, for the player.
+func place_name() -> String:
+	return "at your base" if Foundry.of_team(get_tree(), team) else "where you started"
+
+
+## Puts the pilot in a new vehicle here. Returns it.
 func recall() -> Unit:
 	var pilot := unit
 	var body := UnitFactory.spawn(unit_scene, team, global_position, SpawnLayers.units(get_tree()))
@@ -99,6 +105,7 @@ func spawn(free := false) -> void:
 	var body := UnitFactory.spawn(unit_scene, team, global_position, SpawnLayers.units(get_tree()),
 		controller_kind, ai_profile)
 	body.salvage_factor = salvage_of(free)
+	body.placed_by = name
 	_watch(body)
 
 

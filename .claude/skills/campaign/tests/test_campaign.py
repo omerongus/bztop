@@ -14,7 +14,7 @@ needs_godot = pytest.mark.skipif(not shutil.which(campaign.game.GODOT),
 STEP = {'text': 'VARGA: Go.', 'keys': '', 'goal': 'reach', 'goal_arg': '',
         'goal_count': 0, 'marker': '', 'action': '', 'action_count': 0,
         'action_marker': '', 'action_arg': '', 'action_target': '',
-        'build': ''}
+        'build': '', 'time_limit': 0, 'time_up': ''}
 
 
 def step(**what):
@@ -31,7 +31,8 @@ def world(*missions):
                 'file': f'm{i}', 'path': f'res://m{i}.tres', 'listed': True,
                 'title': f'M{i}', 'briefing': 'B.', 'scrap': 10, 'map': 'x',
                 'outro': 'MIREK: Bye.', 'losses': {'Scout': 'MIREK: Oh.'},
-                'kills': {}, 'steps': steps}
+                'kills': {}, 'fatal': {}, 'time_limit': 0,
+                'time_up': 'Too late.', 'steps': steps}
                 for i, steps in enumerate(missions, 1)]}
 
 
@@ -118,6 +119,32 @@ def test_what_the_plays_say():
     assert any('skipped' in x for x in campaign.verdicts([one(skipped=[1])]))
 
 
+def test_a_loss_says_its_reason():
+    lost = one(won=False, lost=True, stopped_at=1, reason='Too late.')
+    other = {**lost, 'reason': 'You died.'}
+    said = campaign.verdicts([lost, lost, other])
+    assert 'm1: the bot loses in step 2, 2 of 3 times: Too late.' in said
+    assert 'm1: the bot loses in step 2, 1 of 3 times: You died.' in said
+
+
+def test_a_mission_without_a_base_has_no_health_of_it():
+    alone = one(base=None)
+    assert 'lowest health of the base' not in campaign.middle([alone])
+    assert any('in danger' in x for x in campaign.verdicts([alone]))
+    assert campaign.results_text({'plays': [alone]}, {'plays': [one()]})
+
+
+def test_the_ways_to_lose_are_shown():
+    data = world([step(), step(time_limit=30.0)])
+    (mission,) = data['missions']
+    assert campaign.ways_to_lose(mission) == [('30 s for step 2',
+                                               'Too late.')]
+    mission.update(fatal={'Harvester': 'Mirek is dead.'}, time_limit=300.0)
+    assert 'Lost: Harvester dies: Mirek is dead.' in campaign.steps_text(
+        mission, data)
+    assert '(Mission failed: Mirek is dead.)' in campaign.story([mission])
+
+
 def test_a_cheaper_mission_after_a_dear_one_is_found():
     dear = one(losses=[[50.0, 'Factory', 80]])
     assert any('costs less' in x for x in campaign.verdicts(
@@ -147,3 +174,54 @@ def test_a_step_the_bot_cannot_do_is_skipped(tmp_path):
     first = dict(campaign.read()['missions'][0], path=str(trial))
     (play,) = campaign.play([first], seeds=1)
     assert play['skipped'] == [1] and play['won']
+
+
+@needs_godot
+def test_missions_without_a_foundry_are_won_and_lost(tmp_path):
+    """The bot drives the tank there too, and says why it lost."""
+    root = campaign.game.ROOT
+    # Mission 1 without the base and the Harvester.
+    parts = (root / 'world/campaign/mission_01.tscn').read_text().split(
+        '\n[node ')
+    alone = [p for p in parts if not p.startswith(
+        ('name="BlueFoundry"', 'name="BlueHarvester1"'))]
+    assert len(alone) == len(parts) - 2
+    (tmp_path / 'alone.tscn').write_text('\n[node '.join(alone))
+
+    def mission(name, enemies, fields=''):
+        path = tmp_path / f'{name}.tres'
+        path.write_text(f'''[gd_resource type="Resource" format=3]
+[ext_resource type="Script" path="res://tutorial/tutorial_mission.gd" id="m"]
+[ext_resource type="Script" path="res://tutorial/tutorial_step.gd" id="s"]
+[sub_resource type="Resource" id="1"]
+script = ExtResource("s")
+goal = &"reach"
+marker = "NorthField"
+[sub_resource type="Resource" id="2"]
+script = ExtResource("s")
+goal = &"targets_destroyed"
+action = &"spawn_wave"
+action_arg = "{enemies}"
+action_marker = "Ambush"
+[resource]
+script = ExtResource("m")
+map = "{tmp_path / 'alone.tscn'}"
+fatal = {{"player": "You were alone."}}
+{fields}
+steps = Array[ExtResource("s")]([SubResource("1"), SubResource("2")])
+''')
+        return {'file': name, 'path': str(path), 'title': name,
+                'steps': [step(), step(goal='targets_destroyed')]}
+
+    campaign.game.refresh_copy()
+    won, killed, late = campaign.play([
+        mission('won', 'skitter,skitter'),
+        mission('killed', ','.join(['brute'] * 8)),
+        mission('late', 'skitter', 'time_limit = 3.0\ntime_up = "Late."')],
+        seeds=1)
+    assert won['won'] and won['kills'] and not won['errors']
+    assert killed['lost'] and killed['reason'] == 'You were alone.'
+    assert not killed['errors']
+    assert late['lost'] and late['reason'] == 'Late.'
+    assert won['samples'][0]['base'] is None
+    assert 'You were alone.' in campaign.results_text({'plays': [killed]})

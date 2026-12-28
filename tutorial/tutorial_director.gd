@@ -5,13 +5,15 @@ extends Node
 ## moving on when its goal holds (TutorialChecks). The tutorial panel shows
 ## the current step; CommandOverlayVisual draws its objective marker; the
 ## MissionCompleteScreen listens to mission_completed.
-## The mission fails when the player's last Foundry dies (mission_failed).
+## The mission fails (mission_failed) when the player's last Foundry dies, when
+## something in TutorialMission.fatal does, or when a time limit runs out.
+## Neither side needs a Foundry.
 
 ## Emitted when a new step starts.
 signal step_changed(step: TutorialStep)
 ## Emitted once when the last step is done.
 signal mission_completed(mission: TutorialMission)
-## Emitted once when the player loses the mission (their last Foundry died).
+## Emitted once when the player loses the mission (see fail_reason).
 signal mission_failed(mission: TutorialMission)
 ## A radio line said outside the steps (losses, kills).
 signal radio(text: String)
@@ -22,6 +24,11 @@ const GROUP := "tutorial_director"
 
 ## Start of a marker name that stands for one of the player's units (see TutorialStep.marker).
 const UNIT_MARKER := "unit:"
+## Key of TutorialMission.fatal that stands for the player and their tank.
+const PLAYER := "player"
+## Key of TutorialMission.fatal with the reason for the last Foundry, and the reason without it.
+const FOUNDRY := "Foundry"
+const FOUNDRY_LOST := "Your Foundry was destroyed."
 
 ## The mission being played.
 var mission: TutorialMission
@@ -31,10 +38,16 @@ var index := 0
 var step_index := 0
 ## Seconds since the current step started.
 var step_time := 0.0
+## Seconds since the mission started.
+var mission_time := 0.0
 ## Set when every step is done.
 var finished := false
 ## Set when the mission is lost.
 var failed := false
+## Why it is lost, for the failed screen.
+var fail_reason := ""
+## The last vehicle the player drove (may be freed).
+var _vehicle: Unit
 ## What the player may build now (see TutorialStep.build).
 var _build := "all"
 ## Display names already mourned (their loss line was said).
@@ -75,7 +88,15 @@ func _ready() -> void:
 		economy.starting_scrap = mission.starting_scrap
 	EventBus.match_ended.connect(_on_match_ended)
 	EventBus.unit_destroyed.connect(_on_unit_destroyed)
-	_start_step.call_deferred()
+	EventBus.player_unit_changed.connect(_on_player_unit_changed)
+	_begin.call_deferred()
+
+
+func _begin() -> void:
+	var respawner := get_tree().get_first_node_in_group(Respawner.PLAYER_GROUP) as Respawner
+	if respawner and mission.fatal.has(PLAYER):
+		respawner.respawn = false
+	_start_step()
 
 
 func current_step() -> TutorialStep:
@@ -103,6 +124,17 @@ func marker_named(marker_name: String) -> Vector2:
 	return node.global_position if node else Vector2.INF
 
 
+## Seconds until a time limit of the step or the mission runs out, INF without one.
+func time_left() -> float:
+	var step := current_step()
+	var left := INF
+	if step and step.time_limit > 0.0:
+		left = step.time_limit - step_time
+	if step and mission.time_limit > 0.0:
+		left = minf(left, mission.time_limit - mission_time)
+	return left
+
+
 ## Number of missions in this mission's catalog.
 func mission_count() -> int:
 	return CampaignCatalog.MISSIONS.size() if campaign else TutorialCatalog.MISSIONS.size()
@@ -127,10 +159,21 @@ func start_mission(i: int) -> void:
 
 
 func _on_match_ended(_winner: Team.Id, loser: Team.Id) -> void:
-	if finished or failed or loser != Visibility.player_team(get_tree()):
+	if loser == Visibility.player_team(get_tree()):
+		_fail(mission.fatal.get(FOUNDRY, FOUNDRY_LOST))
+
+
+func _fail(reason: String) -> void:
+	if finished or failed:
 		return
 	failed = true
+	fail_reason = reason
 	mission_failed.emit(mission)
+
+
+func _on_player_unit_changed(body: Node) -> void:
+	if not (body as Unit).stats.on_foot:
+		_vehicle = body
 
 
 func _on_unit_destroyed(node: Node) -> void:
@@ -145,12 +188,21 @@ func _on_unit_destroyed(node: Node) -> void:
 		if mission.losses.has(unit_name) and not _lost_said.has(unit_name):
 			_lost_said[unit_name] = true
 			say(String(mission.losses[unit_name]), unit.global_position, true)
+		for key: String in [unit_name, unit.name, unit.placed_by, PLAYER if _is_player(unit) else ""]:
+			if mission.fatal.has(key):
+				_fail(mission.fatal[key])
 	elif mission.kills.has(unit_name):
 		var lines := String(mission.kills[unit_name]).split("|")
 		var k: int = _kill_count.get(unit_name, 0)
 		_kill_count[unit_name] = k + 1
 		if k < lines.size():
 			say(lines[k], unit.global_position, false)
+
+
+## Whether `unit`, just destroyed, is the player's: their pilot, or the last
+## vehicle they drove (the pilot has left it by now, see Cockpit.eject).
+func _is_player(unit: Unit) -> bool:
+	return unit == _vehicle or AlertMonitor.is_you(unit)
 
 
 ## Says a radio line: shown in the alert feed and emitted as `radio`.
@@ -164,6 +216,7 @@ func _physics_process(delta: float) -> void:
 	if step == null:
 		return
 	step_time += delta
+	mission_time += delta
 	if TutorialChecks.done(self, step):
 		step_index += 1
 		if step_index >= mission.steps.size():
@@ -175,6 +228,9 @@ func _physics_process(delta: float) -> void:
 			mission_completed.emit(mission)
 		else:
 			_start_step()
+	elif time_left() <= 0.0:
+		var step_ran_out := step.time_limit > 0.0 and step_time >= step.time_limit
+		_fail(step.time_up if step_ran_out and step.time_up != "" else mission.time_up)
 
 
 func _start_step() -> void:

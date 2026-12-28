@@ -57,10 +57,19 @@ static func send(unit: Unit, target: Vector2) -> void:
 
 
 ## Where Brood attacks go when no marker is given: the player's nearest
-## Foundry to `from`, else Vector2.INF.
+## Foundry to `from`, else their nearest unit, else Vector2.INF.
 static func default_target(tree: SceneTree, from: Vector2) -> Vector2:
-	var foundry := Foundry.nearest(tree, Visibility.player_team(tree), from)
-	return foundry.global_position if foundry else Vector2.INF
+	var team := Visibility.player_team(tree)
+	var foundry := Foundry.nearest(tree, team, from)
+	if foundry:
+		return foundry.global_position
+	var best := Vector2.INF
+	for node in tree.get_nodes_in_group(Unit.ALL_GROUP):
+		var unit := node as Unit
+		if unit.team == team and not unit.health.is_dead \
+				and from.distance_squared_to(unit.global_position) < from.distance_squared_to(best):
+			best = unit.global_position
+	return best
 
 
 ## Position of the current scene's marker `marker_name` (a child of its

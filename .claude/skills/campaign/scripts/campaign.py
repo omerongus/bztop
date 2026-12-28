@@ -229,14 +229,15 @@ def quiet(one):
 
 
 def measure(one):
+    base = [s['base'] for s in one['samples'] if s['base'] is not None]
     return {'minutes': one['seconds'] / 60,
             'lost, in scrap': sum(x[2] for x in one['losses']),
             'killed, in scrap': sum(x[2] for x in one['kills']),
             'tank lost': one['pilot_lost'],
             'lowest health of the tank': min(
                 (s['tank'] for s in one['samples'] if s['tank']), default=0),
-            'lowest health of the base': min(
-                s['base'] for s in one['samples']),
+            # A mission without a base has no such number.
+            **({'lowest health of the base': min(base)} if base else {}),
             'longest quiet (s)': quiet(one),
             'scrap left': one['samples'][-1]['bank']}
 
@@ -252,7 +253,8 @@ def by_mission(plays):
 def middle(plays):
     """The median of every number of measure()."""
     rows = [measure(p) for p in plays]
-    return {k: statistics.median(r[k] for r in rows) for k in rows[0]}
+    return {k: statistics.median(r[k] for r in rows) for k in rows[0]
+            if all(k in r for r in rows)}
 
 
 def verdicts(plays):
@@ -260,19 +262,21 @@ def verdicts(plays):
     found, cost = [], None
     for name, group in by_mission(plays).items():
         n, mid = len(group), middle(group)
-        for end in sorted({(p['stopped_at'], p['lost'])
-                           for p in group if not p['won']}):
-            times = sum((p['stopped_at'], p['lost']) == end and not p['won']
-                        for p in group)
-            found.append(f'{name}: the bot {"loses" if end[1] else "hangs"} '
-                         f'in step {end[0] + 1}, {times} of {n} times')
+        # Runs saved before 2026-12-28 have no reason.
+        ends = [(p['stopped_at'], p['lost'], p.get('reason', ''))
+                for p in group if not p['won']]
+        for step, lost, reason in sorted(set(ends)):
+            times = ends.count((step, lost, reason))
+            found.append(f'{name}: the bot {"loses" if lost else "hangs"} '
+                         f'in step {step + 1}, {times} of {n} times'
+                         + (f': {reason}' if reason else ''))
         for i in sorted({i for p in group for i in p['skipped']}):
             found.append(f'{name}: step {i + 1} '
                          f'({group[0]["asked"][i]["goal"]}) was skipped: the '
                          'bot cannot do it')
         for error in sorted({e for p in group for e in p['errors']}):
             found.append(f'{name}: {error}')
-        if all(m['lowest health of the base'] > SAFE_BASE
+        if all(m.get('lowest health of the base', 1) > SAFE_BASE
                and m['lowest health of the tank'] > SAFE_TANK
                and not m['tank lost'] for m in map(measure, group)):
             found.append(f'{name}: neither the base nor the tank was in '
@@ -329,9 +333,23 @@ def overview(data):
     return '\n'.join(out)
 
 
+def ways_to_lose(mission):
+    """[(what, the reason the player reads)], besides the last Foundry."""
+    found = [(f'{k} dies', v) for k, v in mission['fatal'].items()]
+    if mission['time_limit']:
+        found.append((f'{mission["time_limit"]:.0f} s for the mission',
+                      mission['time_up']))
+    return found + [(f'{s["time_limit"]:.0f} s for step {i}',
+                     s['time_up'] or mission['time_up'])
+                    for i, s in enumerate(mission['steps'], 1)
+                    if s['time_limit']]
+
+
 def steps_text(mission, data):
     """One mission, step by step."""
-    out = [f'{mission["title"]}: {mission["briefing"]}', '']
+    out = [f'{mission["title"]}: {mission["briefing"]}',
+           *(f'Lost: {what}: {why}' for what, why in ways_to_lose(mission)),
+           '']
     for i, s in enumerate(mission['steps'], 1):
         goal = ' '.join(str(x) for x in (s['goal'], s['goal_arg'],
                                          s['goal_count'] or '') if x)
@@ -356,6 +374,7 @@ def story(missions):
         for what, lines in (('If you lose', m['losses']),
                             ('When you destroy', m['kills'])):
             out += [f'({what} {k}: {v})' for k, v in lines.items()]
+        out += [f'(Mission failed: {why})' for _, why in ways_to_lose(m)]
         out.append('')
     return '\n'.join(out)
 

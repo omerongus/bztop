@@ -39,12 +39,13 @@ func _mission(path: String) -> Dictionary:
 	var mission := load(path) as TutorialMission
 	return {"file": path.get_file().get_basename(), "path": path, "listed": path in CampaignCatalog.MISSIONS,
 		"title": mission.title, "briefing": mission.briefing, "scrap": mission.starting_scrap, "map": mission.map,
-		"outro": mission.outro, "losses": mission.losses, "kills": mission.kills, "steps": mission.steps.map(_step)}
+		"outro": mission.outro, "losses": mission.losses, "kills": mission.kills, "fatal": mission.fatal,
+		"time_limit": mission.time_limit, "time_up": mission.time_up, "steps": mission.steps.map(_step)}
 
 
 func _step(step: TutorialStep) -> Dictionary:
 	var found := {}
 	for property in ["text", "keys", "goal", "goal_arg", "goal_count", "marker", "action", "action_count",
-			"action_marker", "action_arg", "action_target", "build"]:
+			"action_marker", "action_arg", "action_target", "build", "time_limit", "time_up"]:
 		found[property] = step.get(property)
 	return found

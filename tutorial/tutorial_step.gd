@@ -26,8 +26,13 @@ extends Resource
 @export var action_marker := ""
 ## Text argument of the action (e.g. "skitter,skitter,stalker" for spawn_wave).
 @export var action_arg := ""
-## Marker the action's units are sent to ("" = the player's Foundry).
+## Marker the action's units are sent to ("" = the player's Foundry, else
+## their nearest unit).
 @export var action_target := ""
 ## What the player may build from this step on ("Harvester|Scout", "none",
 ## "all"), so that a goal can't be made impossible; "" = as in the step before.
 @export var build := ""
+## Seconds the player has for this step, or the mission is lost (0 = no limit).
+@export var time_limit := 0.0
+## Reason on the failed screen when they run out ("" = TutorialMission.time_up).
+@export var time_up := ""

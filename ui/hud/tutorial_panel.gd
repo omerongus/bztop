@@ -1,7 +1,7 @@
 class_name TutorialPanel
 extends PanelContainer
 ## The tutorial's instructions (replaces the old tips): under the top bar, the
-## mission and step, what to do and which keys, and a countdown or a count for timed and hunting steps. Only shown while a TutorialDirector plays a mission (tutorial or campaign maps); hidden in matches.
+## mission and step, what to do and which keys, a countdown or a count for timed and hunting steps, and the time left while a time limit runs. Only shown while a TutorialDirector plays a mission (tutorial or campaign maps); hidden in matches.
 
 ## Group of the panel (the alert feed stays below it).
 const GROUP := &"tutorial_panel"
@@ -9,6 +9,7 @@ const GROUP := &"tutorial_panel"
 var _header: Label
 var _label: Label
 var _keys: Label
+var _time: Label
 
 
 func _ready() -> void:
@@ -29,6 +30,9 @@ func _ready() -> void:
 	_keys = HudTheme.label("", true, HudTheme.PHOSPHOR)
 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_keys)
+	_time = HudTheme.label("", true, HudTheme.WARNING)
+	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(_time)
 	visible = false
 
 
@@ -59,3 +63,7 @@ func _process(_delta: float) -> void:
 		keys = "DELIVERED: %d / %d" % [TutorialChecks.scrap_delivered(get_tree(), Visibility.player_team(get_tree())), step.goal_count]
 	_keys.text = "[ %s ]" % keys if keys != "" else ""
 	_keys.visible = keys != ""
+	var time_left := director.time_left()
+	_time.visible = is_finite(time_left)
+	if _time.visible:
+		_time.text = "TIME LEFT  %s" % MatchSummary.clock(ceilf(time_left))

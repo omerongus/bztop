@@ -17,4 +17,16 @@ extends Resource
 ## Radio lines said when an enemy with this display name dies, one per kill in
 ## order (lines separated by "|"; later kills are silent), e.g. "Spawning Pit" -> "One down.|Two down."
 @export var kills: Dictionary = {}
+## Ways to lose besides the last Foundry: what must not die -> the reason on the
+## failed screen. What: a display name (any of the player's units or buildings
+## called so, e.g. "Harvester"), the name of the map node that places one unit
+## (e.g. "BlueHarvester1"), or "player" (TutorialDirector.PLAYER): the pilot, or
+## the last vehicle they drove; they get no new tank then. The key "Foundry"
+## also sets the reason for the last Foundry.
+@export var fatal: Dictionary = {}
+## Seconds the player has for the whole mission (0 = no limit).
+@export var time_limit := 0.0
+## Reason on the failed screen when time_limit runs out, or a step's
+## (TutorialStep.time_limit) that has no reason of its own.
+@export var time_up := "Time ran out."
 @export var steps: Array[TutorialStep] = []
