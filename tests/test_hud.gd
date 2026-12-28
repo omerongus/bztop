@@ -152,3 +152,16 @@ func test_header_makes_room_for_its_note() -> void:
 	header.note = ""
 	assert_eq(header.custom_minimum_size.x, bare)
 	header.free()
+
+
+## Issue #79: "?" is on another key in Spanish keyboards.
+func test_controls_card_key_is_the_question_mark_of_any_keyboard() -> void:
+	var event := InputEventKey.new()
+	event.pressed = true
+	event.keycode = KEY_APOSTROPHE
+	event.shift_pressed = true
+	assert_false(ControlsCard.is_controls_key(event))
+	event.unicode = "?".unicode_at(0)
+	assert_true(ControlsCard.is_controls_key(event))
+	event.echo = true
+	assert_false(ControlsCard.is_controls_key(event), "holding it does not flicker")

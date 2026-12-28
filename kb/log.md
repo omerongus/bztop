@@ -1,10 +1,15 @@
 # Log
 
+## 2026-12-28 (issue 79 merged) - Branch studio-team
+- Done: merged `issue-79` (PR 80) and solved the conflicts in the tank panel,
+  its tests and the campaign design. The panel's info line counts down to the
+  new tank. Tests: 299 of 299.
+
 ## 2026-12-28 (studio team, stage 5) - Branch studio-team
 - Done: Gameplay analyst, Gameplay designer, Level designer, Sound; skills
   `analysis`, `gameplay`, `levels`, `sound`; modules Matches, Maps, Sounds.
   decisions/2026-12-28-studio-team.md.
-- Pending: the owner's trial of the page. Units get stuck and 3 of 5 AI matches
+- Pending: the owner's trial of the page. 3 of 5 AI matches
   on map_01 have no winner after 20 min (runs/20261228-1406-matches-stuck).
 
 ## 2026-12-28 (studio team, stage 4) - Branch studio-team
@@ -79,6 +84,11 @@
   scrap by 0.35 to 0.87. Rockets do not counter Heavy Tanks (experiment corrected).
 - Tests: 283 of 283 game tests, 29 of 29 balance tests. Page tried in Chromium.
 - Pending: Brood balance (5.2). No game number changed yet.
+## 2026-12-28 (issue 79) - Branch issue-79, from main
+- Done: every point of Salvador's playtest. decisions/2026-12-28-issue-79.md,
+  gotchas/units-get-stuck.md, gotchas/question-mark-key.md.
+- Pending: play it by hand (campaign 1 and 2, training 3), online, a real
+  Spanish keyboard. Not pushed, the issue is not answered.
 
 ## 2026-12-27 (TODO sections 1-5) - Branch todo-endless-coop
 - Done: tests in CI, key rebinding, volume and speed sliders, skirmish setup,

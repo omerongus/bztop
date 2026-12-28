@@ -5,6 +5,7 @@
 
 [sub_resource type="Resource" id="s1"]
 script = ExtResource("2_step")
+build = "none"
 text = "Command training. A commander builds an army and leads it into the fight. You get 320 scrap for this lesson."
 goal = &"read"
 goal_count = 7
@@ -17,6 +18,7 @@ goal = &"foundry_deployed"
 
 [sub_resource type="Resource" id="s3"]
 script = ExtResource("2_step")
+build = "Factory"
 text = "Press {build_5} to build a Factory. It builds the tanks; it takes 20 seconds."
 keys = "{build_5}"
 goal = &"own"
@@ -25,14 +27,16 @@ goal_count = 1
 
 [sub_resource type="Resource" id="s4"]
 script = ExtResource("2_step")
-text = "The Factory rolls out packed, like your Foundry. {command_mode}+click it and press {order_hold} to deploy it."
-keys = "{command_mode}+click  ·  {order_hold}"
+text = "The Factory rolls out packed, like your Foundry. {command_mode}+click it, put the cursor on the marker south of the Foundry and press {order_here}: it drives there and deploys. Leave the north free: a Gun Tower goes there later."
+keys = "{command_mode}+click  ·  {order_here}"
 goal = &"deployed"
 goal_arg = "Factory"
+marker = "FactorySite"
 goal_count = 1
 
 [sub_resource type="Resource" id="s5"]
 script = ExtResource("2_step")
+build = "Factory|Light Tank"
 text = "Press {cycle_producer} until the build menu shows the Factory, then press {build_1} twice: two Light Tanks."
 keys = "{cycle_producer}  ·  {build_1}  {build_1}"
 goal = &"own"
@@ -89,6 +93,7 @@ goal_count = 1
 
 [sub_resource type="Resource" id="s12"]
 script = ExtResource("2_step")
+build = "Factory|Light Tank|Constructor"
 text = "Press {cycle_producer} back to the Foundry and press {build_4} for a Constructor: it builds fixed defences."
 keys = "{cycle_producer}  ·  {build_4}"
 goal = &"own"
@@ -97,6 +102,7 @@ goal_count = 1
 
 [sub_resource type="Resource" id="s13"]
 script = ExtResource("2_step")
+build = "Factory|Light Tank|Constructor|Gun Tower"
 text = "{command_mode}+click the Constructor, put the cursor on the marker and press {construct_1}: it drives there and builds a Gun Tower."
 keys = "{command_mode}+click  ·  cursor  ·  {construct_1}"
 goal = &"own"

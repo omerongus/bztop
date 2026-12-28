@@ -129,6 +129,10 @@ func _update_ground(unit: Unit) -> void:
 ## The mines of the living `unit`'s team and the key to get out or in.
 func _info_text(unit: Unit) -> String:
 	if unit.stats.on_foot:
+		var respawner := Respawner.following(unit)
+		var left := respawner.recall_left() if respawner else INF
+		if is_finite(left):
+			return "new tank in %d s" % ceili(left) if left > 0.0 else KeyBindings.fill("{hop_out} new tank")
 		return KeyBindings.fill("{hop_out} in")
 	var mines := "mines %d/%d" % [Mine.count(get_tree(), unit.team), Mine.limit_for(get_tree(), unit.team)]
 	return mines + (KeyBindings.fill(" · {hop_out} out") if unit.cockpit else "")

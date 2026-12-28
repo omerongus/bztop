@@ -5,6 +5,7 @@
 
 [sub_resource type="Resource" id="s1"]
 script = ExtResource("2_step")
+build = "Harvester"
 text = "Scrap is everything: it pays for every unit, and the fields run out. Your Foundry builds; Harvesters and your own tank bring scrap home."
 goal = &"read"
 goal_count = 8
@@ -39,6 +40,7 @@ marker = "Home"
 
 [sub_resource type="Resource" id="s6"]
 script = ExtResource("2_step")
+build = "Harvester|Scout"
 text = "Press {build_2} to build a Scout: fast and far-sighted, your eyes on the map. Wait for the scrap if you need to."
 keys = "{build_2}"
 goal = &"own"

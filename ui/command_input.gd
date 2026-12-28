@@ -140,6 +140,8 @@ func _update_placement() -> void:
 		return
 	placement_point = _mouse_ground()
 	placement_problem = Builder.site_problem(builders[0], placing, placement_point)
+	if TutorialDirector.forbids(get_tree(), _player_team(), placing):
+		placement_problem = "not yet in this mission"
 	if placement_problem == "" and not Visibility.player_explored(get_tree(), placement_point):
 		placement_problem = "unexplored ground"
 	var economy := Economy.of(get_tree())

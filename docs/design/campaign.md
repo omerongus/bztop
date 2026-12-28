@@ -27,14 +27,14 @@ Economy rule for every mission: the player always has Harvesters and fields near
 2. Reach the north field (marker).
 3. Ambush: two Skitters burst out of the scrap and go for the **Harvester**. Destroy them.
 4. Mirek: "Something is eating the field." A Gorger walks in and swallows scrap. Kill it: it drops what it ate.
-5. Bank 120 scrap (you start with 40; the Harvester or your own cargo brings the rest, including what the dead Brood drop).
+5. Bring 80 scrap home (the Harvester or your own cargo, including what the dead Brood drop). Spending it does no harm, and until the raid only Harvesters can be built.
 6. Raid on the Foundry: three Skitters and a Stalker (the Foundry repairs tanks fighting near it). Destroy them all. Outro: "Rival outfit, Colonel? Their wrecks are still warm. And soft."
 If the Harvester dies the mission goes on (Mirek says so on the radio); you bank the scrap yourself. The north wash is the only field, so the Harvester goes there on its own.
 
 ### 2. Dig In
 1. Deploy the Foundry at the plateau marker.
 2. Build a Factory (80) **or** a Constructor and a Gun Tower (115): 140 scrap can't buy both before the first wave (50 s).
-3. Four waves, 50 s apart, each announced 10 s before with the side it comes from. Waves: 3 Skitters + Stalker; 3 Skitters + Stalker at the Harvester in the east field; a Brute + 2 Skitters; a Brute + Stalker + 2 Skitters.
+3. Four waves, 50 s apart, each announced 10 s before with the side it comes from. Waves: 3 Skitters + Stalker; 3 Skitters + Stalker at the Harvester, wherever it works; a Brute + 2 Skitters; a Brute + Stalker + 2 Skitters.
 4. Mirek's convoy arrives: win. Outro: "They didn't retreat. They went back down into the ground."
 
 ### 3. Spreading
@@ -73,7 +73,7 @@ Rules kept:
 ## Engine work
 - Missions become a general thing. A mission names its map. The tutorial and the campaign are two catalogues of missions; progress is saved per catalogue.
 - A MISSION FAILED screen (Retry, Main menu) when your Foundry dies (and later, other fail conditions).
-- New goals: `survive` (seconds, with a countdown), `destroyed_named` (no enemy left with that name, e.g. "Spawning Pit"), `scrap_banked`, `health_below` (an enemy named X under N%), `own_any` (any of several unit names).
+- New goals: `survive` (seconds, with a countdown), `destroyed_named` (no enemy left with that name, e.g. "Spawning Pit"), `scrap_delivered` (scrap brought home, spent or not), `health_below` (an enemy named X under N%), `own_any` (any of several unit names).
 - New actions: `spawn_wave` (a list of Brood units at a marker, sent to another marker), `start_expansion` (new pits grow at expansion markers over time), `start_spawners` (wake the pits up).
 - A `BroodSpawner` building component (timer, list, cap, target marker).
 - Main menu: a CAMPAIGN page beside TRAINING.

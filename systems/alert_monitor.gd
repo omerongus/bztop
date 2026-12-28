@@ -160,7 +160,7 @@ func _on_unit_destroyed(node: Node) -> void:
 ## what to do next (deferred: the ejection happens in the same frame).
 func _report_vehicle_loss(vehicle_name: String, by_text: String, at: Vector2) -> void:
 	var body := get_tree().get_first_node_in_group(Unit.PLAYER_GROUP) as Unit
-	var next := ": you ejected! Get into an empty vehicle ({hop_out}) or get back to base" \
+	var next := ": you ejected! Get into an empty vehicle ({hop_out}), or call a new tank in %d s" % ceili(Respawner.RECALL_SECONDS) \
 		if body and body.stats.on_foot else ""
 	_raise(&"you", "Your %s was destroyed%s%s" % [vehicle_name, by_text, next], at, true)
 

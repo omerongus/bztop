@@ -1,7 +1,7 @@
 class_name ControlsCard
 extends PanelContainer
 ## Every key in one card, grouped by what you do (? toggles it, or the pause
-## menu's Controls button). The game keeps running underneath.
+## menu's Controls button). The game waits meanwhile, but online it goes on.
 
 ## Sections: title, then [keys, what they do] rows.
 const SECTIONS := [
@@ -38,7 +38,12 @@ const SECTIONS := [
 ]
 
 
+## Whether this card paused the game (it may only go on if it did).
+var _paused_game := false
+
+
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 	add_theme_stylebox_override("panel", HudTheme._box(Color(HudTheme.PANEL_COLOR, 0.98), HudTheme.ACCENT, 6.0))
@@ -69,15 +74,40 @@ func _build() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("controls_card") and not event.is_echo():
-		toggle()
-		get_viewport().set_input_as_handled()
+	if not is_controls_key(event):
+		return
+	get_viewport().set_input_as_handled()
+	var menu := PauseMenu.of(get_tree())
+	if visible:
+		close()
+	elif menu and menu.visible:
+		menu.show_controls()
+	elif not get_tree().paused:  # else the end screen is up
+		open()
 
 
-func toggle() -> void:
-	if not visible:
-		_build()
-	visible = not visible
+## Whether `event` types "?", on whatever key the keyboard has it, or presses
+## the key it is on in an English one (the action controls_card).
+static func is_controls_key(event: InputEvent) -> bool:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return false
+	return key.unicode == KEY_QUESTION or key.keycode == KEY_QUESTION or key.is_action_pressed("controls_card")
+
+
+func open() -> void:
+	_build()
+	visible = true
+	_paused_game = not NetSession.is_online(get_tree()) and not get_tree().paused
+	if _paused_game:
+		get_tree().paused = true
+
+
+func close() -> void:
+	visible = false
+	if _paused_game:
+		get_tree().paused = false
+	_paused_game = false
 
 
 ## The card in the HUD, or null.

@@ -18,8 +18,13 @@ const HARVEST_STATES := {
 	&"move": preload("res://ai/states/move_state.gd"),
 }
 
+## Seconds a piece it could not get to is left alone.
+const SKIP_SECONDS := 30.0
+
 ## The scrap piece this harvester is heading for (claimed by it), or null.
 var scrap_target: ScrapPickup
+## Pieces it could not get to -> physics frame when it may try them again.
+var _skipped := {}
 
 
 func _state_scripts() -> Dictionary:
@@ -67,7 +72,8 @@ func claim_nearest_scrap() -> ScrapPickup:
 	var room := cargo().free_space()
 	for node in unit.get_tree().get_nodes_in_group(ScrapPickup.GROUP):
 		var piece := node as ScrapPickup
-		if piece == null or not piece.is_available_for(self) or piece.value > room:
+		if piece == null or not piece.is_available_for(self) or piece.value > room \
+				or _skipped.get(piece.get_instance_id(), 0) > Engine.get_physics_frames():
 			continue
 		var dist := unit.global_position.distance_squared_to(piece.global_position)
 		if dist < best_dist:
@@ -77,6 +83,14 @@ func claim_nearest_scrap() -> ScrapPickup:
 		best.claimed_by = self
 	scrap_target = best
 	return best
+
+
+## Leaves the claimed piece alone for a while: there is no way to it now.
+func skip_scrap() -> void:
+	if is_instance_valid(scrap_target):
+		_skipped[scrap_target.get_instance_id()] = Engine.get_physics_frames() \
+			+ roundi(SKIP_SECONDS * Engine.physics_ticks_per_second)
+	release_scrap()
 
 
 func release_scrap() -> void:
