@@ -113,7 +113,7 @@ func _open(tree: SceneTree) -> void:
 	opened.emit()
 	var foundry := Foundry.nearest(tree, Visibility.player_team(tree), global_position)
 	var compass := AlertMonitor.compass(global_position - foundry.global_position) if foundry else "exit"
-	NetSync.alert_team(tree, "Lift Point open (%s): drive your packed Foundry into the ring to move on. Structures stay behind." % compass, global_position, false)
+	NetSync.alert_team(tree, "Lift Point open (%s): drive your packed Foundry into the ring to move on, or stay: from now on waves count double toward upgrades, with a 4th card." % compass, global_position, false)
 
 
 ## Starts a lift-off when a packed Foundry of the player is in the ring: the

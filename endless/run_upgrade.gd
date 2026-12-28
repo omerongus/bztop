@@ -20,6 +20,23 @@ enum Stat {
 	BUILD,
 	## Respawn delay factor of the player's tank (< 1 = respawns sooner).
 	RESPAWN,
+	## Fire interval factor of static defences only (UnitStats.Role.DEFENSE),
+	## on top of RELOAD (< 1 = fires sooner).
+	DEFENCE_RELOAD,
+	## Damage factor of direct hits on an enemy's rear (> 1 = more).
+	REAR_HITS,
+	## Damage factor against armoured enemies (> 1 = more).
+	PIERCE,
+	## Mines the team may lay, and how many it gets for the price of one (> 1 = more).
+	MINES,
+}
+
+## Short name of each stat in the HUD's totals (see totals()).
+const STAT_NAMES := {
+	Stat.HULL: "HULL", Stat.RELOAD: "RELOAD", Stat.SPEED: "SPEED",
+	Stat.VISION: "SIGHT", Stat.BUILD: "BUILD", Stat.RESPAWN: "RESPAWN",
+	Stat.DEFENCE_RELOAD: "DEFENCE RELOAD", Stat.REAR_HITS: "REAR HITS",
+	Stat.PIERCE: "VS ARMOUR", Stat.MINES: "MINES",
 }
 
 ## Player-facing name of the upgrade.
@@ -31,9 +48,20 @@ enum Stat {
 @export var effects: Dictionary = {}
 
 ## Whether a factor of `stat` above 1 helps the player (HULL, SPEED, VISION,
-## BUILD) rather than hurts (RELOAD, RESPAWN: those are delays).
+## BUILD...) rather than hurts (RELOAD, RESPAWN: those are delays).
 static func higher_is_better(stat: Stat) -> bool:
-	return stat != Stat.RELOAD and stat != Stat.RESPAWN
+	return stat not in [Stat.RELOAD, Stat.RESPAWN, Stat.DEFENCE_RELOAD]
+
+
+## What the upgrades of `run` add up to: "HULL +15%  ·  RELOAD -15%", in the
+## order of Stat, without the stats left as they were ("" = none).
+static func totals(run: RunState) -> String:
+	var parts := PackedStringArray()
+	for stat: Stat in STAT_NAMES:
+		var percent := roundi((run.factor(stat) - 1.0) * 100.0)
+		if percent != 0:
+			parts.append("%s %+d%%" % [STAT_NAMES[stat], percent])
+	return "  ·  ".join(parts)
 
 
 ## Whether this upgrade also makes something worse (a trade-off card).
@@ -56,6 +84,10 @@ const POOL: Array[String] = [
 	"res://data/endless/upgrades/fast_drop.tres",
 	"res://data/endless/upgrades/stripped_armour.tres",
 	"res://data/endless/upgrades/hot_barrels.tres",
+	"res://data/endless/upgrades/dug_in.tres",
+	"res://data/endless/upgrades/back_stab.tres",
+	"res://data/endless/upgrades/shaped_charges.tres",
+	"res://data/endless/upgrades/minefield.tres",
 ]
 
 

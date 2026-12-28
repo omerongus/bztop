@@ -49,7 +49,7 @@ Snipe an enemy driver through the hatch and the tank is yours, disguised in the 
 
 ## Play it
 
-Skirmish, the tutorial, the campaign and online 1v1 all work end to end. The Brood art is a placeholder, and a second human faction is being designed ([docs/design/factions.md](docs/design/factions.md)). To play:
+Skirmish, the tutorial, the campaign and online 1v1 all work end to end. A second human faction is planned ([docs/design/factions.md](docs/design/factions.md)). To play:
 
 1. Install [Godot 4.8](https://godotengine.org/).
 2. Clone this repository and open its folder in Godot.
@@ -71,6 +71,7 @@ The full list of controls is in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#contro
 
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): running, releases, architecture, modules and conventions.
 - [docs/design/](docs/design/): the campaign and faction design documents.
+- `.claude/skills/graphics/`: the code that draws all the art. `uv run .claude/skills/graphics/scripts/workbench.py brute` opens a live page to design a unit.
 - `tools/`: the map, art and logo generators (`tools/make_logo.py` draws the logo above).
 
 ## License

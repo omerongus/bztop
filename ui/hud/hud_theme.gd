@@ -40,6 +40,7 @@ const TITLE_FONT_PATH := "res://assets/fonts/IBMPlexSansCondensed-Bold.ttf"
 
 ## The shared Theme, built on first use.
 static var _theme: Theme
+static var _hud_theme: Theme
 static var _font: Font
 static var _title_font: Font
 
@@ -48,6 +49,21 @@ static func get_theme() -> Theme:
 	if _theme == null:
 		_theme = _build()
 	return _theme
+
+
+## The theme of the match HUD: the shared one with see-through panels.
+static func get_hud_theme() -> Theme:
+	if _hud_theme == null:
+		_hud_theme = get_theme().duplicate()
+		_hud_theme.set_stylebox("panel", "PanelContainer", _box(PANEL_COLOR, PHOSPHOR, 4.0))
+	apply_opacity()
+	return _hud_theme
+
+
+## Gives the HUD panels the opacity of the settings.
+static func apply_opacity() -> void:
+	if _hud_theme:
+		(_hud_theme.get_stylebox("panel", "PanelContainer") as BracketStyleBox).opacity = Hud.opacity()
 
 
 ## The HUD's monospace font.

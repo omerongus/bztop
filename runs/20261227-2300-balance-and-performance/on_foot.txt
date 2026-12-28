@@ -1,0 +1,12 @@
+RESULT hatch 4 zoom 1.6 tank from 250 px: sniped 19/25, 0.8 s, 2.0 shots
+RESULT hatch 4 zoom 1.6 tank from 400 px: sniped 19/25, 0.8 s, 2.0 shots
+RESULT hatch 4 zoom 1.6 heavy_tank from 250 px: sniped 14/25, 0.8 s, 2.0 shots
+RESULT hatch 4 zoom 1.6 heavy_tank from 400 px: sniped 15/25, 1.0 s, 2.3 shots
+RESULT hatch 5 zoom 1.35 tank from 250 px: sniped 21/25, 0.8 s, 2.0 shots
+RESULT hatch 5 zoom 1.35 tank from 400 px: sniped 22/25, 0.8 s, 2.0 shots
+RESULT hatch 5 zoom 1.35 heavy_tank from 250 px: sniped 14/25, 0.8 s, 2.0 shots
+RESULT hatch 5 zoom 1.35 heavy_tank from 400 px: sniped 16/25, 1.1 s, 2.4 shots
+RESULT hatch 6 zoom 1.35 tank from 250 px: sniped 20/25, 0.8 s, 2.0 shots
+RESULT hatch 6 zoom 1.35 tank from 400 px: sniped 23/25, 0.8 s, 2.0 shots
+RESULT hatch 6 zoom 1.35 heavy_tank from 250 px: sniped 15/25, 0.8 s, 2.0 shots
+RESULT hatch 6 zoom 1.35 heavy_tank from 400 px: sniped 16/25, 1.0 s, 2.2 shots

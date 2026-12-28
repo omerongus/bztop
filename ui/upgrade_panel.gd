@@ -1,12 +1,14 @@
 class_name UpgradePanel
 extends CanvasLayer
 ## The run upgrade pick (ENDLESS): while a pick is owed, the three upgrades on
-## offer sit under the top bar, styled like the HUD. Click one, or press
-## Alt+1, Alt+2 or Alt+3. The game does not pause. An online guest sees the
-## host's offer and sends its pick to the host (NetSync.send_pick).
+## offer (four on an offer earned past the quota) sit under the top bar, styled
+## like the HUD. Click one, or press Alt and its number. The game does not
+## pause. An online guest sees the host's offer and sends its pick to the host
+## (NetSync.send_pick). Co-op players pick in turns (RunState.take_turns): the
+## cards are greyed out while it is the partner's turn.
 
 ## Keys that pick the upgrade at the same index of the offer.
-const PICK_KEYS := [KEY_1, KEY_2, KEY_3]
+const PICK_KEYS := [KEY_1, KEY_2, KEY_3, KEY_4]
 ## Group of the visible card panel: alerts (AlertFeed) stay below it.
 const GROUP := "upgrade_panel"
 ## Width (px, unscaled) of each upgrade card.
@@ -18,6 +20,9 @@ var _root: Control
 var _panel: PanelContainer
 ## The row of upgrade cards.
 var _row: HBoxContainer
+var _header := HudHeader.new("")
+## Whether the cards take a pick from this player now (null = not set yet).
+var _open: Variant = null
 ## The offer the cards show now (rebuilt whenever the offer changes).
 var _shown: Array[String] = []
 ## Online guest: how many upgrades the run had when it sent its pick (-1 =
@@ -49,7 +54,7 @@ func _ready() -> void:
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(column)
-	column.add_child(HudHeader.new("UPGRADE · PICK ONE"))
+	column.add_child(_header)
 	_row = HBoxContainer.new()
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_row)
@@ -61,10 +66,20 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	_apply_scale()
 	var offer := _current_offer()
-	if offer == _shown:
-		return
-	_shown.assign(offer)
-	_rebuild()
+	if offer != _shown:
+		_shown.assign(offer)
+		_rebuild()
+		_open = null
+	if _open != _may_pick():
+		_open = _may_pick()
+		_header.title = "UPGRADE · PICK ONE" if _open else "UPGRADE · PARTNER PICKS"
+		for card: Button in _row.get_children():
+			card.disabled = not _open
+
+
+func _may_pick() -> bool:
+	var run := RunState.current
+	return run != null and run.may_pick(NetSession.is_guest(get_tree()))
 
 
 ## The offer the player can pick from now: none outside a run. An online guest
@@ -95,7 +110,7 @@ func _rebuild() -> void:
 		_row.add_child(card)
 
 
-## Alt+1..3 picks the matching card.
+## Alt+1..4 picks the matching card.
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo or not key.alt_pressed:
@@ -111,6 +126,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 ## points at their tank when they have one. An online guest sends the pick to
 ## the host instead (NetSync.send_pick).
 func _pick(index: int) -> void:
+	if not _may_pick():
+		return
 	if NetSession.is_guest(get_tree()):
 		var sync := NetSync.of(get_tree())
 		if sync and index >= 0 and index < _shown.size():

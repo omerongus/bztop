@@ -36,7 +36,11 @@ static func describe(unit: Unit, viewer: Team.Id) -> String:
 	var shown := unit.look_team()
 	var side: String = "YOUR" if unit.team == viewer else Team.Id.keys()[shown]
 	var lines := ["%s %s" % [side, unit.stats.display_name.to_upper()],
-		"HULL %d / %d" % [ceili(unit.health.current), int(unit.health.max_health)]]
+		"HULL %d / %d" % [ceili(unit.health.current - 0.01), roundi(unit.health.max_health)]]
+	if unit.team != viewer and unit.stats.front_damage < 1.0:
+		lines.append("SHIELDED FRONT")
+	if unit.team != viewer and unit.stats.rear_damage > 1.0:
+		lines.append("WEAK REAR")
 	if unit.team == viewer:
 		if unit.is_player_controlled():
 			lines.append("you")
@@ -46,12 +50,12 @@ static func describe(unit: Unit, viewer: Team.Id) -> String:
 			var queue := building.production.items.size()
 			lines.append(mode + ("  ·  queue %d" % queue if queue > 0 else ""))
 		elif unit.cockpit and unit.cockpit.is_empty():
-			lines.append("EMPTY: Space to get in")
+			lines.append(KeyBindings.fill("EMPTY: {hop_out} to get in"))
 		elif unit.controller is UnitAIController:
 			var order := (unit.controller as UnitAIController).order_label()
 			lines.append(order.to_upper() if order != "" else "IDLE")
 	elif unit.cockpit and unit.cockpit.is_empty():
-		lines.append("EMPTY: steal it (Space)")
+		lines.append(KeyBindings.fill("EMPTY: steal it ({hop_out})"))
 	return "\n".join(lines)
 
 

@@ -15,6 +15,26 @@ static func rows(built: Dictionary, lost: Dictionary, gathered: Dictionary, spen
 	return result
 
 
+## Rows [unit, built, lost, enemy built, enemy lost] per kind of unit, the most
+## numerous first, from by-name counts (Team.Id -> {name: count}).
+static func unit_rows(built: Dictionary, lost: Dictionary, player: Team.Id, enemy: Team.Id) -> Array[Array]:
+	var names := {}
+	for counts: Dictionary in [built, lost]:
+		for team in [player, enemy]:
+			for unit_name in counts.get(team, {}):
+				names[unit_name] = names.get(unit_name, 0) + int(counts[team][unit_name])
+	var sorted := names.keys()
+	sorted.sort_custom(func(a, b): return names[a] > names[b] or (names[a] == names[b] and a < b))
+	var result: Array[Array] = []
+	for unit_name in sorted:
+		var row := [unit_name]
+		for team in [player, enemy]:
+			for counts: Dictionary in [built, lost]:
+				row.append(int(counts.get(team, {}).get(unit_name, 0)))
+		result.append(row)
+	return result
+
+
 ## "12:05".
 static func clock(seconds: float) -> String:
 	return "%d:%02d" % [int(seconds) / 60, int(seconds) % 60]

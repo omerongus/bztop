@@ -11,14 +11,14 @@ goal_count = 8
 
 [sub_resource type="Resource" id="s2"]
 script = ExtResource("2_step")
-text = "Your Foundry (west) starts PACKED and builds nothing. Ctrl+click it, or click its button in the roster at the bottom, then press H to deploy it."
-keys = "Ctrl+click  ·  H"
+text = "Your Foundry (west) starts PACKED and builds nothing. {command_mode}+click it, or click its button in the roster at the bottom, then press {order_hold} to deploy it."
+keys = "{command_mode}+click  ·  {order_hold}"
 goal = &"foundry_deployed"
 
 [sub_resource type="Resource" id="s3"]
 script = ExtResource("2_step")
-text = "Press 1 to build a Harvester. It finds scrap and brings it home by itself."
-keys = "1"
+text = "Press {build_1} to build a Harvester. It finds scrap and brings it home by itself."
+keys = "{build_1}"
 goal = &"own"
 goal_arg = "Harvester"
 goal_count = 1
@@ -26,7 +26,7 @@ goal_count = 1
 [sub_resource type="Resource" id="s4"]
 script = ExtResource("2_step")
 text = "Your tank carries scrap too: drive over the pieces at the marker."
-keys = "W A S D"
+keys = "{move}"
 goal = &"carrying"
 goal_count = 10
 marker = "Field"
@@ -39,8 +39,8 @@ marker = "Home"
 
 [sub_resource type="Resource" id="s6"]
 script = ExtResource("2_step")
-text = "Press 2 to build a Scout: fast and far-sighted, your eyes on the map. Wait for the scrap if you need to."
-keys = "2"
+text = "Press {build_2} to build a Scout: fast and far-sighted, your eyes on the map. Wait for the scrap if you need to."
+keys = "{build_2}"
 goal = &"own"
 goal_arg = "Scout"
 goal_count = 1

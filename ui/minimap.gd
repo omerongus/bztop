@@ -17,6 +17,8 @@ const FRAME := 7.0
 const HEADER := HudHeader.HEIGHT + 2.0
 ## Seconds the radar sweep takes to cross the map.
 const SWEEP_TIME := 4.0
+## Seconds between redraws: the map draws every unit and scrap piece.
+const REDRAW_INTERVAL := 0.06
 
 ## World area shown (set from MatchSystems.map_bounds).
 @export var map_bounds := Rect2(-2000, -1200, 4000, 2400)
@@ -37,6 +39,8 @@ const DRAG_THRESHOLD := 4.0
 
 ## Active pings: [{position, age, urgent}].
 var _pings: Array[Dictionary] = []
+## Seconds until the next redraw.
+var _redraw_wait := 0.0
 ## Whether the left button is held on the minimap.
 var _dragging := false
 ## Minimap position where the left press started.
@@ -87,6 +91,16 @@ static func ping_at(tree: SceneTree, position: Vector2, urgent: bool) -> void:
 		(node as Minimap)._on_alert("", position, urgent)
 
 
+## World position under the mouse when it is over the minimap, else
+## Vector2.INF.
+static func world_under_mouse(tree: SceneTree) -> Vector2:
+	var minimap := tree.get_first_node_in_group(&"minimap") as Minimap
+	if minimap == null:
+		return Vector2.INF
+	var point := minimap._canvas.get_local_mouse_position()
+	return minimap._to_world(point) if Rect2(Vector2.ZERO, minimap._canvas.size).has_point(point) else Vector2.INF
+
+
 func _on_alert(_text: String, position: Vector2, urgent: bool) -> void:
 	if position.is_finite():
 		_pings.append({"position": position, "age": 0.0, "urgent": urgent})
@@ -96,7 +110,10 @@ func _process(delta: float) -> void:
 	for ping in _pings:
 		ping.age += delta
 	_pings = _pings.filter(func(p): return p.age < PING_TIME)
-	_canvas.queue_redraw()
+	_redraw_wait -= delta
+	if _redraw_wait <= 0.0:
+		_redraw_wait = REDRAW_INTERVAL
+		_canvas.queue_redraw()
 
 
 func _on_gui_input(event: InputEvent) -> void:
@@ -221,6 +238,8 @@ func _draw_map() -> void:
 		_canvas.draw_rect(Rect2(center - half, half * 2.0), Team.color_of(building.team))
 		_canvas.draw_rect(Rect2(center - half, half * 2.0), Color.WHITE, false, 1.0)
 	var selection := SelectionManager.of(tree)
+	var sync := NetSync.of(tree)
+	var partner := sync.partner() if sync else null
 	var selected: Array = selection.get_selected() if selection else []
 	for node in tree.get_nodes_in_group(Unit.ALL_GROUP):
 		var unit := node as Unit
@@ -229,6 +248,9 @@ func _draw_map() -> void:
 		var point := _to_map(unit.global_position)
 		if unit.is_in_group(Unit.PLAYER_GROUP):
 			_canvas.draw_circle(point, 3.5, Color.WHITE)
+		elif unit == partner:  # co-op: the other player, a ring
+			_canvas.draw_circle(point, 3.5, Color.WHITE)
+			_canvas.draw_circle(point, 2.0, Team.color_of(unit.team))
 		else:
 			_canvas.draw_circle(point, 2.0, Team.color_of(unit.team).lightened(0.2))
 		if selected.has(unit):

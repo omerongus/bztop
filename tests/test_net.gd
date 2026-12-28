@@ -109,3 +109,15 @@ func test_coop_respawners_follow_only_their_own_player() -> void:
 	assert_true(guest.is_my_pilot(Team.Id.BLUE, false))
 	assert_false(guest.is_my_pilot(Team.Id.BLUE, true), "the host's pilot")
 	assert_false(host.is_my_pilot(Team.Id.RED, true), "another team")
+
+
+func test_partner_down_names_the_wait() -> void:
+	var respawner := track(Respawner.new()) as Respawner
+	respawner.respawn_delay = 2.4
+	assert_eq(NetSync.partner_down_text(respawner), "Partner down: new tank in 3 s")
+
+
+func test_no_partner_outside_coop() -> void:
+	var sync := NetSync.new()
+	assert_true(sync.partner() == null)
+	sync.free()

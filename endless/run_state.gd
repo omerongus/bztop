@@ -12,8 +12,17 @@ const SECTOR_SCENE := "res://endless/sector.tscn"
 ## Project setting keys of the best run (saved by SettingsStore).
 const BEST_WAVES_SETTING := "gameplay/endless/best_waves"
 const BEST_SECTOR_SETTING := "gameplay/endless/best_sector"
-## Upgrades on offer at a time (one is picked).
+## Upgrades on offer at a time (one is picked), and on an offer earned by
+## staying past the sector's quota.
 const OFFER_SIZE := 3
+const BONUS_OFFER_SIZE := 4
+## What a wave counts toward the next pick, and what it counts past the quota.
+const WAVE_CREDIT := 1
+const BONUS_WAVE_CREDIT := 2
+## Co-op: seconds a pick waits for the player whose turn it is; then either may.
+const PICK_TURN_TIME := 20.0
+## Who may pick from the offer now.
+enum Picker { ANY, HOST, GUEST }
 
 ## The run being played, or null.
 static var current: RunState
@@ -41,7 +50,17 @@ var upgrades: Array[String] = []
 ## Paths of the three upgrades on offer now; empty when no pick is owed.
 var offer: Array[String] = []
 ## Upgrade picks owed to the player and not made yet.
-var picks_owed := 0
+var picks_owed: int:
+	get:
+		return _owed.size()
+## Size of the offer of each pick owed, the next one first.
+var _owed: Array[int] = []
+## Wave credits earned toward the next pick (see earn_credit()).
+var pick_progress := 0
+## Who may pick now (co-op players take turns, see take_turns()).
+var picker := Picker.ANY
+## Co-op: seconds the current offer has waited for its player.
+var _offer_age := 0.0
 
 
 ## Starts a new run (a random seed when `p_seed` < 0) and loads its first sector.
@@ -79,7 +98,8 @@ static func follow(p_seed: int, p_depth: int, p_waves_sent: int,
 ## (see NetSync.receive_run). Emits upgrades_changed when the picks differ, so
 ## the guest's UpgradeApplier fits them to its copies.
 func mirror(p_waves_sent: int, p_waves_cleared: int, p_sector_waves: int,
-		p_kills: int, p_offer: Array, p_upgrades: Array) -> void:
+		p_kills: int, p_offer: Array, p_upgrades: Array, p_picker := Picker.ANY) -> void:
+	picker = p_picker
 	waves_sent = p_waves_sent
 	waves_cleared = p_waves_cleared
 	sector_waves = p_sector_waves
@@ -161,17 +181,53 @@ func pack_up(tree: SceneTree, team: Team.Id, at: Vector2, radius: float) -> void
 	carried_scrap = total
 
 
-## Owes the player one upgrade pick. The offer is rolled now when none is up.
-func owe_pick() -> void:
-	picks_owed += 1
+## Counts a wave wiped out toward the next pick, which costs `price` credits
+## (SiegeProfile.upgrade_every). Past the sector's `quota` of waves it counts
+## double and the pick has one more card: the reward for staying. Returns
+## whether a pick is owed now.
+func earn_credit(price: int, quota: int) -> bool:
+	if price <= 0:
+		return false
+	var past_quota := sector_waves > quota
+	pick_progress += BONUS_WAVE_CREDIT if past_quota else WAVE_CREDIT
+	if pick_progress < price:
+		return false
+	pick_progress -= price
+	owe_pick(BONUS_OFFER_SIZE if past_quota else OFFER_SIZE)
+	return true
+
+
+## Owes the player one upgrade pick of `size` cards. The offer is rolled now
+## when none is up.
+func owe_pick(size := OFFER_SIZE) -> void:
+	_owed.append(size)
 	if offer.is_empty():
-		offer = make_offer()
+		offer = make_offer(size)
+		_offer_age = 0.0
 
 
-## The OFFER_SIZE distinct upgrades for the next pick: a shuffle of
+## Co-op (host, every physics frame): the players pick in turns, the host
+## first; an offer older than PICK_TURN_TIME is open to both.
+func take_turns(delta: float) -> void:
+	if offer.is_empty():
+		picker = Picker.ANY
+		return
+	_offer_age += delta
+	if _offer_age >= PICK_TURN_TIME:
+		picker = Picker.ANY
+	else:
+		picker = Picker.HOST if upgrades.size() % 2 == 0 else Picker.GUEST
+
+
+## Whether the player of this machine (`guest`: the online guest) may pick now.
+func may_pick(guest: bool) -> bool:
+	return picker == Picker.ANY or (picker == Picker.GUEST) == guest
+
+
+## The `size` distinct upgrades for the next pick: a shuffle of
 ## RunUpgrade.POOL seeded by the run, the waves cleared and the picks made, so
 ## the same run state always gives the same offer.
-func make_offer() -> Array[String]:
+func make_offer(size := OFFER_SIZE) -> Array[String]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([run_seed, waves_cleared, upgrades.size()])
 	var pool: Array[String] = []
@@ -182,7 +238,7 @@ func make_offer() -> Array[String]:
 		pool[i] = pool[j]
 		pool[j] = swap
 	var result: Array[String] = []
-	for i in OFFER_SIZE:
+	for i in mini(size, pool.size()):
 		result.append(pool[i])
 	return result
 
@@ -194,11 +250,11 @@ func pick(index: int) -> RunUpgrade:
 		return null
 	var path := offer[index]
 	upgrades.append(path)
-	picks_owed -= 1
-	if picks_owed > 0:
-		offer = make_offer()
-	else:
-		offer = []
+	_owed.pop_front()
+	offer.clear()
+	if not _owed.is_empty():
+		offer = make_offer(_owed[0])
+	_offer_age = 0.0
 	upgrades_changed.emit()
 	return load(path) as RunUpgrade
 
@@ -210,6 +266,14 @@ func factor(stat: RunUpgrade.Stat) -> float:
 		var upgrade := load(path) as RunUpgrade
 		result *= upgrade.effects.get(stat, 1.0)
 	return result
+
+
+## factor() of the run being played for `team`: 1.0 outside ENDLESS and for the
+## Brood.
+static func team_factor(tree: SceneTree, stat: RunUpgrade.Stat, team: Team.Id) -> float:
+	if current == null or team == Brood.TEAM or SiegeDirector.of(tree) == null:
+		return 1.0
+	return current.factor(stat)
 
 
 ## One sector deeper; the sector's waves are counted from zero again. Waves

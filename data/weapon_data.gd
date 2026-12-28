@@ -55,9 +55,13 @@ extends Resource
 @export var windup := 0.0
 
 
-## Damage this weapon deals to `target` (armored units take armor_multiplier times more).
-func damage_against(target: Node) -> float:
+## Damage this weapon deals to `target`: armored units take armor_multiplier
+## times more, and a direct hit flying along `direction` counts the side of
+## the hull it lands on (UnitStats.facing_multiplier; zero = an explosion).
+func damage_against(target: Node, direction := Vector2.ZERO) -> float:
 	var unit := target as Unit
-	if unit and unit.stats and unit.stats.armored:
-		return damage * armor_multiplier
-	return damage
+	if unit == null or unit.stats == null:
+		return damage
+	var result := damage * (armor_multiplier if unit.stats.armored else 1.0)
+	var heading := unit.hull.global_rotation if unit.hull else 0.0
+	return result * unit.stats.facing_multiplier(heading, direction)

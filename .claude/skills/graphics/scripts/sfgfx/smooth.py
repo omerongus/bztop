@@ -25,7 +25,7 @@ def layers(sprite, scale, team, seed=3):
         elif m in C.TEAM_LIT:
             emit[s] = np.array(C.TEAM_LIGHT[team][0 if m == 'tlight' else 1]) / 255
         else:
-            c = np.array(C.SMOOTH_TEAM[team] if m == 'team' else C.SMOOTH[m]) / 255
+            c = np.array(C.SMOOTH_TEAM[team] if m in C.TEAM_PAINT else C.SMOOTH[m]) / 255
             col[s] = c * (1 + (n3[s] - .5) * .5 + (n1[s] - .5) * .35)[:, None]
             if m == 'hazard':
                 col[s & (((xx + yy) / k / 5.2) % 1 < .5)] = .13

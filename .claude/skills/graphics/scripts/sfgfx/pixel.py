@@ -81,8 +81,10 @@ def colour(p, team=None, worn=True, damage=0):
     yy, xx = np.mgrid[:p.n, :p.n]
     for i in np.unique(p.mat[p.mat > 0]):
         m, s = C.MATERIALS[i - 1], p.mat == i
-        if m == 'team':
+        if m in C.TEAM_PAINT:
             rgb[s] = np.array(C.KEY_RAMP if team == C.TEMPLATE else C.TEAM[team or 'blue'])[level[s]]
+            if m == 'glowhide':
+                glow = glow | s
         elif m in ('pit', 'bladed'):
             rgb[s] = C.PIT
         elif m in C.LIGHTS:
@@ -113,8 +115,19 @@ def colour(p, team=None, worn=True, damage=0):
         rgb[burn & (depth < edge + .05)] = C.CHIP_PRIMER
         rgb[burn & (depth < edge)] = np.array(C.RAMPS['char'])[np.clip(level + 1, 0, 4)][burn & (depth < edge)]
         dead = glow & (p.chips < (0, .40, .58)[damage])
-        rgb[dead], glow = C.PIT, glow & ~dead
+        rgb[dead & (p.mat != C.ID['glowhide'])], glow = C.PIT, glow & ~dead     # hide goes dull, not black
     return rgb / 255, glow
+
+
+def light_of(p, rgb, glow, team=None):
+    """What the glowing pixels add on top of the sprite. Hide adds a shade darker than its own, or its
+    highlights would bleach to white and lose the side's colour."""
+    lit = rgb * glow[..., None]
+    ramp = np.array(C.KEY_RAMP if team == C.TEMPLATE else C.TEAM[team or 'blue']) / 255
+    hide = glow & (p.mat == C.ID['glowhide'])
+    for i in range(1, len(ramp)):
+        lit[hide & (np.abs(rgb - ramp[i]).max(2) < 1e-6)] = ramp[i - 1]
+    return lit
 
 
 def edges(solid):
@@ -122,6 +135,16 @@ def edges(solid):
     ring = binary_dilation(solid, CROSS) & ~solid
     soft = ring & ~(np.roll(solid, 1, 0) | np.roll(solid, 1, 1))
     return ring & ~soft, soft
+
+
+def sheen(p, rgb, soft):
+    """2 px wet sheen on the lit side: the soft ring (returned as tint and alpha) and the body's own edge pixels next to it."""
+    tint, a = np.array(p.rim[:3]) / 255, p.rim[3]
+    # Team pixels stay as they are: the game recolours exact marker colours, and a blended one would stay green.
+    inner = p.solid & binary_dilation(soft, CROSS) & ~np.isin(p.mat, [C.ID[m] for m in (*C.TEAM_PAINT, *C.TEAM_LIT)])
+    rgb = rgb.copy()
+    rgb[inner] = rgb[inner] * (1 - a) + tint * a
+    return rgb, tint, a
 
 
 def frame(p, team=None, worn=True, damage=0):
@@ -133,14 +156,13 @@ def frame(p, team=None, worn=True, damage=0):
     out[hard] = (*[v / 255 for v in C.OUTLINE], 1)
     if p.rim is None:
         out[soft] = (0, 0, 0, .55)
-    else:  # 2 px wet sheen on the lit side: the soft ring, and the body's own edge pixels next to it
-        tint, a = np.array(p.rim[:3]) / 255, p.rim[3]
+    else:
+        wet, tint, a = sheen(p, rgb, soft)
         out[soft] = (*tint, a)
-        inner = p.solid & binary_dilation(soft, CROSS)
-        out[inner, :3] = rgb[inner] * (1 - a) + tint * a
+        out[p.solid, :3] = wet[p.solid]
     g = np.zeros_like(out)
     lit = glow & p.solid
-    g[lit, :3], g[lit, 3] = rgb[lit], 1
+    g[lit, :3], g[lit, 3] = light_of(p, rgb, glow, team)[lit], 1
     return (out * 255).round().astype('uint8'), (g * 255).round().astype('uint8')
 
 

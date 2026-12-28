@@ -41,7 +41,7 @@ func _process(_delta: float) -> void:
 	for child in _column.get_children():
 		_column.remove_child(child)
 		child.queue_free()
-	_column.add_child(HudTheme.label("ALERT LOG  ·  L to close  ·  click: ping on the minimap", true, HudTheme.ACCENT))
+	_column.add_child(HudTheme.label(KeyBindings.fill("ALERT LOG  ·  {alert_log} to close  ·  click: ping on the minimap"), true, HudTheme.ACCENT))
 	var latest := history.latest(ROWS)
 	if latest.is_empty():
 		_column.add_child(HudTheme.label("no alerts yet", true, HudTheme.DIM_COLOR))
@@ -61,7 +61,7 @@ func _process(_delta: float) -> void:
 ## "1:23  Harvester lost  ·  NE 240 m" (no place when it has none or you're gone).
 static func entry_text(entry: Dictionary, from: Vector2) -> String:
 	var seconds := int(entry.time)
-	var text := "%d:%02d  %s" % [seconds / 60, seconds % 60, entry.text]
+	var text := "%d:%02d  %s" % [seconds / 60, seconds % 60, KeyBindings.fill(entry.text)]
 	var at: Vector2 = entry.position
 	if at.is_finite() and from.is_finite():
 		var offset := at - from

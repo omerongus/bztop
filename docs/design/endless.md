@@ -139,8 +139,7 @@ on) and PR C (online co-op) follow.
   state 4 times a second (waves, next-wave timer, Lift Point, offer,
   upgrades), so the guest's top bar, ring, "LIFT n" and pick panel follow.
 - Run alerts (waves, Lift Point, upgrades) reach both players
-  (`NetSync.alert_team`). Either player picks the upgrade; the first pick
-  wins, the other is dropped.
+  (`NetSync.alert_team`). Players take turns to pick an upgrade.
 - Checked on Xvfb with two games: same sector seed, both tanks Blue, a
   forced lift-off takes both to sector 2, the guest's Alt+1 (pressed twice)
   fits one upgrade on both, a guest build order reaches the shared Foundry.
@@ -148,19 +147,25 @@ on) and PR C (online co-op) follow.
 - Two players get bigger waves: budget x `coop_scale` (1.5) and
   `coop_alive_bonus` (10) more wave units alive. Scrap is not scaled.
 
+## Depth: rewards, modifiers, special waves (built)
+Why each was chosen: `kb/decisions/2026-12-27-todo-owner-calls.md`.
+- **Staying past the quota:** each extra wave counts double toward the next
+  pick, and that pick offers 4 cards.
+- **Upgrades that change how you play:** Dug In, Back Stab, Shaped Charges,
+  Minefield. A HUD line shows the totals.
+- **Sector modifiers** (`SectorModifier`), from the second sector: Night (sight
+  -35%), Rich Vein (scrap +50%, waves +25%), Nest (pits breed faster, wrecks
+  leave more), Silence (late warnings, waves -15%).
+- **Special waves** every 5th: a swarm, hunters that go for the Harvesters, or
+  a spearhead; 20% bigger.
+- **Co-op:** name tag and own tacmap blip for the partner, "partner down"
+  alert, ping (Y), and alternating picks (open to both after 20 s).
+
 ## Open ideas
-- **A reward for staying past the quota** (all four personas, PR B review).
-  Today leaving is strictly safer. Proposals: a scrap cache at the Lift
-  Point for each extra wave (adds income: against scarcity unless it is
-  paid for in Brood), a score multiplier per extra wave, or a better pick
-  (rarer card or a 4th choice). Owner's call.
-- **Upgrade variety** (3 of 4): fewer flat percentages, more build-defining
-  picks (e.g. Gun Towers fire +1 shot, Harvesters carry +5), a skip, and a
-  HUD line with the stacked totals ("hull +30%").
+- A skip for upgrade picks.
 - Plain 1/2/3 for picks when no build menu is open, and a timer bar.
 - More enemies (a Red commander in deeper sectors).
 - Meta-unlocks.
-- Sector modifiers (night, storms, rich but swampy).
 
 ## Persona review, PR C
 BZ98 fan 7, StarCraft 2 6.5, pro FPS 6.5 (ship as a beta), pro RTS 6 (ship
@@ -168,12 +173,12 @@ as a beta).
 - Applied: waves scaled for two players (all four: x1.5-1.6, not x2, scrap
   unscaled); alerts drop below the upgrade cards (3 of 4 saw the overlap).
 - Left open for the owner:
-  - Partner awareness (3 of 4): a name tag and a distinct tacmap blip on
+  - (Built) Partner awareness (3 of 4): a name tag and a distinct tacmap blip on
     the other player's tank, a "partner down, respawn in n s" alert, a ping
     hotkey.
   - Shared control (3 of 4): show who gave an order or queued a build, or a
     short lock so two clicks don't fight.
-  - Picks (all four): "first pick wins" is a race; alternate the pick, or
+  - (Built) Picks (all four): "first pick wins" is a race; alternate the pick, or
     show who picked and allow a veto.
   - Lift-off: warn when the other pilot is outside the ring (their tank
     respawns anyway, but they lose position).
@@ -199,8 +204,7 @@ said ship after fixes, the FPS player said don't ship as is):
   Fixed: Brood wrecks leave `brood_salvage` = 40% of their value (Gorger
   cargo still drops whole, since it is eaten scrap). In endless, the
   respawned tank leaves nothing (`Respawner.wreck_salvage` = 0).
-  *Open for the owner:* skirmish has the same free-respawn wreck (50 scrap
-  per player death) and is unchanged.
+  Since 2026-12-27 a tank that respawns free leaves nothing in any mode.
 - **Two new threats in one wave.** Stalkers and Gorgers both came at wave
   3. Now: Stalker at wave 4, Gorgers at 5, Brute at 8.
 - **Warnings.** They now come 20 s ahead (was 12 s) and say the direction

@@ -446,16 +446,37 @@ func _follow_route(goal: Vector2) -> Vector2:
 	return (_route[_route_index] - pos).normalized()
 
 
+## Positions of the units of each team (Team.Id -> PackedVector2Array) in
+## physics frame _positions_frame: every unit needs them every frame.
+static var _positions := {}
+static var _positions_frame := -1
+
+
+static func _ally_positions(tree: SceneTree, team: Team.Id) -> PackedVector2Array:
+	if _positions_frame != Engine.get_physics_frames():
+		_positions_frame = Engine.get_physics_frames()
+		_positions.clear()
+		for node in tree.get_nodes_in_group(Unit.ALL_GROUP):
+			var other := node as Unit
+			if other:
+				if not _positions.has(other.team):
+					_positions[other.team] = []
+				_positions[other.team].append(other.global_position)
+		for key in _positions:
+			_positions[key] = PackedVector2Array(_positions[key])
+	return _positions.get(team, PackedVector2Array())
+
+
 ## Push away from nearby allies so squads don't clump into one blob.
 func separation() -> Vector2:
 	var push := Vector2.ZERO
 	var radius := profile.separation_radius
-	for node in unit.get_tree().get_nodes_in_group(Unit.ALL_GROUP):
-		var other := node as Unit
-		if other == null or other == unit or other.team != unit.team:
+	var here := unit.global_position
+	for ally in _ally_positions(unit.get_tree(), unit.team):
+		var offset := here - ally
+		if absf(offset.x) >= radius or absf(offset.y) >= radius:
 			continue
-		var offset := unit.global_position - other.global_position
-		var dist := offset.length()
+		var dist := offset.length()  # 0: this unit itself
 		if dist > 0.01 and dist < radius:
 			push += offset / dist * (1.0 - dist / radius)
 	return push

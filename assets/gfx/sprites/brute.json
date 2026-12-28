@@ -4,12 +4,17 @@
  "art_pixel": 1.8,
  "layers": {
   "hull": {
-   "frame": 70,
+   "frame": 74,
    "columns": 8,
    "headings": 32,
    "fans": [],
    "headlights": [],
-   "ground_glow": []
+   "ground_glow": [],
+   "breath": [
+    3.6,
+    0.1,
+    1.0
+   ]
   },
   "top": {
    "frame": 28,

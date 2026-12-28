@@ -37,10 +37,12 @@ var exploded := false
 static func lay(unit: Unit) -> String:
 	var tree := unit.get_tree()
 	var economy := Economy.of(tree)
-	var problem := lay_problem(economy.get_scrap(unit.team) if economy else 0, count(tree, unit.team))
+	var price := cost_for(tree, unit.team)
+	var problem := lay_problem(economy.get_scrap(unit.team) if economy else 0,
+		count(tree, unit.team), price, limit_for(tree, unit.team))
 	if problem != "":
 		return problem
-	economy.spend(unit.team, COST)
+	economy.spend(unit.team, price)
 	var mine := Mine.new()
 	mine.team = unit.team
 	mine.layer = unit
@@ -50,13 +52,23 @@ static func lay(unit: Unit) -> String:
 	return ""
 
 
-## Why a team with `scrap` and `laid` mines can't lay another ("" = it can).
-static func lay_problem(scrap: int, laid: int) -> String:
-	if laid >= MAX_PER_TEAM:
-		return "Mine limit reached (%d)" % MAX_PER_TEAM
-	if scrap < COST:
-		return "Not enough scrap for a mine (%d)" % COST
+## Why a team with `scrap` and `laid` mines can't lay another ("" = it can),
+## when one costs `price` and it may have `limit`.
+static func lay_problem(scrap: int, laid: int, price := COST, limit := MAX_PER_TEAM) -> String:
+	if laid >= limit:
+		return "Mine limit reached (%d)" % limit
+	if scrap < price:
+		return "Not enough scrap for a mine (%d)" % price
 	return ""
+
+
+## Scrap a mine costs `team`, and how many it may have (run upgrades, ENDLESS).
+static func cost_for(tree: SceneTree, team: Team.Id) -> int:
+	return ceili(COST / RunState.team_factor(tree, RunUpgrade.Stat.MINES, team))
+
+
+static func limit_for(tree: SceneTree, team: Team.Id) -> int:
+	return roundi(MAX_PER_TEAM * RunState.team_factor(tree, RunUpgrade.Stat.MINES, team))
 
 
 ## Mines of `team` on the map.

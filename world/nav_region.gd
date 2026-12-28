@@ -26,6 +26,9 @@ var _baking := false
 var _pending := false
 ## Fastest-route grid, rebuilt after every bake (null until the first one).
 var _router: TerrainRouter
+## Travel cost of the route cells (Vector2i -> float), filled as they are first
+## needed. The ground never changes, and looking it up is most of the work.
+var _costs := {}
 
 
 ## Rebuilds the mesh of every NavRegion (coalesced; runs in the background).
@@ -115,9 +118,16 @@ func _build_router(poly: NavigationPolygon) -> TerrainRouter:
 			var cell := Vector2i(x, y)
 			router.set_walkable(cell, walkable.has(cell))
 			if walkable.has(cell):
-				var speed := Terrain.speed_multiplier(Terrain.at(get_tree(), router.center_of(cell)))
-				var field := Terrain.heights(get_tree())
-				var slope := field.gradient_at(router.center_of(cell)).length() if field and not field.is_flat() else 0.0
-				# As if climbing straight up it, so fast routes go round steep ground.
-				router.set_cost(cell, 1.0 / (maxf(speed, 0.1) * Terrain.grade_speed(slope)))
+				if not _costs.has(cell):
+					_costs[cell] = _cost_at(router.center_of(cell))
+				router.set_cost(cell, _costs[cell])
 	return router
+
+
+## Travel cost at `point`: 1 / the speed there, as if climbing straight up the
+## slope, so fast routes go round steep ground.
+func _cost_at(point: Vector2) -> float:
+	var speed := Terrain.speed_multiplier(Terrain.at(get_tree(), point))
+	var field := Terrain.heights(get_tree())
+	var slope := field.gradient_at(point).length() if field and not field.is_flat() else 0.0
+	return 1.0 / (maxf(speed, 0.1) * Terrain.grade_speed(slope))

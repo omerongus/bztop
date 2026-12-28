@@ -28,7 +28,7 @@ var _header: HudHeader
 ## Cockpit, terrain, altitude and mines (small line; warns on slow ground).
 var _info: Label
 var _hull := StatBar.new("HULL", HudTheme.PHOSPHOR)
-var _ammo := StatBar.new("AMMO", HudTheme.ACCENT)
+var _ammo := AmmoStack.new()
 var _cargo := StatBar.new("CARGO", Color(0.75, 0.7, 0.55))
 ## Row naming the primary and the secondary weapon.
 var _weapons: HBoxContainer
@@ -42,12 +42,17 @@ func _ready() -> void:
 	custom_minimum_size.x = PANEL_WIDTH
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 2)
-	add_child(column)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(row)
+	row.add_child(column)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(_ammo)
 	_header = HudHeader.new()
 	column.add_child(_header)
 	_info = HudTheme.label("", true, HudTheme.DIM_COLOR)
 	column.add_child(_info)
-	for bar in [_hull, _ammo, _cargo]:
+	for bar in [_hull, _cargo]:
 		column.add_child(bar)
 		bar.title_width = BAR_TITLE_WIDTH
 	_weapons = HBoxContainer.new()
@@ -91,10 +96,11 @@ func _process(_delta: float) -> void:
 	if unit.ammo:
 		var shot_cost := unit.primary.data.ammo_cost if unit.primary and unit.primary.data else 0.0
 		var low_ammo := shot_cost > 0.0 and unit.ammo.current < shot_cost * LOW_AMMO_SHOTS
-		_set_title(_ammo, "AMMO LOW" if low_ammo and blink else "AMMO")
-		_ammo.fill_color = HudTheme.WARNING if low_ammo else HudTheme.ACCENT
-		_ammo.set_values(unit.ammo.current, unit.ammo.max_ammo,
-			"RTB · %d" % ceili(unit.ammo.current) if low_ammo else "")
+		_ammo.set_ammo(unit.ammo.current / unit.ammo.max_ammo,
+			(HudTheme.WARNING if blink else HudTheme.ACCENT) if low_ammo else HudTheme.ACCENT)
+		if low_ammo:
+			_info.text = "AMMO LOW · back to base"
+			_info.add_theme_color_override("font_color", HudTheme.WARNING)
 	if unit.cargo:
 		_cargo.set_values(unit.cargo.amount, unit.cargo.capacity,
 			"FULL" if unit.cargo.is_full() else "")
@@ -109,15 +115,15 @@ func _process(_delta: float) -> void:
 func _update_info(unit: Unit) -> void:
 	var parts := PackedStringArray()
 	if unit.stats.on_foot:
-		parts.append("Space in")
+		parts.append(KeyBindings.fill("{hop_out} in"))
 	elif unit.cockpit:
-		parts.append("Space out")
+		parts.append(KeyBindings.fill("{hop_out} out"))
 	parts.append(unit.terrain.display_name if unit.terrain else "Open ground")
 	var field := Terrain.heights(get_tree())
 	if field and not field.is_flat():
 		parts.append("alt %+d m" % roundi(field.height_at(unit.global_position) * 0.1))
 	if not unit.stats.on_foot:
-		parts.append("mines %d/%d" % [Mine.count(get_tree(), unit.team), Mine.MAX_PER_TEAM])
+		parts.append("mines %d/%d" % [Mine.count(get_tree(), unit.team), Mine.limit_for(get_tree(), unit.team)])
 	_info.text = " · ".join(parts)
 	var slowed := unit.terrain != null and unit.terrain.speed_multiplier < 1.0
 	_info.add_theme_color_override("font_color", HudTheme.WARNING if slowed else HudTheme.DIM_COLOR)

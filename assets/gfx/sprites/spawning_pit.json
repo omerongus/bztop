@@ -15,7 +15,12 @@
     ]
    ],
    "headlights": [],
-   "ground_glow": []
+   "ground_glow": [],
+   "breath": [
+    3.6,
+    0.1,
+    1.0
+   ]
   }
  }
 }

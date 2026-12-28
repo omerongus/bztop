@@ -19,6 +19,8 @@ const RUN_OVER_SPEED := 90.0
 const NET_SMOOTHING := 15.0
 ## Online guest: farther than this (px) from the host's position, a copy jumps there.
 const NET_SNAP := 200.0
+## The ground under a unit is looked up every this many physics frames.
+const TERRAIN_FRAMES := 3
 
 ## Tuning for this unit type (speed, health, ammo...).
 @export var stats: UnitStats
@@ -64,8 +66,10 @@ var salvage_factor := 1.0
 var speed_bonus := 1.0
 ## Sight radius factor from run upgrades (ENDLESS); 1.0 = none.
 var vision_multiplier := 1.0
-## Ground under the unit (null = open ground); updated every physics frame.
+## Ground under the unit (null = open ground); updated every TERRAIN_FRAMES.
 var terrain: TerrainType
+## Physics frames until the ground under the unit is looked up again.
+var _terrain_wait := 0
 ## Online guest: where the host last put this unit (INF = not yet), and its
 ## hull and turret turns (NetSync); the copy glides there.
 var net_position := Vector2.INF
@@ -165,7 +169,10 @@ func _physics_process(delta: float) -> void:
 		move_dir = Vector2.ZERO
 		boost = false
 
-	_apply_terrain()
+	_terrain_wait -= 1
+	if _terrain_wait <= 0:
+		_terrain_wait = TERRAIN_FRAMES
+		_apply_terrain()
 	velocity = motor.step(velocity, move_dir, boost, delta) if is_mobile() else Vector2.ZERO  # structures don't drift
 	var speed := velocity.length()
 	move_and_slide()

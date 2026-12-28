@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>BZTOP workbench</title>
+<style>
+:root { --back: #080e09; --panel: #0f1811; --line: #26382a; --text: #c2f7c7;
+        --dim: #7fb088; --amber: #ffbd42; --bad: #ff8a70; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--back); color: var(--text);
+       font: 14px/1.45 system-ui, sans-serif; }
+header { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center;
+         padding: 10px 16px; border-bottom: 1px solid var(--line); }
+label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
+select, button, textarea, input[type=range] { font: inherit; color: var(--text);
+  accent-color: var(--amber); }
+select, button, textarea { background: var(--panel); padding: 4px 8px;
+  border: 1px solid var(--line); border-radius: 4px; }
+select { max-width: 260px; }
+button { cursor: pointer; }
+button:hover:enabled { border-color: var(--amber); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px;
+       padding: 16px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+        margin-bottom: 16px; }
+.pair.single { grid-template-columns: 1fr; }
+.pair.single .old { display: none; }
+figure { margin: 0; min-width: 0; }
+figcaption { color: var(--dim); margin-bottom: 4px; }
+.shot { position: relative; background: var(--panel); min-height: 80px; }
+.shot img { display: block; width: 100%; image-rendering: pixelated; }
+.shot.busy img { opacity: .55; }
+#close-now { cursor: crosshair; touch-action: none; }
+#close-now img { user-select: none; }
+.ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+       fill: none; stroke: #ff50c8; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+#questions section { margin: 16px 16px 0; padding: 14px; border: 1px solid var(--amber); border-radius: 6px; }
+#questions h2 { font-size: 17px; margin: 0 0 10px; }
+.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; max-width: 1500px; }
+.options button { padding: 8px; text-align: left; }
+.options img, li img, #reference img { display: block; width: 100%; }
+.reply { display: flex; gap: 8px; margin-top: 12px; }
+.reply input { flex: 1; font: inherit; color: var(--text); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; }
+.pin { position: absolute; width: 22px; height: 22px; margin: -11px;
+       border-radius: 50%; background: var(--amber); color: #1a1200;
+       font: 600 12px/22px system-ui; text-align: center; pointer-events: none; }
+aside h2 { font-size: 15px; margin: 0 0 8px; color: var(--amber); }
+aside section { margin-bottom: 24px; }
+.knob { display: grid; grid-template-columns: 1fr auto; margin-bottom: 8px; }
+.knob input { grid-column: 1 / -1; width: 100%; }
+.knob.moved span:last-child { color: var(--amber); }
+.hint { color: var(--dim); }
+textarea { width: 100%; min-height: 60px; }
+ul { list-style: none; margin: 10px 0 0; padding: 0; }
+li { border-top: 1px solid var(--line); padding: 8px 0; overflow-wrap: anywhere; }
+li.done { opacity: .5; }
+li .reply-text { color: var(--amber); }
+li code { display: block; font-size: 12px; color: var(--dim); }
+#error { margin: 16px 16px 0; padding: 10px; white-space: pre-wrap;
+         border: 1px solid var(--bad); color: var(--bad);
+         font: 13px/1.4 ui-monospace, monospace; }
+[hidden] { display: none !important; }
+@media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+</style>
+<header>
+  <label>Unit <select id="key"></select></label>
+  <label>Team <select id="team"><option>blue<option>red</select></label>
+  <label>Heading <input id="heading" type="range" min="0" max="345" step="15" value="0">
+    <span id="degrees">0°</span></label>
+  <label>Damage <select id="damage"></select></label>
+  <label>Ground <select id="ground"></select></label>
+  <label>Game size <select id="view"><option value="game">every heading
+    <option value="lineup">next to its relatives</select></label>
+  <label>Before <select id="ref"></select></label>
+  <label><input id="side" type="checkbox" checked> side by side</label>
+  <label><input id="motion" type="checkbox" checked> motion</label>
+  <span id="status" class="hint" role="status"></span>
+</header>
+<pre id="error" role="alert" hidden></pre>
+<div id="questions" aria-live="polite"></div>
+<main>
+  <div>
+    <div class="pair">
+      <figure class="old"><figcaption>Before, close up</figcaption>
+        <div class="shot" id="close-old"><img alt=""></div></figure>
+      <figure><figcaption>Now, close up. Click a spot or draw on it, then add a note</figcaption>
+        <div class="shot" id="close-now"><img alt=""></div></figure>
+    </div>
+    <div class="pair">
+      <figure class="old"><figcaption>Before, game size</figcaption>
+        <div class="shot" id="field-old"><img alt=""></div></figure>
+      <figure><figcaption>Now, game size</figcaption>
+        <div class="shot" id="field-now"><img alt=""></div></figure>
+    </div>
+    <p class="hint">Hold B to flip "now" to "before" in place.</p>
+  </div>
+  <aside>
+    <section>
+      <h2>Sliders</h2>
+      <div id="knobs"></div>
+      <button id="save" disabled>Save to the code</button>
+      <button id="reset" disabled>Reset</button>
+    </section>
+    <section>
+      <h2>Notes</h2>
+      <form id="form">
+        <label for="text" id="where"></label>
+        <textarea id="text"></textarea>
+        <p id="with-values" hidden><label><input type="checkbox" id="attach" checked> with these slider values</label></p>
+        <div id="reference"></div>
+        <button>Add note</button>
+        <button type="button" id="unpin" hidden>Clear marks</button>
+        <label>Reference <input id="file" type="file" accept="image/*"></label>
+        <p class="hint">You can also paste a picture.</p>
+      </form>
+      <ul id="notes"></ul>
+    </section>
+  </aside>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+};
+let values = {}, notes = [], spot = null, place = null, version = null;
+let strokes = [], reference = null, asked = '';
+let turn = 0, flipped = false, dragging = false;
+const shots = {};               // slot -> data URL of the last picture
+const drawn = {};               // slot -> what its "before" picture shows; sliders don't change it
+
+async function ask(path, body) {
+  const r = await fetch(path, body && { method: 'POST', body: JSON.stringify(body) });
+  const out = await r.json();
+  if (out && out.error) throw new Error(out.error);
+  return out;
+}
+function fail(e) {
+  $('error').hidden = !e;
+  $('error').textContent = e ? e.message : '';
+}
+
+/* Pictures: the quick one first. A newer change drops the rest of the queue. */
+async function draw() {
+  const mine = ++turn, side = $('side').checked;
+  const jobs = [['field-now', $('view').value, '']];
+  if (!dragging) {
+    jobs.push(['close-now', 'close', ''], ['field-old', $('view').value, $('ref').value],
+              ['close-old', 'close', $('ref').value]);
+  }
+  for (const [slot] of jobs) $(slot).classList.add('busy');
+  $('status').textContent = 'Drawing…';
+  let error = null, ms = 0;
+  while (draw.running) await draw.running;
+  for (const [slot, view, ref] of jobs) {
+    if (mine !== turn) return;
+    const q = new URLSearchParams({ key: $('key').value, view, ref,
+      team: $('team').value, heading: $('heading').value, ground: $('ground').value,
+      damage: $('damage').value, knobs: JSON.stringify(ref ? {} : values),
+      motion: $('motion').checked && !dragging ? 1 : '' });
+    if (ref && drawn[slot] === '' + q) { $(slot).classList.remove('busy'); continue; }
+    let out = null;
+    const job = ask('/frame?' + q).then(o => { out = o; }, e => {
+      if (ref) shots[slot] = null;        // e.g. the unit is newer than that commit
+      if (!ref || !/^There is no/.test(e.message)) error = error || e;
+    });
+    draw.running = job;
+    await job;
+    draw.running = null;
+    if (mine !== turn) return;
+    if (out) {
+      shots[slot] = 'data:image/png;base64,' + out.png;
+      ms += out.ms;
+      drawn[slot] = '' + q;
+      if (slot === 'close-now') place = out.place;
+      if (!ref) showKnobs(out.knobs);
+    }
+    $(slot).classList.remove('busy');
+    show();
+  }
+  fail(error);
+  $('status').textContent = error ? 'Showing the last good picture' : `Drawn in ${(ms / 1000).toFixed(1)} s`;
+}
+function show() {
+  for (const slot of ['close-now', 'field-now', 'close-old', 'field-old']) {
+    const src = shots[flipped ? slot.replace('now', 'old') : slot];
+    const img = $(slot).firstElementChild;
+    img.hidden = !src;
+    if (src && img.src !== src) img.src = src;
+  }
+  showPins();
+}
+
+/* Sliders */
+function showKnobs(found) {
+  const names = Object.keys(found);
+  const sig = JSON.stringify(found);
+  if (sig === showKnobs.last) return;
+  showKnobs.last = sig;
+  for (const n of Object.keys(values)) if (!found[n] || values[n] === found[n][0]) delete values[n];
+  $('knobs').replaceChildren(...names.map(name => {
+    const [def, lo, hi] = found[name];
+    const out = el('span', { textContent: values[name] ?? def });
+    const input = el('input', { type: 'range', min: lo, max: hi, step: (hi - lo) / 100 < .02 ? .01 : .1,
+                                value: values[name] ?? def });
+    const row = el('label', { className: 'knob' }, el('span', { textContent: name.split('/')[1] }), out, input);
+    row.classList.toggle('moved', name in values);
+    input.oninput = () => {
+      const v = +input.value;
+      if (v === def) delete values[name]; else values[name] = v;
+      out.textContent = v;
+      row.classList.toggle('moved', name in values);
+      dragging = true;
+      buttons();
+      later();
+    };
+    input.onchange = () => { dragging = false; later(); };
+    return row;
+  }));
+  if (!names.length) $('knobs').replaceChildren(el('p', { className: 'hint',
+    textContent: "None yet. Write a number as knob('" + $('key').value + "/name', value, min, max) in the part list." }));
+  buttons();
+}
+function buttons() {
+  $('save').disabled = $('reset').disabled = $('with-values').hidden = !Object.keys(values).length;
+}
+let timer;
+function later() { clearTimeout(timer); timer = setTimeout(draw, 120); }
+$('save').onclick = async () => {
+  try { await ask('/save', { values }); fail(); } catch (e) { fail(e); }
+};
+$('reset').onclick = () => { values = {}; showKnobs.last = null; draw(); };
+
+/* Notes: stored in the unit's own coordinates, +x forward and +y right */
+function turned(x, y, deg) {
+  const a = deg * Math.PI / 180;
+  return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+}
+function unitPoint(e) {
+  const img = $('close-now').firstElementChild, box = img.getBoundingClientRect();
+  const s = img.naturalWidth / box.width;
+  return turned(((e.clientX - box.left) * s - place.x) / place.k,
+                ((e.clientY - box.top) * s - place.y) / place.k, -place.heading).map(v => +v.toFixed(1));
+}
+/* A click marks a spot, a drag draws. */
+let pen = null;
+$('close-now').onpointerdown = e => {
+  if (!place || flipped || e.button) return;
+  e.preventDefault();
+  $('close-now').setPointerCapture(e.pointerId);
+  pen = { x: e.clientX, y: e.clientY, line: [unitPoint(e)], moved: false };
+};
+$('close-now').onpointermove = e => {
+  if (!pen) return;
+  if (!pen.moved && Math.hypot(e.clientX - pen.x, e.clientY - pen.y) < 5) return;
+  if (!pen.moved) { pen.moved = true; strokes.push(pen.line); }
+  pen.line.push(unitPoint(e));
+  showPins();
+};
+$('close-now').onpointerup = () => {
+  if (!pen) return;
+  const { moved, line } = pen;
+  pen = null;
+  setSpot(moved ? spot : { x: line[0][0], y: line[0][1] });
+  $('text').focus();
+};
+$('close-now').onpointercancel = () => { pen = null; };
+function setSpot(s) {
+  spot = s;
+  $('unpin').hidden = !s && !strokes.length;
+  $('where').textContent = strokes.length ? 'On your drawing' : s ? `On the spot (${s.x}, ${s.y})` : 'On the whole unit, or mark a spot first';
+  showPins();
+}
+function showPins() {
+  for (const p of $('close-now').querySelectorAll('.pin, .ink')) p.remove();
+  const img = $('close-now').firstElementChild;
+  if (!place || flipped || !img.naturalWidth) return;
+  const pin = (n, label) => {
+    const [x, y] = turned(n.x, n.y, place.heading);
+    const p = el('span', { className: 'pin', textContent: label });
+    p.style.left = (x * place.k + place.x) / img.naturalWidth * 100 + '%';
+    p.style.top = (y * place.k + place.y) / img.naturalHeight * 100 + '%';
+    $('close-now').append(p);
+  };
+  const open = notes.filter(n => !n.done);
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'ink');
+  svg.setAttribute('viewBox', `0 0 ${img.naturalWidth} ${img.naturalHeight}`);
+  for (const line of [...open.flatMap(n => n.strokes || []), ...strokes]) {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    path.setAttribute('points', line.map(([x, y]) => {
+      const [a, b] = turned(x, y, place.heading);
+      return `${a * place.k + place.x},${b * place.k + place.y}`;
+    }).join(' '));
+    svg.append(path);
+  }
+  $('close-now').append(svg);
+  for (const n of open) {
+    if (n.x !== null) pin(n, n.id);
+    else if (n.strokes && n.strokes.length) pin({ x: n.strokes[0][0][0], y: n.strokes[0][0][1] }, n.id);
+  }
+  if (spot) pin(spot, '+');
+}
+$('close-now').firstElementChild.onload = showPins;
+function showNotes() {
+  $('notes').replaceChildren(...notes.map(n => {
+    const box = el('input', { type: 'checkbox', checked: n.done });
+    box.onchange = async () => {
+      try { notes = await ask('/done', { key: $('key').value, id: n.id, done: box.checked }); showNotes(); }
+      catch (e) { fail(e); }
+    };
+    return el('li', { className: n.done ? 'done' : '' },
+      el('label', {}, box, `#${n.id} done`), el('div', { textContent: n.text }),
+      ...(n.reply ? [el('div', { className: 'reply-text', textContent: 'Agent: ' + n.reply })] : []),
+      ...(n.done ? [] : [el('div', { className: 'hint', textContent: n.read ? 'The agent has read this' : 'Sent; the agent has not read it yet' })]),
+      ...Object.entries(n.values || {}).map(([k, v]) => el('div', { className: 'hint', textContent: `${k.split('/')[1]} = ${v}` })),
+      ...(n.reference ? [el('img', { src: '/picture?name=' + n.reference, alt: 'Reference picture' })] : []),
+      ...n.parts.slice(0, 2).map(p => el('code', { textContent: `${p.src} ${p.code}` })));
+  }));
+  showPins();
+}
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const attached = $('attach').checked ? values : {};
+  if (!$('text').value.trim() && !strokes.length && !reference && !Object.keys(attached).length)
+    return $('text').focus();
+  try {
+    notes = await ask('/note', { key: $('key').value, text: $('text').value, team: $('team').value,
+      strokes, values: attached, reference: reference && reference.split(',')[1], ...(spot || {}) });
+    $('text').value = '';
+    strokes = [];
+    setReference(null);
+    setSpot(null);
+    showNotes();
+  } catch (err) { fail(err); }
+};
+$('unpin').onclick = () => { strokes = []; setSpot(null); };
+function setReference(url) {
+  reference = url;
+  $('file').value = '';
+  $('reference').replaceChildren(...(url ? [el('img', { src: url, alt: 'Reference picture to send' }),
+    el('button', { type: 'button', textContent: 'Remove picture', onclick: () => setReference(null) })] : []));
+}
+function readPicture(file) {
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => setReference(r.result);
+  r.readAsDataURL(file);
+}
+$('file').onchange = () => readPicture($('file').files[0]);
+addEventListener('paste', e => readPicture([...e.clipboardData.files].find(f => f.type.startsWith('image/'))));
+
+/* Questions from the agent: pick a picture, with or without a comment */
+async function questions() {
+  const list = await ask('/questions');
+  const sig = JSON.stringify(list);
+  if (sig === asked) return;
+  asked = sig;
+  document.title = (list.length ? '(?) ' : '') + 'BZTOP workbench';
+  $('questions').replaceChildren(...list.map(q => {
+    const text = el('input', { placeholder: 'Comment (optional)' });
+    text.setAttribute('aria-label', 'Comment');
+    const answer = async choice => {
+      try { await ask('/answer', { id: q.id, choice, text: text.value }); await questions(); } catch (e) { fail(e); }
+    };
+    return el('section', {}, el('h2', { textContent: q.text }),
+      el('div', { className: 'options' }, ...q.options.map((o, i) => el('button', { onclick: () => answer(i) },
+        el('img', { src: '/picture?name=' + o.picture, alt: '' }), o.title))),
+      el('div', { className: 'reply' }, text, el('button', { textContent: 'None of these', onclick: () => answer(null) })));
+  }));
+}
+
+/* Controls */
+async function refreshNotes() {
+  const key = $('key').value, list = await ask('/notes?key=' + key);
+  if (key !== $('key').value || JSON.stringify(list) === JSON.stringify(notes)) return;
+  notes = list;
+  showNotes();
+}
+async function open() {
+  values = {}; strokes = []; setReference(null); buttons(); showKnobs.last = null; place = null;
+  for (const s in shots) { delete shots[s]; delete drawn[s]; }
+  location.hash = $('key').value;
+  setSpot(null);
+  try { notes = await ask('/notes?key=' + $('key').value); } catch (e) { fail(e); }
+  showNotes();
+  draw();
+}
+$('key').onchange = open;
+for (const id of ['team', 'damage', 'ground', 'view', 'ref', 'motion']) $(id).onchange = draw;
+$('heading').oninput = () => { $('degrees').textContent = $('heading').value + '°'; later(); };
+$('side').onchange = () => {
+  for (const p of document.querySelectorAll('.pair')) p.classList.toggle('single', !$('side').checked);
+};
+const typing = e => /^(TEXTAREA|SELECT|INPUT)$/.test(e.target.tagName) && e.target.type !== 'range';
+addEventListener('keydown', e => { if (e.key === 'b' && !typing(e) && !e.repeat) { flipped = true; show(); } });
+addEventListener('keyup', e => { if (e.key === 'b' && flipped) { flipped = false; show(); } });
+addEventListener('blur', () => { if (flipped) { flipped = false; show(); } });
+
+async function watch() {
+  try {
+    const v = await ask('/version');
+    if (version !== null && v !== version) { for (const s in drawn) delete drawn[s]; draw(); }
+    version = v;
+    await questions();
+    await refreshNotes();
+    if ($('status').textContent === 'The server is not running') $('status').textContent = '';
+  } catch { $('status').textContent = 'The server is not running'; }
+  setTimeout(watch, 700);
+}
+(async () => {
+  const s = await ask('/setup');
+  for (const [name, pool] of Object.entries(s.pools))
+    $('key').append(el('optgroup', { label: name }, ...Object.entries(pool).map(
+      ([k, title]) => el('option', { value: k, textContent: title }))));
+  $('damage').append(...s.damage.map((d, i) => el('option', { value: i, textContent: d })));
+  $('ground').append(...s.grounds.map(g => el('option', { value: g, textContent: g.replace('terrain_', '').replace('_', ' ') })));
+  $('ref').append(el('option', { value: 'HEAD', textContent: 'last commit' }),
+    ...s.commits.map(([h, text]) => el('option', { value: h, textContent: `${h} ${text}` })));
+  const asked = decodeURIComponent(location.hash.slice(1));
+  $('key').value = Object.values(s.pools).some(p => asked in p) ? asked : s.start;
+  await open();
+  watch();
+})().catch(fail);
+</script>
+</html>

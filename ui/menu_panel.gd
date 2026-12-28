@@ -49,7 +49,7 @@ static func add_quit_button(box: VBoxContainer, tree: SceneTree) -> void:
 		add_button(box, "Quit", func(): tree.quit())
 
 
-static func add_button(box: VBoxContainer, text: String, on_pressed: Callable) -> Button:
+static func add_button(box: Container, text: String, on_pressed: Callable) -> Button:
 	var button := Button.new()
 	button.theme_type_variation = HudTheme.MENU_BUTTON
 	button.text = text

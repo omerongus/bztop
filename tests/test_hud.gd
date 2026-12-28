@@ -212,3 +212,11 @@ func test_chip_room_is_shared_between_classes() -> void:
 	assert_eq(SelectionPanel.chip_quota([6, 1, 2], 4), [2, 1, 1])
 	assert_eq(SelectionPanel.chip_quota([6, 1, 2], 20), [6, 1, 2], "all fit")
 	assert_eq(SelectionPanel.chip_quota([3, 2], 0), [0, 0])
+
+
+func test_ammo_shells_empty_from_the_top() -> void:
+	assert_eq(AmmoStack.fill_of(AmmoStack.SHELLS - 1, 1.0), 1.0)
+	assert_eq(AmmoStack.fill_of(AmmoStack.SHELLS - 1, 0.5), 0.0)
+	assert_eq(AmmoStack.fill_of(0, 0.5), 1.0)
+	assert_eq(AmmoStack.fill_of(0, 0.0), 0.0)
+	assert_true(is_equal_approx(AmmoStack.fill_of(2, 0.25), 0.5), "half a shell")

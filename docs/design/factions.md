@@ -97,6 +97,12 @@ The owner rejected draft 4 ("still look like ships, not aliens; more grotesque; 
 Verdict on N4: four reviewers accept it as a **placeholder first version** for the game (alien, not ship; grotesque only halfway); Giger: "placeholder for mechanics testing only". After the review a small touch-up (lighter chitin, bigger team sacs, pale Skitter palm, no elbow spurs) was made that the reviewers have not seen yet; it is shown with the campaign's first review. Latest images: `docs/design/factions/brood-draft-8.png` (close-ups and game size, red and blue) and `brood-draft-8-battle.png`.
 Next art pass (all reviewers): fuse the skull into the body (chitin flowing over its back, black sockets, toothed front edge); cut spikes about 70% and use smooth ribbed tubes; bigger, lumpy team sac and no ground smear; lift body value from the ground; Skitter fingers splayed; separate the Brute's scythes.
 
+Team colour (owner, 2026-12-27, in the game): the first step of this pass. **Thin lines of team-coloured hide on the skulls** (two on wide skulls, one on narrow ones; a full crest was too much) and **back plates of hide**; the Skitter wears it over the back of its palm and the Spawning Pit as torn petals round its mouth. Measurements: `kb/findings/brood-team-colour.md`. The hide (not the skull lines) **glows and breathes**: it swells and fades every 3.6 s, each unit out of step.
+
+Skulls (owner, 2026-12-27): **they stay as they are**. A shell growing from the shoulders over the skull, to fuse it into the body as the reviewers asked, was drafted and rejected.
+
+Build (owner, 2026-12-27): the Brood is **slim rather than bulky**. No bigger team sacs, against what the reviewers asked; judge every new shape by this. Legs, ribs and the dark shell's brightness stay as they are. The Skitter's fingers are splayed and the Brute's scythes open slightly away from its skull. The Brute's body is 20 % narrower than first drawn.
+
 ## Suggested next steps
 1. Draw cards (`sf.py card`) for 3-4 Brood units, to judge whether the xenomorph-inspired look reads at game size with team-colour markings. Reviewed before any code.
 2. Then the `FactionData` hook and one playable faction, behind a setting, with the AI able to use it.

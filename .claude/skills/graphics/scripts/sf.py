@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["numpy", "scipy", "pillow", "shapely>=2.1"]
+# ///
 """SCRAPFRONT graphics tool.
 
   sf.py list                          everything that can be drawn
@@ -15,7 +19,8 @@
   sf.py model [KEY ...] -o DIR        first-person models: OBJ + MTL, per team
   sf.py camera KEY [--team T] [-o F]  smooth render for target camera, briefings, unit cards
 
-Needs: numpy, scipy, pillow, shapely 2.1+.
+Needs: numpy, scipy, pillow, shapely 2.1+. `uv run sf.py ...` brings them.
+To change a drawing and see it live: workbench.py.
 """
 import argparse
 import json
@@ -29,6 +34,7 @@ from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, str(Path(__file__).parent))
 from sfgfx import bursts, checks, effects, icons, mesh, smooth  # noqa: E402
 from sfgfx.buildings import BUILDINGS, EXAMPLES as MORE_EXAMPLES  # noqa: E402
+from sfgfx.palette import BREATH  # noqa: E402
 from sfgfx.pixel import ART, Pixelizer, frame, scan_frame  # noqa: E402
 from sfgfx.props import PROPS, rock, scrap, wreck  # noqa: E402
 from sfgfx.scene import Scene, image  # noqa: E402
@@ -331,6 +337,8 @@ def export(items, folder, scanner, hurt, teams=('template',)):
             if layer == 'hull':
                 info.update(fans=[[round(v, 1) for v in f] for f in sprite.fans], headlights=[list(p) for p in sprite.nose],
                             ground_glow=[list(g) for g in sprite.glows])
+                if sprite.breathes:
+                    info['breath'] = list(BREATH)     # seconds, dimmest, brightest
             else:
                 info['muzzle_x'] = round(sprite.silhouette().bounds[2], 1)
             meta['layers'][layer] = info

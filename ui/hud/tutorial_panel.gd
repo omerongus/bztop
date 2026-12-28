@@ -48,8 +48,8 @@ func _process(_delta: float) -> void:
 		return
 	_header.text = "%s  ·  %s  ·  STEP %d/%d" % [director.mission_label(), director.mission.title.to_upper(),
 		director.step_index + 1, director.mission.steps.size()]
-	_label.text = step.text
-	var keys := step.keys
+	_label.text = KeyBindings.fill(step.text)
+	var keys := KeyBindings.fill(step.keys)
 	if step.goal == &"survive":
 		var left := maxi(ceili(step.goal_count - director.step_time), 0)
 		keys = "HOLD  %d:%02d" % [left / 60, left % 60]

@@ -30,3 +30,15 @@ func test_economy_counts_gathered_and_spent() -> void:
 	assert_eq(economy.gathered.get(Team.Id.BLUE, 0), 30)
 	assert_eq(economy.spent.get(Team.Id.BLUE, 0), 60)
 	economy.free()
+
+
+func test_unit_rows_list_the_most_numerous_first() -> void:
+	var rows := MatchSummary.unit_rows({Team.Id.BLUE: {"Scout": 1, "Light Tank": 4}},
+		{Team.Id.BLUE: {"Light Tank": 2}, Team.Id.RED: {"Harvester": 1}}, Team.Id.BLUE, Team.Id.RED)
+	assert_eq(rows, [["Light Tank", 4, 2, 0, 0], ["Harvester", 0, 0, 0, 1], ["Scout", 1, 0, 0, 0]])
+
+
+func test_the_graph_scale_covers_the_highest_value() -> void:
+	for value in [0, 49, 51, 430, 501, 2999, 12000]:
+		assert_true(HistoryChart.scale_top(value) >= value, str(value))
+	assert_eq(HistoryChart.scale_top(430), 500)

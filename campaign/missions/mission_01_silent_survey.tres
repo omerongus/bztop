@@ -13,7 +13,7 @@ goal_count = 9
 script = ExtResource("2_step")
 text = "VARGA: Likely claim-jumpers. Strange hulls, nothing more. Drive to the north wash; Mirek's Harvester is already rolling there to load scrap."
 goal = &"reach"
-keys = "W A S D  ·  Shift boost"
+keys = "{move}  ·  {boost} boost"
 marker = "NorthField"
 
 [sub_resource type="Resource" id="s3"]
@@ -26,7 +26,7 @@ goal_count = 5
 script = ExtResource("2_step")
 text = "MIREK: Contact! Something just came up out of the scrap and it's on my Harvester! Cinder, get them off me! Destroy them."
 goal = &"targets_destroyed"
-keys = "LMB cannon  ·  RMB machine gun"
+keys = "{fire_primary} cannon  ·  {fire_secondary} machine gun"
 marker = "Ambush"
 action = &"spawn_wave"
 action_arg = "skitter,skitter,skitter"

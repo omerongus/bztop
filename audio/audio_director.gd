@@ -16,6 +16,8 @@ extends Node2D
 const GROUP := "audio_director"
 ## Project setting key: whether sound plays.
 const SETTING := "audio/sound_on"
+## Project setting key: volume, 0..1.
+const VOLUME_SETTING := "audio/volume"
 ## Bus for sound effects.
 const BUS := &"SFX"
 ## Simultaneous positional sounds.
@@ -51,17 +53,28 @@ static func enabled() -> bool:
 
 static func set_enabled(value: bool) -> void:
 	ProjectSettings.set_setting(SETTING, value)
-	_apply_mute()
+	apply_settings()
 
 
-static func _apply_mute() -> void:
+static func volume() -> float:
+	return ProjectSettings.get_setting(VOLUME_SETTING, 1.0)
+
+
+static func set_volume(value: float) -> void:
+	ProjectSettings.set_setting(VOLUME_SETTING, clampf(value, 0.0, 1.0))
+	apply_settings()
+
+
+## Applies sound on/off and the volume to the Master bus.
+static func apply_settings() -> void:
 	AudioServer.set_bus_mute(0, not enabled())
+	AudioServer.set_bus_volume_linear(0, volume())
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
 	_ensure_bus()
-	_apply_mute()
+	apply_settings()
 	for i in VOICES:
 		var voice := AudioStreamPlayer2D.new()
 		voice.bus = BUS

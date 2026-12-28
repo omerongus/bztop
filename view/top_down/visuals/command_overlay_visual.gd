@@ -17,6 +17,8 @@ const RING_COLOR := Color(0.5, 1.0, 0.6, 0.9)
 const EDGE_MARGINS := Vector4(40.0, 70.0, 40.0, 190.0)
 ## Seconds an urgent alert keeps its edge marker.
 const ALERT_MARKER_TIME := 5.0
+## Partner tag and pings (co-op).
+const PARTNER_COLOR := Color(0.55, 0.9, 1.0)
 
 
 func _ready() -> void:
@@ -41,6 +43,7 @@ func _draw() -> void:
 	_draw_offscreen_alerts()
 	_draw_construction_sites()
 	_draw_board_prompt()
+	_draw_partner()
 	var input := CommandInput.of(get_tree())
 	if input == null:
 		return
@@ -109,6 +112,24 @@ func _draw_arrow(from: Vector2, to: Vector2, color: Color, skip: float) -> void:
 	draw_line(from + dir * skip, to, color, 2.0)
 	var side := dir.orthogonal() * 6.0
 	draw_colored_polygon(PackedVector2Array([to, to - dir * 12.0 + side, to - dir * 12.0 - side]), color)
+
+
+## Co-op: the partner's name tag over their body, and both players' pings (a
+## ring on the ground, or an edge marker while it is off-screen).
+func _draw_partner() -> void:
+	var sync := NetSync.of(get_tree())
+	if sync == null:
+		return
+	var partner := sync.partner()
+	if partner:
+		_centered(ThemeDB.fallback_font, partner.global_position + Vector2(0, -_radius(partner) - 26.0),
+			"PARTNER", 12, PARTNER_COLOR)
+	for ping in sync.pings:
+		var left: float = 1.0 - ping.age / NetSync.PING_TIME
+		var wave := fmod(float(ping.age), 1.0)
+		draw_arc(ping.at, 10.0 + 34.0 * wave, 0.0, TAU, 32, Color(PARTNER_COLOR, left * (1.0 - wave)), 3.0)
+		draw_circle(ping.at, 5.0, Color(PARTNER_COLOR, left))
+		_draw_offscreen_marker(ping.at, PARTNER_COLOR, "PING")
 
 
 ## The tutorial step's objective: a pulsing amber ring with OBJECTIVE, and an
@@ -280,4 +301,4 @@ func _draw_board_prompt() -> void:
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 180.0)
 	var color := Color(0.5, 1.0, 0.6, 0.6 + 0.4 * pulse)
 	draw_arc(vehicle.global_position, vehicle.stats.radius + 10.0 + pulse * 4.0, 0.0, TAU, 28, color, 2.0)
-	_centered(ThemeDB.fallback_font, vehicle.global_position + Vector2(0, -vehicle.stats.radius - 22.0), "SPACE  get in", 12, color)
+	_centered(ThemeDB.fallback_font, vehicle.global_position + Vector2(0, -vehicle.stats.radius - 22.0), KeyBindings.fill("{hop_out}: get in"), 12, color)

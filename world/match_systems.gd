@@ -32,6 +32,7 @@ func _ready() -> void:
 	move_child(view, $Units.get_index())  # effects and overlays over the map, under the HUD layers
 	view.set_bounds(map_bounds, camera_margin)
 	add_child(ScreenEffects.new())  # old tube, bad feed (under the HUD)
+	add_child(HitMarker.new())  # where hits on you come from
 	add_child(AudioDirector.new())  # sound effects for game events
 	add_child(AlertHistory.new())  # alert log and edge markers
 	if WebGrab.supported():
@@ -40,3 +41,11 @@ func _ready() -> void:
 		grab.lost.connect(($PauseMenu as PauseMenu).open_if_playing)
 	if NetSession.is_online(get_tree()):
 		add_child(NetSync.new())  # online match: the host runs it, the guest shows it
+
+
+func _process(_delta: float) -> void:
+	GameSpeed.apply(get_tree())  # follows the setting, also while it changes
+
+
+func _exit_tree() -> void:
+	GameSpeed.clear()

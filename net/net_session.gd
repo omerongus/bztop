@@ -399,3 +399,16 @@ func net_pick(path: String) -> void:
 	var sync := NetSync.of(get_tree())
 	if sync and multiplayer.is_server():
 		sync.receive_pick(path)
+
+
+@rpc("any_peer", "reliable")
+func net_ping(at: Vector2) -> void:
+	var sync := NetSync.of(get_tree())
+	if sync:
+		sync.receive_ping(at)
+
+
+## Host -> guest: the guest's body was hit from `from`.
+@rpc("authority", "unreliable")
+func net_hit(from: Vector2) -> void:
+	HitMarker.show_from(get_tree(), from)
