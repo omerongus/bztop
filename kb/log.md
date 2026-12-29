@@ -7,6 +7,25 @@
 - Tests: 266 of the studio. Tried with real agents in throwaway copies.
 - Pending: the owner's trial. The studio must be started again to use this.
 
+## 2026-12-28 (side goals) - Job engineer-3
+- Done: missions can have side goals and radio lines set off by a place or a
+  time; panel, end screen, map marker, bot and campaign.py know them.
+  decisions/2026-12-28-side-goals.md.
+- Fixed: errors of get_meta() in the player's log
+  (gotchas/get-meta-null-default.md), and two graphics tests that failed now
+  and then in the studio's check (gotchas/module-tests-need-the-network.md).
+- Pending: no mission uses them yet; the Campaign page of the studio does not
+  list them. Task 6.9 is not in TODO.md of this copy.
+
+## 2026-12-28 (ten missions planned) - Branch main
+- The owner's goal: First Contact with ten missions, more variety, a story with
+  more mystery, always in a cold war mood. Tasks 6.8 to 6.13 in TODO.md.
+- Proposed as a plan in the studio: story and outline (6.8), three jobs for
+  mission rules (6.9), new mission 1 as the pattern (6.10).
+- Pending: the owner starts the plan. Missions 2 to 10 are planned when the
+  outline is accepted. Assumed: the four missions of today may be reworked or
+  dropped.
+
 ## 2026-12-28 (campaign team) - Branch campaign-team
 - Done: Campaign designer with four leads and twelve specialists, teams in the
   studio (`team.py`), skill `campaign` with a bot that plays missions, module
@@ -99,6 +118,7 @@
   scrap by 0.35 to 0.87. Rockets do not counter Heavy Tanks (experiment corrected).
 - Tests: 283 of 283 game tests, 29 of 29 balance tests. Page tried in Chromium.
 - Pending: Brood balance (5.2). No game number changed yet.
+
 ## 2026-12-28 (issue 79) - Branch issue-79, from main
 - Done: every point of Salvador's playtest. decisions/2026-12-28-issue-79.md,
   gotchas/units-get-stuck.md, gotchas/question-mark-key.md.

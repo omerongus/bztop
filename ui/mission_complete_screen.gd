@@ -1,7 +1,8 @@
 class_name MissionCompleteScreen
 extends CanvasLayer
 ## Shown when a mission ends (TutorialDirector): complete (the story line,
-## next mission, replay, main menu) or failed (the reason, retry, main menu).
+## next mission, replay, main menu) or failed (the reason, retry, main menu),
+## with the side goals and which of them were done.
 
 ## Seconds before showing (let the last message be read).
 const SHOW_DELAY := 1.0
@@ -39,6 +40,7 @@ func _on_completed(mission: TutorialMission) -> void:
 		story.custom_minimum_size = Vector2(TEXT_WIDTH, 0)
 		story.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(story)
+	_add_side_goals(box, director)
 	var index := director.index
 	if index + 1 < director.mission_count():
 		var next := director.mission_at(index + 1)
@@ -70,6 +72,7 @@ func _show_failed(mission: TutorialMission) -> void:
 	reason.custom_minimum_size = Vector2(TEXT_WIDTH, 0)
 	reason.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(reason)
+	_add_side_goals(box, director)
 	var index := director.index
 	MenuPanel.add_button(box, "Retry", func(): director.start_mission(index))
 	_add_menu_button(box)
@@ -82,6 +85,16 @@ func _add_info(box: VBoxContainer, director: TutorialDirector, mission: Tutorial
 	var info := HudTheme.label("%s: %s" % [director.mission_label(), mission.title], true, HudTheme.DIM_COLOR)
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(info)
+
+
+func _add_side_goals(box: VBoxContainer, director: TutorialDirector) -> void:
+	for goal in director.side_goals():
+		var done := goal in director.side_done
+		var line := HudTheme.label(TutorialPanel.side_text(goal, done), true, HudTheme.PHOSPHOR if done else HudTheme.DIM_COLOR)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.custom_minimum_size = Vector2(TEXT_WIDTH, 0)
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(line)
 
 
 func _add_menu_button(box: VBoxContainer) -> void:

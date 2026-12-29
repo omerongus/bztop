@@ -32,8 +32,15 @@ def world(*missions):
                 'title': f'M{i}', 'briefing': 'B.', 'scrap': 10, 'map': 'x',
                 'outro': 'MIREK: Bye.', 'losses': {'Scout': 'MIREK: Oh.'},
                 'kills': {}, 'fatal': {}, 'time_limit': 0,
-                'time_up': 'Too late.', 'steps': steps}
+                'time_up': 'Too late.', 'steps': steps, 'side_goals': [],
+                'radio_lines': []}
                 for i, steps in enumerate(missions, 1)]}
+
+
+def side(**what):
+    """A side goal."""
+    return step(**{'text': 'Burn it', 'from_step': 1, 'reward': None,
+                   'done_line': 'MIREK: Gone.', **what})
 
 
 def texts(data):
@@ -145,6 +152,58 @@ def test_the_ways_to_lose_are_shown():
     assert '(Mission failed: Mirek is dead.)' in campaign.story([mission])
 
 
+def test_side_goals_and_radio_lines_are_shown():
+    data = world([step(), step()])
+    (mission,) = data['missions']
+    assert 'beside the steps' not in campaign.overview(data)
+    mission['side_goals'] = [side(
+        goal='targets_destroyed', action='spawn_wave', action_arg='brute',
+        from_step=2, reward=step(action='grant_scrap', action_count=60))]
+    mission['radio_lines'] = [
+        {'text': 'VARGA: Report.', 'step': 2, 'after': 8.0, 'marker': ''},
+        {'text': 'ODA: A wreck.', 'step': 1, 'after': 0.0, 'marker': 'Nest'}]
+    shown = campaign.steps_text(mission, data)
+    assert ('[targets_destroyed] spawn_wave brute = 54 scrap; '
+            'gives grant_scrap 60') in shown
+    for text in (shown, campaign.story([mission])):
+        assert 'Optional, from step 2: Burn it' in text
+        assert 'When it is done: MIREK: Gone.' in text
+        assert '8 s after step 2 began: VARGA: Report.' in text
+        assert ('Near Nest, from 0 s after step 1 began: ODA: A wreck.'
+                in text)
+    assert '1 side goals, 2 radio lines' in campaign.overview(data)
+    assert campaign.speakers(mission)['ODA'] == 1
+    met = campaign.contents(mission, data)
+    assert met['enemy'] == {'Brute'}
+    assert met['event'] == {'spawn_wave', 'grant_scrap'}
+    assert not texts(data)
+
+
+def test_what_is_wrong_beside_the_steps_is_found():
+    data = world([step(build='Scout'), step()])
+    (mission,) = data['missions']
+    mission['side_goals'] = [side(goal='own', goal_arg='Factory',
+                                  done_line='', text='word ' * 13)]
+    mission['radio_lines'] = [{'text': 'word ' * 36, 'step': 1, 'after': 5.0,
+                               'marker': ''}]
+    found = '\n'.join(texts(data))
+    assert '13 words, it is shown small' in found
+    assert 'nobody says anything when it is done' in found
+    assert 'the player may never build Factory' in found
+    assert '36 words in one message (5 s after step 1 began)' in found
+    mission['steps'][1]['build'] = 'all'        # later it may
+    assert 'may never build' not in '\n'.join(texts(data))
+
+
+def test_a_run_says_which_side_goals_were_done():
+    def plays(*done):
+        return {'plays': [one(side_goals=[{'text': 'Burn it', 'done': d}])
+                          for d in done]}
+    assert 'side goal "Burn it": done in 1 of 2' in campaign.results_text(
+        plays(True, False))
+    assert 'side goal' not in campaign.results_text({'plays': [one()]})
+
+
 def test_a_cheaper_mission_after_a_dear_one_is_found():
     dear = one(losses=[[50.0, 'Factory', 80]])
     assert any('costs less' in x for x in campaign.verdicts(
@@ -188,11 +247,34 @@ def test_missions_without_a_foundry_are_won_and_lost(tmp_path):
     assert len(alone) == len(parts) - 2
     (tmp_path / 'alone.tscn').write_text('\n[node '.join(alone))
 
+    beside = '''side_goals = Array[ExtResource("g")]([SubResource("3"), \
+SubResource("4")])
+radio_lines = Array[ExtResource("l")]([SubResource("5")])'''
+
     def mission(name, enemies, fields=''):
         path = tmp_path / f'{name}.tres'
         path.write_text(f'''[gd_resource type="Resource" format=3]
 [ext_resource type="Script" path="res://tutorial/tutorial_mission.gd" id="m"]
 [ext_resource type="Script" path="res://tutorial/tutorial_step.gd" id="s"]
+[ext_resource type="Script" path="res://tutorial/side_goal.gd" id="g"]
+[ext_resource type="Script" path="res://tutorial/radio_line.gd" id="l"]
+[sub_resource type="Resource" id="3"]
+script = ExtResource("g")
+text = "Pass by the field"
+goal = &"reach"
+marker = "NorthField"
+[sub_resource type="Resource" id="4"]
+script = ExtResource("g")
+text = "Destroy the empty hull far away"
+goal = &"targets_destroyed"
+action = &"spawn_targets"
+action_count = 1
+action_marker = "RaidFrom"
+from_step = 2
+[sub_resource type="Resource" id="5"]
+script = ExtResource("l")
+text = "MIREK: Go on."
+after = 1.0
 [sub_resource type="Resource" id="1"]
 script = ExtResource("s")
 goal = &"reach"
@@ -215,11 +297,13 @@ steps = Array[ExtResource("s")]([SubResource("1"), SubResource("2")])
 
     campaign.game.refresh_copy()
     won, killed, late = campaign.play([
-        mission('won', 'skitter,skitter'),
+        mission('won', 'skitter,skitter', beside),
         mission('killed', ','.join(['brute'] * 8)),
         mission('late', 'skitter', 'time_limit = 3.0\ntime_up = "Late."')],
         seeds=1)
     assert won['won'] and won['kills'] and not won['errors']
+    # Won without the second side goal, which it does not look for.
+    assert [g['done'] for g in won['side_goals']] == [True, False]
     assert killed['lost'] and killed['reason'] == 'You were alone.'
     assert not killed['errors']
     assert late['lost'] and late['reason'] == 'Late.'

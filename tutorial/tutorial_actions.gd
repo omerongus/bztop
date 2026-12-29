@@ -11,6 +11,11 @@ const ACTIONS: Array[StringName] = [&"", &"spawn_targets", &"spawn_raiders", &"s
 const TARGET_GROUP := "tutorial_targets"
 ## Group of the empty tank to steal (spawn_prize).
 const PRIZE_GROUP := "tutorial_prize"
+## Metadata of the units sent by a side goal or its reward: which of the two.
+## Units sent by a main step have none.
+const SENT_BY := &"sent_by"
+## Actions that send units to destroy.
+const SENDS: Array[StringName] = [&"spawn_targets", &"spawn_raiders", &"spawn_wave", &"spawn_pit"]
 ## Scene of targets, raiders and the prize.
 const TARGET_SCENE := "res://units/tank.tscn"
 ## Distance (px) between spawned units.
@@ -45,7 +50,8 @@ static func run(director: TutorialDirector, step: TutorialStep) -> void:
 		&"grant_scrap":
 			var economy := Economy.of(tree)
 			if economy:
-				economy.deposit(team, step.action_count)
+				# Not a deposit: a gift is not scrap brought home (goal "scrap_delivered").
+				economy.set_scrap(team, economy.get_scrap(team) + step.action_count)
 		&"spawn_wave":
 			for unit in spawn_wave(director, step):
 				unit.add_to_group(TARGET_GROUP)
@@ -55,6 +61,8 @@ static func run(director: TutorialDirector, step: TutorialStep) -> void:
 		&"spawn_pit":
 			var pit := Brood.spawn(tree, "spawning_pit", director.marker_named(step.action_marker))
 			var spawner := pit.get_node_or_null("BroodSpawner") as BroodSpawner if pit else null
+			if pit:
+				_mark(director, step, pit)
 			if spawner:
 				spawner.target_marker = step.action_target
 				spawner.wake()
@@ -69,6 +77,17 @@ static func run(director: TutorialDirector, step: TutorialStep) -> void:
 			push_error("TutorialActions: unknown action '%s'" % step.action)
 
 
+## The side goal or reward that sent `unit`, or null.
+static func sender(unit: Node) -> TutorialStep:
+	return unit.get_meta(SENT_BY) if unit.has_meta(SENT_BY) else null
+
+
+## Notes that `unit` was sent by a side goal or its reward, if `step` is one.
+static func _mark(director: TutorialDirector, step: TutorialStep, unit: Unit) -> void:
+	if not step in director.mission.steps:
+		unit.set_meta(SENT_BY, step)
+
+
 ## Spawns action_count RED tanks in a column at the step's action_marker.
 static func _spawn(director: TutorialDirector, step: TutorialStep, kind: UnitFactory.ControllerKind) -> Array[Unit]:
 	var tree := director.get_tree()
@@ -81,6 +100,7 @@ static func _spawn(director: TutorialDirector, step: TutorialStep, kind: UnitFac
 		if kind == UnitFactory.ControllerKind.AI:
 			profile = (load(RAIDER_BUILDABLE) as BuildableData).ai_profile
 		units.append(UnitFactory.spawn(scene, Team.Id.RED, at + offset, SpawnLayers.units(tree), kind, profile))
+		_mark(director, step, units[-1])
 	return units
 
 
@@ -100,5 +120,6 @@ static func spawn_wave(director: TutorialDirector, step: TutorialStep) -> Array[
 		var unit := Brood.spawn(tree, keys[i].strip_edges(), at + offset)
 		if unit:
 			Brood.send(unit, target)
+			_mark(director, step, unit)
 			units.append(unit)
 	return units

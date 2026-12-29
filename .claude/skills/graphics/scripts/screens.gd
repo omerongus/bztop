@@ -138,6 +138,30 @@ func state_upgrades() -> void:
 	RunState.current.owe_pick()
 
 
+## Step 2 of a mission, with one side goal done and one open. The class is read
+## by its path: older versions do not have it.
+func state_side_goals() -> void:
+	var director := TutorialDirector.of(get_tree())
+	var mission: Resource = director.mission
+	for fields: Dictionary in [{"text": "Look at the wrecks by the road", "goal": &"survive"},
+			{"text": "Bring 60 scrap home", "goal": &"scrap_delivered", "goal_count": 60, "marker": "GorgerFrom"}]:
+		var goal: Resource = load("res://tutorial/side_goal.gd").new()
+		for field in fields:
+			goal.set(field, fields[field])
+		mission.get("side_goals").append(goal)
+	director.step_index = 1
+	director._start_step()
+
+
+func state_mission_done() -> void:
+	await state_side_goals()
+	var director := TutorialDirector.of(get_tree())
+	await _ticks(2)
+	director.finished = true
+	director.mission_completed.emit(director.mission)
+	await get_tree().create_timer(1.5, true, false, true).timeout
+
+
 func state_won() -> void:
 	await _end(Team.Id.BLUE, Team.Id.RED)
 

@@ -10,6 +10,7 @@ extends Node
 ## the step points; the base is run by the commander AI of the skirmishes; the
 ## army attacks together. In a mission without a Foundry it drives and attacks
 ## with what there is. It does not read, get out, lay mines or use the mortar.
+## It does not seek side goals: it says which were done on the way.
 
 ## Seconds between two samples and two decisions.
 const SAMPLE := 5.0
@@ -104,7 +105,8 @@ func _run() -> void:
 			_sample()
 	print("MISSION ", JSON.stringify({"seconds": snappedf(_time, 0.1), "won": _director.finished, "lost": _director.failed,
 		"reason": _director.fail_reason, "stopped_at": _director.step_index, "steps": _steps, "samples": _samples, "losses": _lost, "kills": _killed,
-		"pilot_lost": _pilot_lost, "skipped": _skipped}))
+		"pilot_lost": _pilot_lost, "skipped": _skipped, "side_goals": mission.side_goals.map(func(goal: SideGoal) -> Dictionary:
+			return {"text": goal.text, "done": goal in _director.side_done})}))
 	get_tree().quit()
 
 
@@ -163,15 +165,10 @@ func _think() -> void:
 
 ## The enemies the step wants destroyed.
 func _wanted(step: TutorialStep) -> Array:
-	match step.goal:
-		&"targets_destroyed":
-			return get_tree().get_nodes_in_group(TutorialActions.TARGET_GROUP)
-		&"destroyed_named", &"health_below":
-			return Brood.living_named(get_tree(), Brood.TEAM, step.goal_arg)
-		&"enemy_foundry_destroyed":
-			var base := Foundry.of_team(get_tree(), Brood.TEAM)
-			return [base] if base else []
-	return []
+	if step.goal == &"enemy_foundry_destroyed":
+		var base := Foundry.of_team(get_tree(), Brood.TEAM)
+		return [base] if base else []
+	return TutorialChecks.targets(_director, step)
 
 
 ## Where the player's tank goes: at the enemy, to the marker, or home (`foundry`

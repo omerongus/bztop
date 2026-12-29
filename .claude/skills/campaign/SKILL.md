@@ -53,7 +53,12 @@ Work for others goes to the owner as a plan (`propose_work`): new units and art 
 - `campaign/missions/*.tres`: title, briefing, scrap, map, outro, lines for losses and kills, steps. A step: text, goal, marker, event, build limit. Listed in `tutorial/campaign_catalog.gd`.
 - Goals: `tutorial/tutorial_checks.gd`. Events: `tutorial/tutorial_actions.gd`. If you add a goal, teach it to the bot (`scripts/bot.gd`).
 - Maps: `tools/gen_campaign_maps.py`, skill `levels`.
-- The suite `campaign` of the game's tests checks that every mission can be loaded, its markers exist and its lines are well formed: `tools/run_tests.sh`.
+- **Side goals** (`side_goals`, a list of `tutorial/side_goal.gd`): optional, beside the steps, never needed to win. Written like a step (short `text`, `goal`, `marker`, an `action` when it appears) plus `from_step`, `done_line` and `reward`: a step of which only the action counts, e.g. `grant_scrap` with `action_count = 60`. The panel shows them small under the main goal, the end screen lists them.
+  - They do not mix with the steps: time and delivered scrap count from when they appear, and enemies they send count only for them. So `targets_destroyed` and `steal` need an action of their own that sends the enemies or the empty tank. `destroyed_named` without one means what is on the map.
+  - Goals about what the player has (`own`, `deployed`, `mines`) see the same things as the steps: ask for something else, or for more.
+- **Radio lines** (`radio_lines`, a list of `tutorial/radio_line.gd`): said once in the alert feed, without holding up a step. `step` and `after`: seconds after that step began. With a `marker`: when the player's tank comes within `radius` of it, from that moment on. Lines that come together are said one after the other, also those of losses and kills.
+- The bot does not seek side goals; `play` says how often they were done on the way.
+- The suite `campaign` of the game's tests checks that every mission can be loaded, its markers exist (also those of side goals and radio lines) and its lines are well formed: `tools/run_tests.sh`.
 
 ## Before you finish
 

@@ -1,7 +1,7 @@
 @tool
 class_name TutorialChecks
-## The goals a mission step can have (Strategy by name): each is a check on
-## the running match, true once the player has done it.
+## The goals a mission step or side goal can have (Strategy by name): each is a
+## check on the running match, true once the player has done it.
 
 ## Every goal a step may use.
 const GOALS: Array[StringName] = [&"read", &"reach", &"targets_destroyed", &"secondary", &"mines",
@@ -12,18 +12,20 @@ const GOALS: Array[StringName] = [&"read", &"reach", &"targets_destroyed", &"sec
 const REACH_RADIUS := 90.0
 
 
-## Whether `step` is done, given the director (its tree, marker and step time).
+## Whether `step` (or side goal) is done, given the director (its tree, markers
+## and times).
 static func done(director: TutorialDirector, step: TutorialStep) -> bool:
 	var tree := director.get_tree()
 	var team := Visibility.player_team(tree)
 	var body := tree.get_first_node_in_group(Unit.PLAYER_GROUP) as Unit
+	var time := director.time_in(step)
 	match step.goal:
 		&"read":
-			return director.step_time >= step.goal_count
+			return time >= step.goal_count
 		&"reach":
-			return body != null and reached(body.global_position, director.marker_position(), REACH_RADIUS)
+			return body != null and reached(body.global_position, director.marker_named(step.marker), REACH_RADIUS)
 		&"targets_destroyed":
-			return director.step_time > 0.5 and tree.get_nodes_in_group(TutorialActions.TARGET_GROUP).is_empty()
+			return time > 0.5 and targets(director, step).is_empty()
 		&"secondary":
 			return body != null and body.secondary != null and body.secondary.data != null \
 				and body.secondary.data.display_name == step.goal_arg
@@ -39,7 +41,7 @@ static func done(director: TutorialDirector, step: TutorialStep) -> bool:
 		&"carrying":
 			return body != null and body.cargo != null and body.cargo.amount >= step.goal_count
 		&"cargo_empty":
-			return body != null and body.cargo != null and body.cargo.amount == 0 and director.step_time > 0.5
+			return body != null and body.cargo != null and body.cargo.amount == 0 and time > 0.5
 		&"selected":
 			var selection := SelectionManager.of(tree)
 			return selection != null and selection.get_selected().size() >= step.goal_count
@@ -50,18 +52,19 @@ static func done(director: TutorialDirector, step: TutorialStep) -> bool:
 		&"in_vehicle":
 			return body != null and not body.stats.on_foot
 		&"steal":
-			return body != null and body.is_in_group(TutorialActions.PRIZE_GROUP)
+			return body != null and body.is_in_group(TutorialActions.PRIZE_GROUP) \
+				and TutorialActions.sender(body) == (step if step is SideGoal else null)
 		&"enemy_foundry_destroyed":
-			return director.step_time > 0.5 and Foundry.of_team(tree, Team.Id.RED) == null
+			return time > 0.5 and Foundry.of_team(tree, Team.Id.RED) == null
 		&"survive":
-			return director.step_time >= step.goal_count
+			return time >= step.goal_count
 		&"destroyed_named":
-			return director.step_time > 0.5 and Brood.living_named(tree, Brood.TEAM, step.goal_arg).is_empty()
+			return time > 0.5 and targets(director, step).is_empty()
 		&"scrap_delivered":  # spending it does no harm; nor can it get stuck when the scrap runs out
-			return scrap_delivered(tree, team) >= step.goal_count \
-				or (director.step_time > 0.5 and scrap_left(tree, team) == 0)
+			return delivered(director, step) >= step.goal_count \
+				or (not step is SideGoal and time > 0.5 and scrap_left(tree, team) == 0)
 		&"health_below":
-			return health_below(tree, Brood.TEAM, step.goal_arg, step.goal_count / 100.0)
+			return health_below(targets(director, step), step.goal_count / 100.0)
 		&"own_any":
 			var total := 0
 			for display_name in step.goal_arg.split("|"):
@@ -69,6 +72,29 @@ static func done(director: TutorialDirector, step: TutorialStep) -> bool:
 			return total >= maxi(step.goal_count, 1)
 	push_error("TutorialChecks: unknown goal '%s'" % step.goal)
 	return true
+
+
+## The enemies that `step` is about: those sent by the steps, or those called
+## goal_arg. What a side goal sends counts only for that side goal, so no step
+## waits for it; a side goal that sends units means only those.
+static func targets(director: TutorialDirector, step: TutorialStep) -> Array:
+	var found: Array = []
+	var by: TutorialStep = null
+	match step.goal:
+		&"targets_destroyed":
+			found = director.get_tree().get_nodes_in_group(TutorialActions.TARGET_GROUP)
+			by = step as SideGoal
+		&"destroyed_named", &"health_below":
+			found = Brood.living_named(director.get_tree(), Brood.TEAM, step.goal_arg)
+			by = step as SideGoal if step.action in TutorialActions.SENDS else null
+	return found.filter(func(unit: Node) -> bool: return TutorialActions.sender(unit) == by)
+
+
+## Scrap the player has brought home for `step`: in the whole match, or since
+## the side goal appeared.
+static func delivered(director: TutorialDirector, step: TutorialStep) -> int:
+	var total := scrap_delivered(director.get_tree(), Visibility.player_team(director.get_tree()))
+	return total - (director.scrap_before(step as SideGoal) if step is SideGoal else 0)
 
 
 ## Scrap `team` has brought home in this match, spent or not.
@@ -133,10 +159,7 @@ static func count_ordered(tree: SceneTree, team: Team.Id, order_name: String) ->
 	return count
 
 
-## True when every live unit of `team` named `display_name` is at or under
-## `ratio` of its health (also when none is left).
-static func health_below(tree: SceneTree, team: Team.Id, display_name: String, ratio: float) -> bool:
-	for unit in Brood.living_named(tree, team, display_name):
-		if unit.health.ratio() > ratio:
-			return false
-	return true
+## True when every one of `units` is at or under `ratio` of its health (also
+## when there is none).
+static func health_below(units: Array, ratio: float) -> bool:
+	return units.all(func(unit: Unit) -> bool: return unit.health.ratio() <= ratio)

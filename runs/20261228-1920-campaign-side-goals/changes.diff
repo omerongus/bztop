@@ -1,0 +1,762 @@
+diff --git a/.claude/skills/campaign/scripts/bot.gd b/.claude/skills/campaign/scripts/bot.gd
+index e52670c..d71519e 100644
+--- a/.claude/skills/campaign/scripts/bot.gd
++++ b/.claude/skills/campaign/scripts/bot.gd
+@@ -10,6 +10,7 @@ extends Node
+ ## the step points; the base is run by the commander AI of the skirmishes; the
+ ## army attacks together. In a mission without a Foundry it drives and attacks
+ ## with what there is. It does not read, get out, lay mines or use the mortar.
++## It does not seek side goals: it says which were done on the way.
+ 
+ ## Seconds between two samples and two decisions.
+ const SAMPLE := 5.0
+@@ -104,7 +105,8 @@ func _run() -> void:
+ 			_sample()
+ 	print("MISSION ", JSON.stringify({"seconds": snappedf(_time, 0.1), "won": _director.finished, "lost": _director.failed,
+ 		"reason": _director.fail_reason, "stopped_at": _director.step_index, "steps": _steps, "samples": _samples, "losses": _lost, "kills": _killed,
+-		"pilot_lost": _pilot_lost, "skipped": _skipped}))
++		"pilot_lost": _pilot_lost, "skipped": _skipped, "side_goals": mission.side_goals.map(func(goal: SideGoal) -> Dictionary:
++			return {"text": goal.text, "done": goal in _director.side_done})}))
+ 	get_tree().quit()
+ 
+ 
+@@ -163,15 +165,10 @@ func _think() -> void:
+ 
+ ## The enemies the step wants destroyed.
+ func _wanted(step: TutorialStep) -> Array:
+-	match step.goal:
+-		&"targets_destroyed":
+-			return get_tree().get_nodes_in_group(TutorialActions.TARGET_GROUP)
+-		&"destroyed_named", &"health_below":
+-			return Brood.living_named(get_tree(), Brood.TEAM, step.goal_arg)
+-		&"enemy_foundry_destroyed":
+-			var base := Foundry.of_team(get_tree(), Brood.TEAM)
+-			return [base] if base else []
+-	return []
++	if step.goal == &"enemy_foundry_destroyed":
++		var base := Foundry.of_team(get_tree(), Brood.TEAM)
++		return [base] if base else []
++	return TutorialChecks.targets(_director, step)
+ 
+ 
+ ## Where the player's tank goes: at the enemy, to the marker, or home (`foundry`
+diff --git a/.claude/skills/campaign/scripts/describe.gd b/.claude/skills/campaign/scripts/describe.gd
+index 2739068..4eed25d 100644
+--- a/.claude/skills/campaign/scripts/describe.gd
++++ b/.claude/skills/campaign/scripts/describe.gd
+@@ -40,7 +40,18 @@ func _mission(path: String) -> Dictionary:
+ 	return {"file": path.get_file().get_basename(), "path": path, "listed": path in CampaignCatalog.MISSIONS,
+ 		"title": mission.title, "briefing": mission.briefing, "scrap": mission.starting_scrap, "map": mission.map,
+ 		"outro": mission.outro, "losses": mission.losses, "kills": mission.kills, "fatal": mission.fatal,
+-		"time_limit": mission.time_limit, "time_up": mission.time_up, "steps": mission.steps.map(_step)}
++		"time_limit": mission.time_limit, "time_up": mission.time_up, "steps": mission.steps.map(_step),
++		"side_goals": mission.side_goals.map(_side_goal), "radio_lines": mission.radio_lines.map(_radio_line)}
++
++
++## A side goal is a step with something more.
++func _side_goal(goal: SideGoal) -> Dictionary:
++	return _step(goal).merged({"from_step": goal.from_step, "done_line": goal.done_line,
++		"reward": _step(goal.reward) if goal.reward else null})
++
++
++func _radio_line(line: RadioLine) -> Dictionary:
++	return {"text": line.text, "step": line.step, "after": line.after, "marker": line.marker}
+ 
+ 
+ func _step(step: TutorialStep) -> Dictionary:
+diff --git a/.claude/skills/graphics/scripts/screens.gd b/.claude/skills/graphics/scripts/screens.gd
+index d0276ae..31a6c80 100644
+--- a/.claude/skills/graphics/scripts/screens.gd
++++ b/.claude/skills/graphics/scripts/screens.gd
+@@ -138,6 +138,30 @@ func state_upgrades() -> void:
+ 	RunState.current.owe_pick()
+ 
+ 
++## Step 2 of a mission, with one side goal done and one open. The class is read
++## by its path: older versions do not have it.
++func state_side_goals() -> void:
++	var director := TutorialDirector.of(get_tree())
++	var mission: Resource = director.mission
++	for fields: Dictionary in [{"text": "Look at the wrecks by the road", "goal": &"survive"},
++			{"text": "Bring 60 scrap home", "goal": &"scrap_delivered", "goal_count": 60, "marker": "GorgerFrom"}]:
++		var goal: Resource = load("res://tutorial/side_goal.gd").new()
++		for field in fields:
++			goal.set(field, fields[field])
++		mission.get("side_goals").append(goal)
++	director.step_index = 1
++	director._start_step()
++
++
++func state_mission_done() -> void:
++	await state_side_goals()
++	var director := TutorialDirector.of(get_tree())
++	await _ticks(2)
++	director.finished = true
++	director.mission_completed.emit(director.mission)
++	await get_tree().create_timer(1.5, true, false, true).timeout
++
++
+ func state_won() -> void:
+ 	await _end(Team.Id.BLUE, Team.Id.RED)
+ 
+diff --git a/tests/test_campaign.gd b/tests/test_campaign.gd
+index f84e558..dd97a8f 100644
+--- a/tests/test_campaign.gd
++++ b/tests/test_campaign.gd
+@@ -43,17 +43,80 @@ func test_every_mission_is_valid() -> void:
+ 		assert_true(_has_campaign_director(mission.map), "%s: campaign director on the map" % mission.title)
+ 		assert_eq(CampaignCatalog.index_of_map(mission.map), i, "%s: one map per mission" % mission.title)
+ 		assert_ne(mission.outro, "", mission.title)
+-		var markers := _markers(mission.map)
+-		for step in mission.steps:
+-			assert_true(TutorialChecks.GOALS.has(step.goal), "%s: goal %s" % [mission.title, step.goal])
+-			assert_true(TutorialActions.ACTIONS.has(step.action), "%s: action %s" % [mission.title, step.action])
+-			assert_ne(step.text, "", mission.title)
+-			for marker in [step.marker, step.action_marker, step.action_target]:
+-				if marker != "" and not marker.begins_with(TutorialDirector.UNIT_MARKER):
+-					assert_true(markers.has(marker), "%s: marker %s on the map" % [mission.title, marker])
+-			if step.action == &"spawn_wave":
+-				for key in step.action_arg.split(",", false):
+-					assert_true(Brood.SCENES.has(key.strip_edges()), "%s: Brood unit %s" % [mission.title, key])
++		assert_eq(_problems(mission, _markers(mission.map)), [], mission.title)
++
++
++## What the data of `mission` asks for that does not exist, on a map with `markers`.
++func _problems(mission: TutorialMission, markers: Array[String]) -> Array[String]:
++	var found: Array[String] = []
++	for step in mission.steps + mission.side_goals:
++		if not TutorialChecks.GOALS.has(step.goal):
++			found.append("goal %s" % step.goal)
++		if step.text == "":
++			found.append("no text")
++	var places := []
++	for step in mission.steps + mission.side_goals + mission.side_goals.map(func(goal): return goal.reward):
++		if step == null:
++			continue  # a side goal without a reward
++		if not TutorialActions.ACTIONS.has(step.action):
++			found.append("action %s" % step.action)
++		places.append_array([step.marker, step.action_marker, step.action_target])
++		if step.action == &"spawn_wave":
++			for key in step.action_arg.split(",", false):
++				if not Brood.SCENES.has(key.strip_edges()):
++					found.append("Brood unit %s" % key)
++	for goal in mission.side_goals:
++		if goal.from_step < 1 or goal.from_step > mission.steps.size():
++			found.append("side goal from step %d" % goal.from_step)
++		if goal.goal == &"targets_destroyed" and not goal.action in TutorialActions.SENDS \
++				or goal.goal == &"steal" and goal.action != &"spawn_prize":
++			found.append("side goal %s sends nothing itself" % goal.goal)
++		if goal.keys != "" or goal.build != "" or goal.time_limit != 0.0:
++			found.append("side goal with keys, build or time_limit")
++	for line in mission.radio_lines:
++		if line.text == "":
++			found.append("radio line without text")
++		if line.step < 1 or line.step > mission.steps.size():
++			found.append("radio line at step %d" % line.step)
++		places.append(line.marker)
++	for marker: String in places:
++		if marker != "" and not marker.begins_with(TutorialDirector.UNIT_MARKER) and not markers.has(marker):
++			found.append("marker %s" % marker)
++	return found
++
++
++## The check above looks at side goals, their rewards and radio lines too.
++func test_side_goals_are_checked_as_steps() -> void:
++	var mission := TutorialMission.new()
++	var step := TutorialStep.new()
++	step.text = "Hold."
++	mission.steps = [step]
++	var goal := SideGoal.new()
++	goal.text = "Burn the nest"
++	goal.goal = &"targets_destroyed"
++	goal.marker = "Nest"
++	goal.action = &"spawn_wave"
++	goal.action_arg = "skitter"
++	goal.action_marker = "Nest"
++	goal.reward = TutorialStep.new()
++	goal.reward.action = &"grant_scrap"
++	mission.side_goals = [goal]
++	var line := RadioLine.new()
++	line.text = "MIREK: Look."
++	line.marker = "Nest"
++	mission.radio_lines = [line]
++	assert_eq(_problems(mission, ["Nest"]), [])
++	assert_eq(_problems(mission, []), ["marker Nest", "marker Nest", "marker Nest"])
++	goal.action = &""
++	goal.from_step = 2
++	assert_eq(_problems(mission, ["Nest"]), ["side goal from step 2", "side goal targets_destroyed sends nothing itself"])
++	goal.goal = &"dance"
++	goal.action = &"sing"
++	goal.reward.action = &"clap"
++	goal.reward.action_marker = "Stage"
++	goal.from_step = 1
++	line.step = 0
++	assert_eq(_problems(mission, ["Nest"]), ["goal dance", "action sing", "action clap", "radio line at step 0", "marker Stage"])
+ 
+ 
+ func test_missions_unlock_in_order() -> void:
+diff --git a/tutorial/tutorial_actions.gd b/tutorial/tutorial_actions.gd
+index 2f0006c..71f9ae5 100644
+--- a/tutorial/tutorial_actions.gd
++++ b/tutorial/tutorial_actions.gd
+@@ -11,6 +11,11 @@ const ACTIONS: Array[StringName] = [&"", &"spawn_targets", &"spawn_raiders", &"s
+ const TARGET_GROUP := "tutorial_targets"
+ ## Group of the empty tank to steal (spawn_prize).
+ const PRIZE_GROUP := "tutorial_prize"
++## Metadata of the units sent by a side goal or its reward: which of the two.
++## Units sent by a main step have none.
++const SENT_BY := &"sent_by"
++## Actions that send units to destroy.
++const SENDS: Array[StringName] = [&"spawn_targets", &"spawn_raiders", &"spawn_wave", &"spawn_pit"]
+ ## Scene of targets, raiders and the prize.
+ const TARGET_SCENE := "res://units/tank.tscn"
+ ## Distance (px) between spawned units.
+@@ -45,7 +50,8 @@ static func run(director: TutorialDirector, step: TutorialStep) -> void:
+ 		&"grant_scrap":
+ 			var economy := Economy.of(tree)
+ 			if economy:
+-				economy.deposit(team, step.action_count)
++				# Not a deposit: a gift is not scrap brought home (goal "scrap_delivered").
++				economy.set_scrap(team, economy.get_scrap(team) + step.action_count)
+ 		&"spawn_wave":
+ 			for unit in spawn_wave(director, step):
+ 				unit.add_to_group(TARGET_GROUP)
+@@ -55,6 +61,8 @@ static func run(director: TutorialDirector, step: TutorialStep) -> void:
+ 		&"spawn_pit":
+ 			var pit := Brood.spawn(tree, "spawning_pit", director.marker_named(step.action_marker))
+ 			var spawner := pit.get_node_or_null("BroodSpawner") as BroodSpawner if pit else null
++			if pit:
++				_mark(director, step, pit)
+ 			if spawner:
+ 				spawner.target_marker = step.action_target
+ 				spawner.wake()
+@@ -69,6 +77,12 @@ static func run(director: TutorialDirector, step: TutorialStep) -> void:
+ 			push_error("TutorialActions: unknown action '%s'" % step.action)
+ 
+ 
++## Notes that `unit` was sent by a side goal or its reward, if `step` is one.
++static func _mark(director: TutorialDirector, step: TutorialStep, unit: Unit) -> void:
++	if not step in director.mission.steps:
++		unit.set_meta(SENT_BY, step)
++
++
+ ## Spawns action_count RED tanks in a column at the step's action_marker.
+ static func _spawn(director: TutorialDirector, step: TutorialStep, kind: UnitFactory.ControllerKind) -> Array[Unit]:
+ 	var tree := director.get_tree()
+@@ -81,6 +95,7 @@ static func _spawn(director: TutorialDirector, step: TutorialStep, kind: UnitFac
+ 		if kind == UnitFactory.ControllerKind.AI:
+ 			profile = (load(RAIDER_BUILDABLE) as BuildableData).ai_profile
+ 		units.append(UnitFactory.spawn(scene, Team.Id.RED, at + offset, SpawnLayers.units(tree), kind, profile))
++		_mark(director, step, units[-1])
+ 	return units
+ 
+ 
+@@ -100,5 +115,6 @@ static func spawn_wave(director: TutorialDirector, step: TutorialStep) -> Array[
+ 		var unit := Brood.spawn(tree, keys[i].strip_edges(), at + offset)
+ 		if unit:
+ 			Brood.send(unit, target)
++			_mark(director, step, unit)
+ 			units.append(unit)
+ 	return units
+diff --git a/tutorial/tutorial_checks.gd b/tutorial/tutorial_checks.gd
+index a123eae..f803392 100644
+--- a/tutorial/tutorial_checks.gd
++++ b/tutorial/tutorial_checks.gd
+@@ -1,7 +1,7 @@
+ @tool
+ class_name TutorialChecks
+-## The goals a mission step can have (Strategy by name): each is a check on
+-## the running match, true once the player has done it.
++## The goals a mission step or side goal can have (Strategy by name): each is a
++## check on the running match, true once the player has done it.
+ 
+ ## Every goal a step may use.
+ const GOALS: Array[StringName] = [&"read", &"reach", &"targets_destroyed", &"secondary", &"mines",
+@@ -12,18 +12,20 @@ const GOALS: Array[StringName] = [&"read", &"reach", &"targets_destroyed", &"sec
+ const REACH_RADIUS := 90.0
+ 
+ 
+-## Whether `step` is done, given the director (its tree, marker and step time).
++## Whether `step` (or side goal) is done, given the director (its tree, markers
++## and times).
+ static func done(director: TutorialDirector, step: TutorialStep) -> bool:
+ 	var tree := director.get_tree()
+ 	var team := Visibility.player_team(tree)
+ 	var body := tree.get_first_node_in_group(Unit.PLAYER_GROUP) as Unit
++	var time := director.time_in(step)
+ 	match step.goal:
+ 		&"read":
+-			return director.step_time >= step.goal_count
++			return time >= step.goal_count
+ 		&"reach":
+-			return body != null and reached(body.global_position, director.marker_position(), REACH_RADIUS)
++			return body != null and reached(body.global_position, director.marker_named(step.marker), REACH_RADIUS)
+ 		&"targets_destroyed":
+-			return director.step_time > 0.5 and tree.get_nodes_in_group(TutorialActions.TARGET_GROUP).is_empty()
++			return time > 0.5 and targets(director, step).is_empty()
+ 		&"secondary":
+ 			return body != null and body.secondary != null and body.secondary.data != null \
+ 				and body.secondary.data.display_name == step.goal_arg
+@@ -39,7 +41,7 @@ static func done(director: TutorialDirector, step: TutorialStep) -> bool:
+ 		&"carrying":
+ 			return body != null and body.cargo != null and body.cargo.amount >= step.goal_count
+ 		&"cargo_empty":
+-			return body != null and body.cargo != null and body.cargo.amount == 0 and director.step_time > 0.5
++			return body != null and body.cargo != null and body.cargo.amount == 0 and time > 0.5
+ 		&"selected":
+ 			var selection := SelectionManager.of(tree)
+ 			return selection != null and selection.get_selected().size() >= step.goal_count
+@@ -50,18 +52,19 @@ static func done(director: TutorialDirector, step: TutorialStep) -> bool:
+ 		&"in_vehicle":
+ 			return body != null and not body.stats.on_foot
+ 		&"steal":
+-			return body != null and body.is_in_group(TutorialActions.PRIZE_GROUP)
++			return body != null and body.is_in_group(TutorialActions.PRIZE_GROUP) \
++				and body.get_meta(TutorialActions.SENT_BY, null) == (step if step is SideGoal else null)
+ 		&"enemy_foundry_destroyed":
+-			return director.step_time > 0.5 and Foundry.of_team(tree, Team.Id.RED) == null
++			return time > 0.5 and Foundry.of_team(tree, Team.Id.RED) == null
+ 		&"survive":
+-			return director.step_time >= step.goal_count
++			return time >= step.goal_count
+ 		&"destroyed_named":
+-			return director.step_time > 0.5 and Brood.living_named(tree, Brood.TEAM, step.goal_arg).is_empty()
++			return time > 0.5 and targets(director, step).is_empty()
+ 		&"scrap_delivered":  # spending it does no harm; nor can it get stuck when the scrap runs out
+-			return scrap_delivered(tree, team) >= step.goal_count \
+-				or (director.step_time > 0.5 and scrap_left(tree, team) == 0)
++			return delivered(director, step) >= step.goal_count \
++				or (not step is SideGoal and time > 0.5 and scrap_left(tree, team) == 0)
+ 		&"health_below":
+-			return health_below(tree, Brood.TEAM, step.goal_arg, step.goal_count / 100.0)
++			return health_below(targets(director, step), step.goal_count / 100.0)
+ 		&"own_any":
+ 			var total := 0
+ 			for display_name in step.goal_arg.split("|"):
+@@ -71,6 +74,29 @@ static func done(director: TutorialDirector, step: TutorialStep) -> bool:
+ 	return true
+ 
+ 
++## The enemies that `step` is about: those sent by the steps, or those called
++## goal_arg. What a side goal sends counts only for that side goal, so no step
++## waits for it; a side goal that sends units means only those.
++static func targets(director: TutorialDirector, step: TutorialStep) -> Array:
++	var found: Array = []
++	var by: TutorialStep = null
++	match step.goal:
++		&"targets_destroyed":
++			found = director.get_tree().get_nodes_in_group(TutorialActions.TARGET_GROUP)
++			by = step as SideGoal
++		&"destroyed_named", &"health_below":
++			found = Brood.living_named(director.get_tree(), Brood.TEAM, step.goal_arg)
++			by = step as SideGoal if step.action in TutorialActions.SENDS else null
++	return found.filter(func(unit: Node) -> bool: return unit.get_meta(TutorialActions.SENT_BY, null) == by)
++
++
++## Scrap the player has brought home for `step`: in the whole match, or since
++## the side goal appeared.
++static func delivered(director: TutorialDirector, step: TutorialStep) -> int:
++	var total := scrap_delivered(director.get_tree(), Visibility.player_team(director.get_tree()))
++	return total - (director.scrap_before(step as SideGoal) if step is SideGoal else 0)
++
++
+ ## Scrap `team` has brought home in this match, spent or not.
+ static func scrap_delivered(tree: SceneTree, team: Team.Id) -> int:
+ 	var economy := Economy.of(tree)
+@@ -133,10 +159,7 @@ static func count_ordered(tree: SceneTree, team: Team.Id, order_name: String) ->
+ 	return count
+ 
+ 
+-## True when every live unit of `team` named `display_name` is at or under
+-## `ratio` of its health (also when none is left).
+-static func health_below(tree: SceneTree, team: Team.Id, display_name: String, ratio: float) -> bool:
+-	for unit in Brood.living_named(tree, team, display_name):
+-		if unit.health.ratio() > ratio:
+-			return false
+-	return true
++## True when every one of `units` is at or under `ratio` of its health (also
++## when there is none).
++static func health_below(units: Array, ratio: float) -> bool:
++	return units.all(func(unit: Unit) -> bool: return unit.health.ratio() <= ratio)
+diff --git a/tutorial/tutorial_director.gd b/tutorial/tutorial_director.gd
+index 4ebbb55..1a3e900 100644
+--- a/tutorial/tutorial_director.gd
++++ b/tutorial/tutorial_director.gd
+@@ -5,6 +5,8 @@ extends Node
+ ## moving on when its goal holds (TutorialChecks). The tutorial panel shows
+ ## the current step; CommandOverlayVisual draws its objective marker; the
+ ## MissionCompleteScreen listens to mission_completed.
++## Beside the steps run the mission's side goals (SideGoal) and its radio lines
++## (RadioLine); neither holds up the steps.
+ ## The mission fails (mission_failed) when the player's last Foundry dies, when
+ ## something in TutorialMission.fatal does, or when a time limit runs out.
+ ## Neither side needs a Foundry.
+@@ -15,7 +17,7 @@ signal step_changed(step: TutorialStep)
+ signal mission_completed(mission: TutorialMission)
+ ## Emitted once when the player loses the mission (see fail_reason).
+ signal mission_failed(mission: TutorialMission)
+-## A radio line said outside the steps (losses, kills).
++## A radio line said outside the steps (see say).
+ signal radio(text: String)
+ 
+ const GROUP := "tutorial_director"
+@@ -29,6 +31,10 @@ const PLAYER := "player"
+ ## Key of TutorialMission.fatal with the reason for the last Foundry, and the reason without it.
+ const FOUNDRY := "Foundry"
+ const FOUNDRY_LOST := "Your Foundry was destroyed."
++## A radio line is given this long: words a second in a fight (assumed, as in
++## the campaign tool), and at least these seconds.
++const WORDS_PER_SECOND := 2.5
++const LINE_SECONDS := 4.0
+ 
+ ## The mission being played.
+ var mission: TutorialMission
+@@ -54,6 +60,17 @@ var _build := "all"
+ var _lost_said := {}
+ ## Display name -> kills seen.
+ var _kill_count := {}
++## Side goals that are done, in the order they were.
++var side_done: Array[SideGoal] = []
++## For every step so far: mission_time when it began, and the scrap delivered by then.
++var _began: Array[float] = []
++var _scrap_then: Array[int] = []
++## Radio lines of the mission already set off.
++var _lines_said: Array[RadioLine] = []
++## Lines that wait for the one being read: [{text, at, urgent}].
++var _radio_queue: Array[Dictionary] = []
++## Seconds until the next line may be said.
++var _radio_busy := 0.0
+ 
+ 
+ static func of(tree: SceneTree) -> TutorialDirector:
+@@ -135,6 +152,21 @@ func time_left() -> float:
+ 	return left
+ 
+ 
++## Side goals that have appeared so far.
++func side_goals() -> Array[SideGoal]:
++	return mission.side_goals.filter(func(goal: SideGoal) -> bool: return goal.from_step <= _began.size())
++
++
++## Seconds since `step` started (the current one), or since a side goal appeared.
++func time_in(step: TutorialStep) -> float:
++	return mission_time - _began[(step as SideGoal).from_step - 1] if step is SideGoal else step_time
++
++
++## Scrap delivered in the match before `goal` appeared.
++func scrap_before(goal: SideGoal) -> int:
++	return _scrap_then[goal.from_step - 1]
++
++
+ ## Number of missions in this mission's catalog.
+ func mission_count() -> int:
+ 	return CampaignCatalog.MISSIONS.size() if campaign else TutorialCatalog.MISSIONS.size()
+@@ -205,18 +237,37 @@ func _is_player(unit: Unit) -> bool:
+ 	return unit == _vehicle or AlertMonitor.is_you(unit)
+ 
+ 
+-## Says a radio line: shown in the alert feed and emitted as `radio`.
++## Says a radio line: shown in the alert feed and emitted as `radio`. While the
++## line before is being read it waits, so that both can be.
+ func say(text: String, at: Vector2, urgent: bool) -> void:
+-	EventBus.alert_raised.emit(text, at, urgent)
+-	radio.emit(text)
++	_radio_queue.append({text = text, at = at, urgent = urgent})
++	_say_next()
++
++
++func _say_next() -> void:
++	if _radio_busy > 0.0 or _radio_queue.is_empty():
++		return
++	var line: Dictionary = _radio_queue.pop_front()
++	_radio_busy = reading_time(line.text)
++	EventBus.alert_raised.emit(line.text, line.at, line.urgent)
++	radio.emit(line.text)
++
++
++## Seconds a player needs to read `text` while they play.
++static func reading_time(text: String) -> float:
++	return maxf(text.split(" ", false).size() / WORDS_PER_SECOND, LINE_SECONDS)
+ 
+ 
+ func _physics_process(delta: float) -> void:
++	_radio_busy -= delta
++	_say_next()
+ 	var step := current_step()
+ 	if step == null:
+ 		return
+ 	step_time += delta
+ 	mission_time += delta
++	_check_side_goals()  # before the step: the last one ends the mission
++	_check_radio_lines()
+ 	if TutorialChecks.done(self, step):
+ 		step_index += 1
+ 		if step_index >= mission.steps.size():
+@@ -233,6 +284,32 @@ func _physics_process(delta: float) -> void:
+ 		_fail(step.time_up if step_ran_out and step.time_up != "" else mission.time_up)
+ 
+ 
++func _check_side_goals() -> void:
++	for goal in side_goals():
++		if goal in side_done or not TutorialChecks.done(self, goal):
++			continue
++		side_done.append(goal)
++		if goal.reward:
++			TutorialActions.run(self, goal.reward)
++		if goal.done_line != "":
++			say(goal.done_line, marker_named(goal.marker), false)
++
++
++func _check_radio_lines() -> void:
++	for line in mission.radio_lines:
++		if not line in _lines_said and _is_due(line):
++			_lines_said.append(line)
++			say(line.text, marker_named(line.marker), false)
++
++
++func _is_due(line: RadioLine) -> bool:
++	if line.step > _began.size() or mission_time - _began[line.step - 1] < line.after:
++		return false
++	var body := get_tree().get_first_node_in_group(Unit.PLAYER_GROUP) as Unit
++	return line.marker == "" \
++		or body != null and TutorialChecks.reached(body.global_position, marker_named(line.marker), line.radius)
++
++
+ func _start_step() -> void:
+ 	step_time = 0.0
+ 	var step := current_step()
+@@ -240,5 +317,10 @@ func _start_step() -> void:
+ 		return
+ 	if step.build != "":
+ 		_build = step.build
++	_began.append(mission_time)
++	_scrap_then.append(TutorialChecks.scrap_delivered(get_tree(), Visibility.player_team(get_tree())))
+ 	TutorialActions.run(self, step)
++	for goal in mission.side_goals:
++		if goal.from_step == step_index + 1:
++			TutorialActions.run(self, goal)
+ 	step_changed.emit(step)
+diff --git a/tutorial/tutorial_mission.gd b/tutorial/tutorial_mission.gd
+index 74c0af1..99967cf 100644
+--- a/tutorial/tutorial_mission.gd
++++ b/tutorial/tutorial_mission.gd
+@@ -30,3 +30,8 @@ extends Resource
+ ## (TutorialStep.time_limit) that has no reason of its own.
+ @export var time_up := "Time ran out."
+ @export var steps: Array[TutorialStep] = []
++## Optional goals beside the steps, shown small in the panel and listed on the
++## end screen.
++@export var side_goals: Array[SideGoal] = []
++## Radio lines set off by an event: a place reached, or some time into a step.
++@export var radio_lines: Array[RadioLine] = []
+diff --git a/tutorial/tutorial_step.gd b/tutorial/tutorial_step.gd
+index e2ae190..d91a3a2 100644
+--- a/tutorial/tutorial_step.gd
++++ b/tutorial/tutorial_step.gd
+@@ -4,6 +4,7 @@ extends Resource
+ ## One step of a tutorial mission: what to tell the player, which keys, the
+ ## goal that completes it (TutorialChecks), an optional objective marker on
+ ## the map and an optional action when the step starts (TutorialActions).
++## Optional goals are SideGoals.
+ 
+ ## The instruction shown in the tutorial panel.
+ @export_multiline var text := ""
+diff --git a/ui/alert_feed.gd b/ui/alert_feed.gd
+index f1fcb64..b20f520 100644
+--- a/ui/alert_feed.gd
++++ b/ui/alert_feed.gd
+@@ -37,7 +37,8 @@ func _on_alert(text: String, _position: Vector2, urgent: bool) -> void:
+ 	label.add_theme_color_override("font_outline_color", Color.BLACK)
+ 	label.add_theme_constant_override("outline_size", 4)
+ 	label.set_meta("age", 0.0)
+-	label.set_meta("life", LIFETIME if text.length() < 40 else 7.0)  # radio lines are longer: they stay longer
++	# Radio lines are longer: they stay longer, a very long one until it can be read.
++	label.set_meta("life", LIFETIME if text.length() < 40 else maxf(7.0, TutorialDirector.reading_time(text)))
+ 	_box.add_child(label)
+ 	while _box.get_child_count() > MAX_LINES:
+ 		var oldest := _box.get_child(0)
+diff --git a/ui/hud/tutorial_panel.gd b/ui/hud/tutorial_panel.gd
+index c5840f3..14cca87 100644
+--- a/ui/hud/tutorial_panel.gd
++++ b/ui/hud/tutorial_panel.gd
+@@ -1,7 +1,7 @@
+ class_name TutorialPanel
+ extends PanelContainer
+ ## The tutorial's instructions (replaces the old tips): under the top bar, the
+-## mission and step, what to do and which keys, a countdown or a count for timed and hunting steps, and the time left while a time limit runs. Only shown while a TutorialDirector plays a mission (tutorial or campaign maps); hidden in matches.
++## mission and step, what to do and which keys, a countdown or a count for timed and hunting steps, and the time left while a time limit runs. Under it, small, the side goals with a tick when done. Only shown while a TutorialDirector plays a mission (tutorial or campaign maps); hidden in matches.
+ 
+ ## Group of the panel (the alert feed stays below it).
+ const GROUP := &"tutorial_panel"
+@@ -10,6 +10,8 @@ var _header: Label
+ var _label: Label
+ var _keys: Label
+ var _time: Label
++## One label per side goal that has appeared.
++var _side: VBoxContainer
+ 
+ 
+ func _ready() -> void:
+@@ -33,6 +35,10 @@ func _ready() -> void:
+ 	_time = HudTheme.label("", true, HudTheme.WARNING)
+ 	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ 	column.add_child(_time)
++	_side = VBoxContainer.new()
++	_side.add_theme_constant_override("separation", 0)
++	_side.mouse_filter = Control.MOUSE_FILTER_IGNORE
++	column.add_child(_side)
+ 	visible = false
+ 
+ 
+@@ -53,17 +59,44 @@ func _process(_delta: float) -> void:
+ 	_header.text = "%s  ·  %s  ·  STEP %d/%d" % [director.mission_label(), director.mission.title.to_upper(),
+ 		director.step_index + 1, director.mission.steps.size()]
+ 	_label.text = KeyBindings.fill(step.text)
+-	var keys := KeyBindings.fill(step.keys)
+-	if step.goal == &"survive":
+-		var left := maxi(ceili(step.goal_count - director.step_time), 0)
+-		keys = "HOLD  %d:%02d" % [left / 60, left % 60]
+-	elif step.goal == &"destroyed_named":
+-		keys = "%s LEFT: %d" % [step.goal_arg.to_upper(), Brood.living_named(get_tree(), Brood.TEAM, step.goal_arg).size()]
+-	elif step.goal == &"scrap_delivered":
+-		keys = "DELIVERED: %d / %d" % [TutorialChecks.scrap_delivered(get_tree(), Visibility.player_team(get_tree())), step.goal_count]
++	var progress := _progress(director, step)
++	var keys := progress if progress != "" else KeyBindings.fill(step.keys)
+ 	_keys.text = "[ %s ]" % keys if keys != "" else ""
+ 	_keys.visible = keys != ""
+ 	var time_left := director.time_left()
+ 	_time.visible = is_finite(time_left)
+ 	if _time.visible:
+ 		_time.text = "TIME LEFT  %s" % MatchSummary.clock(ceilf(time_left))
++	_show_side_goals(director)
++
++
++## How far a goal is, for those that count something; "" for the others.
++func _progress(director: TutorialDirector, step: TutorialStep) -> String:
++	match step.goal:
++		&"survive":
++			var left := maxi(ceili(step.goal_count - director.time_in(step)), 0)
++			return "HOLD  %d:%02d" % [left / 60, left % 60]
++		&"destroyed_named":
++			return "%s LEFT: %d" % [step.goal_arg.to_upper(), TutorialChecks.targets(director, step).size()]
++		&"scrap_delivered":
++			return "DELIVERED: %d / %d" % [TutorialChecks.delivered(director, step), step.goal_count]
++	return ""
++
++
++func _show_side_goals(director: TutorialDirector) -> void:
++	var goals := director.side_goals()
++	_side.visible = not goals.is_empty()
++	for i in goals.size():
++		if i == _side.get_child_count():
++			_side.add_child(HudTheme.label("", true))
++			(_side.get_child(i) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
++		var done := goals[i] in director.side_done
++		var label := _side.get_child(i) as Label
++		var progress := "" if done else _progress(director, goals[i])
++		label.text = side_text(goals[i], done) + ("  ·  " + progress if progress != "" else "")
++		label.add_theme_color_override("font_color", HudTheme.DIM_COLOR if done else HudTheme.TEXT_COLOR)
++
++
++## "[✓] Optional: burn the old pit", also for the end screen.
++static func side_text(goal: SideGoal, done: bool) -> String:
++	return "[%s] Optional: %s" % ["✓" if done else " ", KeyBindings.fill(goal.text)]
+diff --git a/ui/mission_complete_screen.gd b/ui/mission_complete_screen.gd
+index 737bd52..c188d46 100644
+--- a/ui/mission_complete_screen.gd
++++ b/ui/mission_complete_screen.gd
+@@ -1,7 +1,8 @@
+ class_name MissionCompleteScreen
+ extends CanvasLayer
+ ## Shown when a mission ends (TutorialDirector): complete (the story line,
+-## next mission, replay, main menu) or failed (the reason, retry, main menu).
++## next mission, replay, main menu) or failed (the reason, retry, main menu),
++## with the side goals and which of them were done.
+ 
+ ## Seconds before showing (let the last message be read).
+ const SHOW_DELAY := 1.0
+@@ -39,6 +40,7 @@ func _on_completed(mission: TutorialMission) -> void:
+ 		story.custom_minimum_size = Vector2(TEXT_WIDTH, 0)
+ 		story.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ 		box.add_child(story)
++	_add_side_goals(box, director)
+ 	var index := director.index
+ 	if index + 1 < director.mission_count():
+ 		var next := director.mission_at(index + 1)
+@@ -70,6 +72,7 @@ func _show_failed(mission: TutorialMission) -> void:
+ 	reason.custom_minimum_size = Vector2(TEXT_WIDTH, 0)
+ 	reason.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ 	box.add_child(reason)
++	_add_side_goals(box, director)
+ 	var index := director.index
+ 	MenuPanel.add_button(box, "Retry", func(): director.start_mission(index))
+ 	_add_menu_button(box)
+@@ -84,6 +87,16 @@ func _add_info(box: VBoxContainer, director: TutorialDirector, mission: Tutorial
+ 	box.add_child(info)
+ 
+ 
++func _add_side_goals(box: VBoxContainer, director: TutorialDirector) -> void:
++	for goal in director.side_goals():
++		var done := goal in director.side_done
++		var line := HudTheme.label(TutorialPanel.side_text(goal, done), true, HudTheme.PHOSPHOR if done else HudTheme.DIM_COLOR)
++		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
++		line.custom_minimum_size = Vector2(TEXT_WIDTH, 0)
++		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
++		box.add_child(line)
++
++
+ func _add_menu_button(box: VBoxContainer) -> void:
+ 	MenuPanel.add_button(box, "Main menu", func():
+ 		get_tree().paused = false
+diff --git a/view/top_down/visuals/command_overlay_visual.gd b/view/top_down/visuals/command_overlay_visual.gd
+index 0d1540b..2938668 100644
+--- a/view/top_down/visuals/command_overlay_visual.gd
++++ b/view/top_down/visuals/command_overlay_visual.gd
+@@ -19,6 +19,9 @@ const EDGE_MARGINS := Vector4(40.0, 70.0, 40.0, 190.0)
+ const ALERT_MARKER_TIME := 5.0
+ ## Partner tag and pings (co-op).
+ const PARTNER_COLOR := Color(0.55, 0.9, 1.0)
++## Rings of the mission's objective and of its side goals.
++const OBJECTIVE_COLOR := Color(1.0, 0.72, 0.25)
++const SIDE_GOAL_COLOR := Color(0.85, 0.85, 0.72)
+ 
+ 
+ func _ready() -> void:
+@@ -132,22 +135,29 @@ func _draw_partner() -> void:
+ 		_draw_offscreen_marker(ping.at, PARTNER_COLOR, "PING")
+ 
+ 
+-## The tutorial step's objective: a pulsing amber ring with OBJECTIVE, and an
+-## edge marker while it is off-screen.
++## The objective of the mission's step (amber) and of its open side goals (pale).
+ func _draw_tutorial_objective() -> void:
+ 	var director := TutorialDirector.of(get_tree())
+-	var at := director.marker_position() if director else Vector2.INF
++	if director == null or director.current_step() == null:
++		return
++	for goal in director.side_goals():
++		if not goal in director.side_done:
++			_draw_objective(director.marker_named(goal.marker), SIDE_GOAL_COLOR, "OPTIONAL")
++	_draw_objective(director.marker_position(), OBJECTIVE_COLOR, "OBJECTIVE")
++
++
++## A pulsing ring with a name, and an edge marker while it is off-screen.
++func _draw_objective(at: Vector2, color: Color, title: String) -> void:
+ 	if not at.is_finite():
+ 		return
+-	var amber := Color(1.0, 0.72, 0.25)
+ 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 250.0)
+-	draw_arc(at, 60.0 + pulse * 10.0, 0.0, TAU, 40, Color(amber, 0.5 + 0.4 * pulse), 3.0)
+-	draw_arc(at, TutorialChecks.REACH_RADIUS, 0.0, TAU, 40, Color(amber, 0.2), 1.5)
+-	_centered(ThemeDB.fallback_font, at + Vector2(0, -80), "OBJECTIVE", 13, amber)
++	draw_arc(at, 60.0 + pulse * 10.0, 0.0, TAU, 40, Color(color, 0.5 + 0.4 * pulse), 3.0)
++	draw_arc(at, TutorialChecks.REACH_RADIUS, 0.0, TAU, 40, Color(color, 0.2), 1.5)
++	_centered(ThemeDB.fallback_font, at + Vector2(0, -80), title, 13, color)
+ 	var view := WorldView.of(get_tree())
+ 	var on_screen := view != null and get_viewport().get_visible_rect().grow(-30.0).has_point(view.ground_to_screen(at))
+ 	if not on_screen:
+-		_draw_offscreen_marker(at, amber, "OBJECTIVE")  # edge marker only when the ring is out of sight
++		_draw_offscreen_marker(at, color, title)  # edge marker only when the ring is out of sight
+ 
+ 
+ ## Selected units off-screen: one edge marker per direction (16 sectors),

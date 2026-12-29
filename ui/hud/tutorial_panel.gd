@@ -1,7 +1,7 @@
 class_name TutorialPanel
 extends PanelContainer
 ## The tutorial's instructions (replaces the old tips): under the top bar, the
-## mission and step, what to do and which keys, a countdown or a count for timed and hunting steps, and the time left while a time limit runs. Only shown while a TutorialDirector plays a mission (tutorial or campaign maps); hidden in matches.
+## mission and step, what to do and which keys, a countdown or a count for timed and hunting steps, and the time left while a time limit runs. Under it, small, the side goals with a tick when done. Only shown while a TutorialDirector plays a mission (tutorial or campaign maps); hidden in matches.
 
 ## Group of the panel (the alert feed stays below it).
 const GROUP := &"tutorial_panel"
@@ -10,6 +10,8 @@ var _header: Label
 var _label: Label
 var _keys: Label
 var _time: Label
+## One label per side goal that has appeared.
+var _side: VBoxContainer
 
 
 func _ready() -> void:
@@ -33,6 +35,10 @@ func _ready() -> void:
 	_time = HudTheme.label("", true, HudTheme.WARNING)
 	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_time)
+	_side = VBoxContainer.new()
+	_side.add_theme_constant_override("separation", 0)
+	_side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_side)
 	visible = false
 
 
@@ -53,17 +59,44 @@ func _process(_delta: float) -> void:
 	_header.text = "%s  ·  %s  ·  STEP %d/%d" % [director.mission_label(), director.mission.title.to_upper(),
 		director.step_index + 1, director.mission.steps.size()]
 	_label.text = KeyBindings.fill(step.text)
-	var keys := KeyBindings.fill(step.keys)
-	if step.goal == &"survive":
-		var left := maxi(ceili(step.goal_count - director.step_time), 0)
-		keys = "HOLD  %d:%02d" % [left / 60, left % 60]
-	elif step.goal == &"destroyed_named":
-		keys = "%s LEFT: %d" % [step.goal_arg.to_upper(), Brood.living_named(get_tree(), Brood.TEAM, step.goal_arg).size()]
-	elif step.goal == &"scrap_delivered":
-		keys = "DELIVERED: %d / %d" % [TutorialChecks.scrap_delivered(get_tree(), Visibility.player_team(get_tree())), step.goal_count]
+	var progress := _progress(director, step)
+	var keys := progress if progress != "" else KeyBindings.fill(step.keys)
 	_keys.text = "[ %s ]" % keys if keys != "" else ""
 	_keys.visible = keys != ""
 	var time_left := director.time_left()
 	_time.visible = is_finite(time_left)
 	if _time.visible:
 		_time.text = "TIME LEFT  %s" % MatchSummary.clock(ceilf(time_left))
+	_show_side_goals(director)
+
+
+## How far a goal is, for those that count something; "" for the others.
+func _progress(director: TutorialDirector, step: TutorialStep) -> String:
+	match step.goal:
+		&"survive":
+			var left := maxi(ceili(step.goal_count - director.time_in(step)), 0)
+			return "HOLD  %d:%02d" % [left / 60, left % 60]
+		&"destroyed_named":
+			return "%s LEFT: %d" % [step.goal_arg.to_upper(), TutorialChecks.targets(director, step).size()]
+		&"scrap_delivered":
+			return "DELIVERED: %d / %d" % [TutorialChecks.delivered(director, step), step.goal_count]
+	return ""
+
+
+func _show_side_goals(director: TutorialDirector) -> void:
+	var goals := director.side_goals()
+	_side.visible = not goals.is_empty()
+	for i in goals.size():
+		if i == _side.get_child_count():
+			_side.add_child(HudTheme.label("", true))
+			(_side.get_child(i) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var done := goals[i] in director.side_done
+		var label := _side.get_child(i) as Label
+		var progress := "" if done else _progress(director, goals[i])
+		label.text = side_text(goals[i], done) + ("  ·  " + progress if progress != "" else "")
+		label.add_theme_color_override("font_color", HudTheme.DIM_COLOR if done else HudTheme.TEXT_COLOR)
+
+
+## "[✓] Optional: burn the old pit", also for the end screen.
+static func side_text(goal: SideGoal, done: bool) -> String:
+	return "[%s] Optional: %s" % ["✓" if done else " ", KeyBindings.fill(goal.text)]

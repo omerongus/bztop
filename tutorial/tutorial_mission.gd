@@ -30,3 +30,8 @@ extends Resource
 ## (TutorialStep.time_limit) that has no reason of its own.
 @export var time_up := "Time ran out."
 @export var steps: Array[TutorialStep] = []
+## Optional goals beside the steps, shown small in the panel and listed on the
+## end screen.
+@export var side_goals: Array[SideGoal] = []
+## Radio lines set off by an event: a place reached, or some time into a step.
+@export var radio_lines: Array[RadioLine] = []
