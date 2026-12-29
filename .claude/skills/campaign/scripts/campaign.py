@@ -39,6 +39,7 @@ KIND = 'campaign'
 # half of that.
 WORDS_PER_SECOND = 2.5
 MANY_WORDS = 35                                 # in one radio message
+SIDE_WORDS = 12                                 # of a side goal: a small line
 MANY_NEW = 5                                    # new things in one mission
 WAITS = ('read', 'survive')                     # goals that only take time
 SAFE_BASE, SAFE_TANK = .9, .5                   # health never under it
@@ -106,9 +107,25 @@ def threat(step, data):
     return sum(data['enemies'][k]['worth'] for k in wave(step, data))
 
 
+def beside(mission):
+    """[(when, text)]: what the player reads of side goals and radio lines."""
+    found = []
+    for g in mission['side_goals']:
+        found.append((f'Optional, from step {g["from_step"]}', g['text']))
+        if g['done_line']:
+            found.append(('When it is done', g['done_line']))
+    for x in mission['radio_lines']:
+        when = f'{x["after"]:g} s after step {x["step"]} began'
+        if x['marker']:
+            when = f'Near {x["marker"]}, from {when}'
+        found.append((when, x['text']))
+    return found
+
+
 def speakers(mission):
     """{name: how many times it speaks} in a mission."""
     said = [s['text'] for s in mission['steps']] + [mission['outro']] \
+        + [text for _, text in beside(mission)] \
         + list(mission['losses'].values()) + list(mission['kills'].values())
     count = {}
     for name in SPEAKER.findall('\n'.join(said)):
@@ -118,10 +135,11 @@ def speakers(mission):
 
 def contents(mission, data):
     """What the player meets in a mission: {kind of thing: name}."""
-    steps = mission['steps']
+    steps, side = mission['steps'], mission['side_goals']
+    acts = steps + side + [g['reward'] for g in side if g['reward']]
     names = {e['name'] for e in data['enemies'].values()}
-    foes = {data['enemies'][k]['name'] for s in steps for k in wave(s, data)}
-    foes |= {s['goal_arg'] for s in steps if s['goal_arg'] in names}
+    foes = {data['enemies'][k]['name'] for s in acts for k in wave(s, data)}
+    foes |= {s['goal_arg'] for s in steps + side if s['goal_arg'] in names}
     foes |= names & set(mission['kills'])
     may = set()
     for s in steps:
@@ -129,8 +147,9 @@ def contents(mission, data):
             b for b in s['build'].split('|') if b in data['builds']}
     if not steps or not steps[0]['build']:      # no limit from the start
         may = set(data['builds'])
-    return {'enemy': foes, 'goal': {s['goal'] for s in steps} - set(WAITS),
-            'event': {s['action'] for s in steps} - {''}, 'build': may}
+    return {'enemy': foes, 'build': may,
+            'goal': {s['goal'] for s in steps + side} - set(WAITS),
+            'event': {s['action'] for s in acts} - {''}}
 
 
 def news(data):
@@ -145,6 +164,36 @@ def news(data):
 
 
 # --- What looks wrong -------------------------------------------------------
+
+def may_build(steps, i):
+    """What the player may build in step i, from 1: 'all', 'Scout|Factory'."""
+    return next((s['build'] for s in reversed(steps[:i]) if s['build']),
+                'all')
+
+
+def beside_warnings(mission):
+    """[text] about the side goals and radio lines of a mission."""
+    found, steps = [], mission['steps']
+    for g in mission['side_goals']:
+        name = f'side goal "{g["text"]}"'
+        if words(g['text']) > SIDE_WORDS:
+            found.append(f'{name}: {words(g["text"])} words, it is shown '
+                         'small')
+        if not g['done_line']:
+            found.append(f'{name}: nobody says anything when it is done')
+        wanted = set(g['goal_arg'].split('|'))
+        later = [may_build(steps, i)
+                 for i in range(g['from_step'], len(steps) + 1)]
+        if g['goal'] in ('own', 'own_any') and later and not any(
+                may == 'all' or wanted & set(may.split('|'))
+                for may in later):
+            found.append(f'{name}: the player may never build '
+                         f'{" or ".join(sorted(wanted))}')
+    for when, text in beside(mission):
+        if words(text) > MANY_WORDS:
+            found.append(f'{words(text)} words in one message ({when})')
+    return found
+
 
 def warnings(data):
     """[(mission number, step number or 0, text)]."""
@@ -161,8 +210,7 @@ def warnings(data):
                        f'reading them takes about {need} s')
             elif words(s['text']) > MANY_WORDS:
                 say(i, f'{words(s["text"])} words in one message')
-            may = next((t['build'] for t in reversed(steps[:i])
-                        if t['build']), 'all')
+            may = may_build(steps, i)
             wanted = s['goal_arg'].split('|')
             if s['goal'] in ('own', 'own_any') and may != 'all' \
                     and not set(wanted) & set(may.split('|')):
@@ -173,6 +221,8 @@ def warnings(data):
                    for s in steps[i:i + 3]):
                 say(i + 1, 'three steps in a row with nothing to do')
                 break
+        for text in beside_warnings(mission):
+            say(0, text)
         # The first mission is new in everything.
         learned = [x for x in fresh[n - 1] if x[0] != 'build']
         if n > 1 and not fresh[n - 1]:
@@ -327,6 +377,9 @@ def overview(data):
                 '   new: ' + (', '.join(f'{name} ({kind})' for kind, name
                                         in fresh[n - 1] if kind != 'build')
                               or 'nothing')]
+        if beside(m):
+            out.append(f'   beside the steps: {len(m["side_goals"])} side '
+                       f'goals, {len(m["radio_lines"])} radio lines')
         built = [name for kind, name in fresh[n - 1] if kind == 'build']
         if built:
             out.append(f'   new to build: {", ".join(built)}')
@@ -345,24 +398,37 @@ def ways_to_lose(mission):
                     if s['time_limit']]
 
 
+def action_text(s, data):
+    """'spawn_wave skitter,brute = 66 scrap', what a step sets off."""
+    what = s['action_arg'] or s['action_count'] or ''
+    return f'{s["action"]} {what}'.strip() + (
+        f' = {threat(s, data)} scrap' if wave(s, data) else '')
+
+
 def steps_text(mission, data):
-    """One mission, step by step."""
+    """One mission, step by step, then what runs beside the steps."""
     out = [f'{mission["title"]}: {mission["briefing"]}',
            *(f'Lost: {what}: {why}' for what, why in ways_to_lose(mission)),
            '']
-    for i, s in enumerate(mission['steps'], 1):
+
+    def line(s, *more):
         goal = ' '.join(str(x) for x in (s['goal'], s['goal_arg'],
                                          s['goal_count'] or '') if x)
         extra = [f'at {s["marker"]}'] if s['marker'] else []
         if s['action']:
-            what = s['action_arg'] or s['action_count'] or ''
-            extra.append(f'{s["action"]} {what}'.strip()
-                         + (f' = {threat(s, data)} scrap'
-                            if wave(s, data) else ''))
-        if s['build']:
-            extra.append(f'may build {s["build"]}')
-        out += [f'{i:2}. [{goal}] ' + '; '.join(extra), f'    {s["text"]}']
-    return '\n'.join(out)
+            extra.append(action_text(s, data))
+        return f'[{goal}] ' + '; '.join([*extra, *more])
+
+    for i, s in enumerate(mission['steps'], 1):
+        may = [f'may build {s["build"]}'] if s['build'] else []
+        out += [f'{i:2}. ' + line(s, *may), f'    {s["text"]}']
+    for g in mission['side_goals']:
+        gives = [f'gives {action_text(g["reward"], data)}'] \
+            if g['reward'] else []
+        out.append(f' +  {line(g, *gives)}')
+        # Its text and the line when it is done come below.
+    return '\n'.join(out + [f'    {when}: {text}'
+                            for when, text in beside(mission)])
 
 
 def story(missions):
@@ -371,6 +437,7 @@ def story(missions):
     for m in missions:
         out += [f'# {m["title"]}', m['briefing'], '',
                 *(s['text'] for s in m['steps']), '', m['outro'], '']
+        out += [f'({when}: {text})' for when, text in beside(m)]
         for what, lines in (('If you lose', m['losses']),
                             ('When you destroy', m['kills'])):
             out += [f'({what} {k}: {v})' for k, v in lines.items()]
@@ -397,6 +464,11 @@ def results_text(run, old=None):
             out.append(f'  step {i + 1:2} {statistics.median(t):6.0f} s '
                        f'({min(t):.0f} to {max(t):.0f})  {s["goal"]} '
                        f'{s["goal_arg"]}'.rstrip())
+        # Runs saved before 2026-12-28 do not have them.
+        for i, goal in enumerate(group[0].get('side_goals', [])):
+            done = sum(p['side_goals'][i]['done'] for p in group)
+            out.append(f'  side goal "{goal["text"]}": done in {done} of '
+                       f'{len(group)}, without looking for it')
         out.append('')
     said = verdicts(run['plays'])
     return '\n'.join(out + (['Look at:', *(f'- {x}' for x in said)]

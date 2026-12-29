@@ -37,8 +37,13 @@ def own_folders(monkeypatch, tmp_path):
     """Keeps the tests off the owner's questions and notes."""
     monkeypatch.setattr(places, 'TALK', tmp_path / 'talk.json')
     monkeypatch.setattr(places, 'LOCAL', tmp_path / 'local')
-    # The module is a process of its own: it only sees the environment.
+    # The module is a process of its own: it gets HOME and the environment.
+    # In a job HOME is the owner's folder, where the sandbox lets nobody write.
+    monkeypatch.setattr(places, 'HOME', tmp_path)
     monkeypatch.setenv('STUDIO_STAND_IN', 'yes')
+    # The studio checks jobs without a network. uv has the packages of these
+    # tests, but asks for news of them when its list is 10 minutes old.
+    monkeypatch.setenv('UV_OFFLINE', '1')
 
 
 def picture(out):

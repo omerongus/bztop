@@ -1,5 +1,14 @@
 # Log
 
+## 2026-12-28 (side goals) - Job engineer-3
+- Done: missions can have side goals and radio lines set off by a place or a
+  time; panel, end screen, map marker, bot and campaign.py know them.
+  decisions/2026-12-28-side-goals.md.
+- Fixed: errors of get_meta() in the player's log
+  (gotchas/get-meta-null-default.md), and two graphics tests that failed now
+  and then in the studio's check (gotchas/module-tests-need-the-network.md).
+- Pending: no mission uses them yet; the Campaign page of the studio does not
+  list them. Task 6.9 is not in TODO.md of this copy.
 ## 2026-12-28 (ten missions planned) - Branch main
 - The owner's goal: First Contact with ten missions, more variety, a story with
   more mystery, always in a cold war mood. Tasks 6.8 to 6.13 in TODO.md.

@@ -64,6 +64,12 @@ title = "In a campaign mission"
 scene = "res://world/campaign/mission_01.tscn"
 wait = 3.0
 
+[HUD.side_goals]
+title = "In a mission with side goals"
+scene = "res://world/campaign/mission_01.tscn"
+wait = 3.0
+state = "side_goals"
+
 [HUD.endless]
 title = "In an endless sector"
 scene = "res://endless/sector.tscn"
@@ -119,6 +125,12 @@ wait = 12.0
 title = "Match lost"
 state = "lost"
 wait = 12.0
+
+[Menus.mission_done]
+title = "Mission complete, with side goals"
+scene = "res://world/campaign/mission_01.tscn"
+wait = 3.0
+state = "mission_done"
 
 ["The field".battle]
 title = "Two armies in a fight"

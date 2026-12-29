@@ -19,6 +19,9 @@ const EDGE_MARGINS := Vector4(40.0, 70.0, 40.0, 190.0)
 const ALERT_MARKER_TIME := 5.0
 ## Partner tag and pings (co-op).
 const PARTNER_COLOR := Color(0.55, 0.9, 1.0)
+## Rings of the mission's objective and of its side goals.
+const OBJECTIVE_COLOR := Color(1.0, 0.72, 0.25)
+const SIDE_GOAL_COLOR := Color(0.85, 0.85, 0.72)
 
 
 func _ready() -> void:
@@ -132,22 +135,29 @@ func _draw_partner() -> void:
 		_draw_offscreen_marker(ping.at, PARTNER_COLOR, "PING")
 
 
-## The tutorial step's objective: a pulsing amber ring with OBJECTIVE, and an
-## edge marker while it is off-screen.
+## The objective of the mission's step (amber) and of its open side goals (pale).
 func _draw_tutorial_objective() -> void:
 	var director := TutorialDirector.of(get_tree())
-	var at := director.marker_position() if director else Vector2.INF
+	if director == null or director.current_step() == null:
+		return
+	for goal in director.side_goals():
+		if not goal in director.side_done:
+			_draw_objective(director.marker_named(goal.marker), SIDE_GOAL_COLOR, "OPTIONAL")
+	_draw_objective(director.marker_position(), OBJECTIVE_COLOR, "OBJECTIVE")
+
+
+## A pulsing ring with a name, and an edge marker while it is off-screen.
+func _draw_objective(at: Vector2, color: Color, title: String) -> void:
 	if not at.is_finite():
 		return
-	var amber := Color(1.0, 0.72, 0.25)
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 250.0)
-	draw_arc(at, 60.0 + pulse * 10.0, 0.0, TAU, 40, Color(amber, 0.5 + 0.4 * pulse), 3.0)
-	draw_arc(at, TutorialChecks.REACH_RADIUS, 0.0, TAU, 40, Color(amber, 0.2), 1.5)
-	_centered(ThemeDB.fallback_font, at + Vector2(0, -80), "OBJECTIVE", 13, amber)
+	draw_arc(at, 60.0 + pulse * 10.0, 0.0, TAU, 40, Color(color, 0.5 + 0.4 * pulse), 3.0)
+	draw_arc(at, TutorialChecks.REACH_RADIUS, 0.0, TAU, 40, Color(color, 0.2), 1.5)
+	_centered(ThemeDB.fallback_font, at + Vector2(0, -80), title, 13, color)
 	var view := WorldView.of(get_tree())
 	var on_screen := view != null and get_viewport().get_visible_rect().grow(-30.0).has_point(view.ground_to_screen(at))
 	if not on_screen:
-		_draw_offscreen_marker(at, amber, "OBJECTIVE")  # edge marker only when the ring is out of sight
+		_draw_offscreen_marker(at, color, title)  # edge marker only when the ring is out of sight
 
 
 ## Selected units off-screen: one edge marker per direction (16 sectors),

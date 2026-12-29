@@ -27,5 +27,8 @@
 - `experiments/2026-12-28-selecting-units-away.md` - Five HUD drafts to select units far away: cards, large map, flags, roll call, cameras
 - `decisions/2026-12-28-squads.md` - Units are selected by squad (cards, roll call, command map): rules, keys, cost, what is not verified
 - `decisions/2026-12-28-issue-79.md` - Salvador's playtest: new tank for a stranded pilot, build limits per step, mission 1 without hard lock
+- `decisions/2026-12-28-side-goals.md` - Side goals and radio lines beside the steps: how they are kept apart from the steps, the queue, what is not verified
+- `gotchas/get-meta-null-default.md` - Thousands of engine errors in the log: a null default of get_meta(); how a test can count them
+- `gotchas/module-tests-need-the-network.md` - Tests that start a studio module fail now and then: uv asks the network after 10 minutes
 - `gotchas/units-get-stuck.md` - Harvesters that stop for ever: two causes, the fixes and how it was measured
 - `gotchas/question-mark-key.md` - "?" and other signs: compare the typed character, not the key code

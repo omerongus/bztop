@@ -1,6 +1,7 @@
 """Tests of the pictures of the real game. Run from anywhere:
 
-uv run --with pytest,pillow pytest .claude/skills/graphics/tests/test_screens.py
+uv run --with pytest,numpy,scipy,pillow,'shapely>=2.1' \
+    pytest .claude/skills/graphics/tests/test_screens.py
 """
 import json
 import re
@@ -168,6 +169,10 @@ def test_the_page_gets_what_it_asks_for(monkeypatch, tmp_path):
     """Through the module's own process, as the page does it."""
     monkeypatch.setenv('STUDIO_STAND_IN', '1')  # its pictures stay apart
     monkeypatch.setattr(places, 'LOCAL', places.ROOT / '.studio/stand-in')
+    # The module looks in HOME. In a job that is the owner's folder, where the
+    # sandbox lets nobody write.
+    monkeypatch.setattr(places, 'HOME', places.ROOT)
+    monkeypatch.setenv('UV_OFFLINE', '1')       # see test_workbench.py
     folder = Path(__file__).parents[1] / 'module'
     module = modules.Module(folder)
 

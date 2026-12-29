@@ -4,6 +4,7 @@ extends Resource
 ## One step of a tutorial mission: what to tell the player, which keys, the
 ## goal that completes it (TutorialChecks), an optional objective marker on
 ## the map and an optional action when the step starts (TutorialActions).
+## Optional goals are SideGoals.
 
 ## The instruction shown in the tutorial panel.
 @export_multiline var text := ""

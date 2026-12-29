@@ -43,17 +43,80 @@ func test_every_mission_is_valid() -> void:
 		assert_true(_has_campaign_director(mission.map), "%s: campaign director on the map" % mission.title)
 		assert_eq(CampaignCatalog.index_of_map(mission.map), i, "%s: one map per mission" % mission.title)
 		assert_ne(mission.outro, "", mission.title)
-		var markers := _markers(mission.map)
-		for step in mission.steps:
-			assert_true(TutorialChecks.GOALS.has(step.goal), "%s: goal %s" % [mission.title, step.goal])
-			assert_true(TutorialActions.ACTIONS.has(step.action), "%s: action %s" % [mission.title, step.action])
-			assert_ne(step.text, "", mission.title)
-			for marker in [step.marker, step.action_marker, step.action_target]:
-				if marker != "" and not marker.begins_with(TutorialDirector.UNIT_MARKER):
-					assert_true(markers.has(marker), "%s: marker %s on the map" % [mission.title, marker])
-			if step.action == &"spawn_wave":
-				for key in step.action_arg.split(",", false):
-					assert_true(Brood.SCENES.has(key.strip_edges()), "%s: Brood unit %s" % [mission.title, key])
+		assert_eq(_problems(mission, _markers(mission.map)), [], mission.title)
+
+
+## What the data of `mission` asks for that does not exist, on a map with `markers`.
+func _problems(mission: TutorialMission, markers: Array[String]) -> Array[String]:
+	var found: Array[String] = []
+	for step in mission.steps + mission.side_goals:
+		if not TutorialChecks.GOALS.has(step.goal):
+			found.append("goal %s" % step.goal)
+		if step.text == "":
+			found.append("no text")
+	var places := []
+	for step in mission.steps + mission.side_goals + mission.side_goals.map(func(goal): return goal.reward):
+		if step == null:
+			continue  # a side goal without a reward
+		if not TutorialActions.ACTIONS.has(step.action):
+			found.append("action %s" % step.action)
+		places.append_array([step.marker, step.action_marker, step.action_target])
+		if step.action == &"spawn_wave":
+			for key in step.action_arg.split(",", false):
+				if not Brood.SCENES.has(key.strip_edges()):
+					found.append("Brood unit %s" % key)
+	for goal in mission.side_goals:
+		if goal.from_step < 1 or goal.from_step > mission.steps.size():
+			found.append("side goal from step %d" % goal.from_step)
+		if goal.goal == &"targets_destroyed" and not goal.action in TutorialActions.SENDS \
+				or goal.goal == &"steal" and goal.action != &"spawn_prize":
+			found.append("side goal %s sends nothing itself" % goal.goal)
+		if goal.keys != "" or goal.build != "" or goal.time_limit != 0.0:
+			found.append("side goal with keys, build or time_limit")
+	for line in mission.radio_lines:
+		if line.text == "":
+			found.append("radio line without text")
+		if line.step < 1 or line.step > mission.steps.size():
+			found.append("radio line at step %d" % line.step)
+		places.append(line.marker)
+	for marker: String in places:
+		if marker != "" and not marker.begins_with(TutorialDirector.UNIT_MARKER) and not markers.has(marker):
+			found.append("marker %s" % marker)
+	return found
+
+
+## The check above looks at side goals, their rewards and radio lines too.
+func test_side_goals_are_checked_as_steps() -> void:
+	var mission := TutorialMission.new()
+	var step := TutorialStep.new()
+	step.text = "Hold."
+	mission.steps = [step]
+	var goal := SideGoal.new()
+	goal.text = "Burn the nest"
+	goal.goal = &"targets_destroyed"
+	goal.marker = "Nest"
+	goal.action = &"spawn_wave"
+	goal.action_arg = "skitter"
+	goal.action_marker = "Nest"
+	goal.reward = TutorialStep.new()
+	goal.reward.action = &"grant_scrap"
+	mission.side_goals = [goal]
+	var line := RadioLine.new()
+	line.text = "MIREK: Look."
+	line.marker = "Nest"
+	mission.radio_lines = [line]
+	assert_eq(_problems(mission, ["Nest"]), [])
+	assert_eq(_problems(mission, []), ["marker Nest", "marker Nest", "marker Nest"])
+	goal.action = &""
+	goal.from_step = 2
+	assert_eq(_problems(mission, ["Nest"]), ["side goal from step 2", "side goal targets_destroyed sends nothing itself"])
+	goal.goal = &"dance"
+	goal.action = &"sing"
+	goal.reward.action = &"clap"
+	goal.reward.action_marker = "Stage"
+	goal.from_step = 1
+	line.step = 0
+	assert_eq(_problems(mission, ["Nest"]), ["goal dance", "action sing", "action clap", "radio line at step 0", "marker Stage"])
 
 
 func test_missions_unlock_in_order() -> void:
