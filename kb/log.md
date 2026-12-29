@@ -1,5 +1,12 @@
 # Log
 
+## 2026-12-29 (studio: automatic mode, the base) - Branch studio-office
+- Done: agents work without asking, with a switch; the false alarms of the first
+  days are gone; the agents at work as pixel art on Home.
+  decisions/2026-12-29-studio-automatic-and-base.md.
+- Tests: 266 of the studio. Tried with real agents in throwaway copies.
+- Pending: the owner's trial. The studio must be started again to use this.
+
 ## 2026-12-28 (campaign team) - Branch campaign-team
 - Done: Campaign designer with four leads and twelve specialists, teams in the
   studio (`team.py`), skill `campaign` with a bot that plays missions, module

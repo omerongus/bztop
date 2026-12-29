@@ -1,6 +1,6 @@
 ---
 title: Work with the agents in BZTOP Studio
-date: 2026-12-28
+date: 2026-12-29
 status: active
 tags: [tools, agents, studio]
 related: [.claude/skills/studio/SKILL.md, kb/decisions/2026-12-28-studio.md, .claude/skills/studio/tests/test_studio.py]
@@ -23,6 +23,15 @@ related: [.claude/skills/studio/SKILL.md, kb/decisions/2026-12-28-studio.md, .cl
   somebody to read what they said and heard.
 - A team costs more than one agent: the smallest task with two groups used 190k
   tokens. For one line of text say "only the story group".
+- "Work without asking" (left, below the agents) is on at first: agents go on
+  alone and Claude Code judges what is unusual. Only leaving the sandbox,
+  publishing (`git push`, `gh`), administrator rights, secrets and the files
+  that decide what agents may do wait for you. Off: everything unusual waits.
+  It counts for running conversations at once.
+- The base on Home shows them at work: lit desks work, dark ones are off duty,
+  people walk to whom they talk with, and stand in front when they need you (`!`
+  a question or approval, a crate: a job to accept, `?` your turn). Point at
+  somebody to read what they do; a click opens the conversation. It folds away.
 - Home shows what waits for you, who works, the next tasks and the tokens used
   today: new tokens and answers, not what is read again from the cache.
 - A desktop note comes when an agent asks, answers, finishes or fails, and at a

@@ -1,11 +1,13 @@
 /* Home: what waits for the owner, who works, what comes next, what is done. */
 import { el, ask } from '/page/tools.js';
+import { office } from '/page/office.js';
 import { thousands, long, clock, action } from '/page/turns.js';
 
 const NEXT = 6;                 // tasks shown
 
 export function home(root, { state, open, title }) {
   const rest = root.querySelector('#rest');   // the plans above draw themselves
+  const base = office(root.querySelector('#base'), { state, open });
   let tasks = [];
   const job = name => state().jobs.find(j => j.id === name);
   const card = (label, what, more, className, onclick) => el('button', { className: `row-card ${className}`, onclick },
@@ -47,6 +49,7 @@ export function home(root, { state, open, title }) {
       el('p', { className: 'hint', title: 'New tokens and answers. What is read again from the cache is not counted.', textContent: used.length
         ? `Tokens today: ${used.map(([a, n]) => `${title(a)} ${thousands(n)}`).join(', ')}` : 'No tokens used today.' }));
     tick();
+    base.draw();
   }
   /* Tasks that a job or a plan works on. */
   const taken = s => new Set([...s.jobs.filter(j => !j.closed).map(j => j.task),
@@ -61,5 +64,5 @@ export function home(root, { state, open, title }) {
     const board = await ask('/m/tasks/board');
     tasks = board.tasks.filter(t => !t.done && !t.id.startsWith('line') && !board.handed[t.id]);
   }
-  return { draw, tick, async show() { draw(); try { await look(); } finally { draw(); } } };
+  return { draw, tick, hear: base.hear, async show() { draw(); try { await look(); } finally { draw(); } } };
 }

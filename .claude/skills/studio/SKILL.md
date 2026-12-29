@@ -76,10 +76,16 @@ Two parts, each with a test for every promise:
 - `scripts/sandbox.py`, the wall: commands write only in the project, the game's copy and `$TMPDIR`; they do not see the home folder and reach no network but the Python packages. Not even there may they write `.git`, the agents, the studio or the settings.
 - `scripts/rules.py`, what asks: deleting outside `build/` and `$TMPDIR`, git changes, installing, stopping programs, protected files, leaving the sandbox.
 
+**Automatic mode** (`settings.py`, the switch "Work without asking" on the left, on at first): what `rules.py` would ask is left to Claude Code's auto mode, which allows it or refuses it to the agent. `rules.grave()` still waits for the owner: leaving the sandbox, publishing, administrator rights, secrets, protected files. Files outside the agent's folder, or being changed by another agent, are refused, not asked. With the switch off everything unusual asks. What the rules allow never reaches the owner, also where Claude Code would ask by itself, as in `.claude/`.
+
 This stops mistakes. A script can still delete files of the project without asking.
 
 A tool that opens a window uses `game.screen(size)`: Xvfb cannot start in the sandbox.
 
+## The base on Home
+
+The agents as people at work, in the colours of the game (`graphics` skill). Everybody has a desk; an agent with a team has a room, with one table per group. A lit desk works, a dark one is off duty. Somebody walks to whom they talk with, a job being checked stands at the Reviewer's desk, and who needs the owner comes to the front. A new agent gets a place by itself; its head and what stands on its desk are in `TRADE` and `THINGS` of `pixels.js`.
+
 ## Changing the shared part
 
-`studio.py` server and commands, `agents.py` agents and conversations, `team.py` who starts and talks to whom, `jobs.py` jobs and their copies, `checks.py` tests and review, `plans.py` plans, `rules.py` permissions, `sandbox.py` where commands run, `talk.py` notes and questions, `modules.py` and `host.py` the module processes, `game.py` the copy of the game that tools run, `notify.py` desktop notes, `page/` the page (`studio.js`, `turns.js` the conversation, `team.js` the team in it, `home.js` and `plans.js` Home). Tests: `uv run --with pytest pytest .claude/skills/studio/tests`; they use `stand_in.py`, no tokens.
+`studio.py` server and commands, `agents.py` agents and conversations, `team.py` who starts and talks to whom, `jobs.py` jobs and their copies, `checks.py` tests and review, `plans.py` plans, `rules.py` permissions, `sandbox.py` where commands run, `talk.py` notes and questions, `modules.py` and `host.py` the module processes, `game.py` the copy of the game that tools run, `notify.py` desktop notes, `page/` the page (`studio.js`, `turns.js` the conversation, `team.js` the team in it, `home.js` and `plans.js` Home; the base on it: `cast.js` who does what and sits where, `pixels.js` the drawings, `office.js` the movement). Tests: `uv run --with pytest pytest .claude/skills/studio/tests`; they use `stand_in.py`, no tokens.

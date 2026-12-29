@@ -108,7 +108,7 @@ class StandIn:
                                                              what)]))
         out = await self.agent.gate({'tool_name': tool, 'tool_input': what},
                                     number, None)
-        # Left open in automatic mode: Claude Code would judge, here all is well.
+        # Left open in automatic mode: Claude Code judges, here all is well.
         verdict = out['hookSpecificOutput']['permissionDecision'] \
             if out else 'allow'
         good, extra = True, None

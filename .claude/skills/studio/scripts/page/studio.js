@@ -365,6 +365,7 @@ function hear(e) {
     if (e.agent === agent) showTyping();
   } else if (e.type === 'line') {
     if (e.line.kind !== 'result') delete typing[e.agent];
+    if (atHome) front.hear(e.line);
     if (e.agent === agent) { showTyping(); if (late) late.push(e.line); else { chat.add(e.line); if (e.line.kind === 'team') crew.draw(); } }
   } else if (e.type === 'agents') {
     for (const k of ['agents', 'talks', 'jobs', 'plans', 'limit', 'today', 'settings']) state[k] = e[k];

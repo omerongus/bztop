@@ -104,7 +104,18 @@ nav .waiting::before { background: var(--main); }
 #lines .step summary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :is(#lines, #typing, .report) pre.bad { color: var(--bad); }
 
-#home { max-width: 900px; }
+#home :is(#rest, #plans, h1) { max-width: 900px; }
+#base { margin-bottom: 24px; }
+#base summary { cursor: pointer; margin-bottom: 8px; }
+#base .stage { position: relative; overflow: hidden; }
+#base canvas { display: block; image-rendering: pixelated; border-radius: 5px; }
+#base .over { position: absolute; inset: 0; pointer-events: none; }
+#base .label { position: absolute; transform: translateX(-50%); font: 600 11px/1.1 ui-monospace, monospace; color: var(--text);
+  text-align: center; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
+#base .group { transform: none; }
+#base .words { position: absolute; transform: translate(-50%, -100%); width: max-content; max-width: 240px; padding: 4px 8px; border: 2px solid #05060b;
+  background: #e3dbb2; color: #16120f; font-size: 12px; line-height: 1.3; pointer-events: none; overflow-wrap: anywhere; }
+#base .tip { background: var(--raised); color: var(--text); border-color: var(--main); z-index: 1; }
 #home section { margin-bottom: 24px; }
 .row-card { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; width: 100%;
   text-align: left; padding: 8px 12px; margin-bottom: 4px; }

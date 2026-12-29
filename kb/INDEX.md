@@ -16,6 +16,7 @@
 - `experiments/2026-12-27-performance.md` - Frame times in big fights, what was slow and what is left
 - `howto/balance-tool.md` - Automatic battles to measure units and factions: timings, and what made fights unreliable
 - `decisions/2026-12-28-balance-tool.md` - Why balance is measured in the real game; the owner's goal for the Brood
+- `decisions/2026-12-29-studio-automatic-and-base.md` - Agents work without asking (Claude Code's auto mode behind our rules), what still waits, what was measured; the pixel art base on Home
 - `decisions/2026-12-28-campaign-team.md` - Campaign designer: a team in groups, how the studio enforces who talks to whom, the bot that plays missions; what was tried
 - `findings/first-contact-played-by-a-bot.md` - The four missions in numbers: short, the base never in danger, the Hive Core dies in 8 s
 - `howto/studio.md` - The page to work with the agents: start it, where things are kept, what was checked, limits
