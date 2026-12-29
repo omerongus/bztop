@@ -60,6 +60,13 @@ function tools(name) {
   };
 }
 
+/* Whether agents go on alone */
+function automatic() {
+  const box = el('input', { type: 'checkbox', checked: state.settings.automatic });
+  box.onchange = guard(() => ask('/set', { name: 'automatic', value: box.checked }));
+  return el('label', { className: 'setting', title: 'On: agents go on alone, inside their sandbox, and Claude Code judges what is unusual. Only leaving the sandbox, publishing, administrator rights, secrets and the files that decide what agents may do wait for you. Off: everything unusual waits for you.' },
+    box, ' Work without asking');
+}
 /* Agents, on the left */
 function showAgents() {
   const words = { idle: 'your turn', queued: 'in the queue', working: 'working', waiting: 'waits for you', checking: 'being checked', ready: 'ready to accept' };
@@ -77,7 +84,7 @@ function showAgents() {
     return [button(a.name, a.title, a.description, t && t.state !== 'idle' || t && waits(t) ? now(t) : ''),
       ...state.jobs.filter(j => j.agent === a.name && isOpen(j) && talkOf(j.id)).reverse()
         .map(j => button(j.id, j.title, `${j.id}: ${j.title}`, now(talkOf(j.id)), 'job'))];
-  }), ...(state.limit ? [el('p', { className: 'hint', textContent:
+  }), automatic(), ...(state.limit ? [el('p', { className: 'hint', textContent:
     `Usage limit: ${state.limit.status.replaceAll('_', ' ')}` + (state.limit.resets_at
       ? `, until ${new Date(state.limit.resets_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : '') })] : []));
   const n = state.talks.filter(t => now(t) === 'waiting' || now(t) === 'ready').length;
@@ -360,7 +367,7 @@ function hear(e) {
     if (e.line.kind !== 'result') delete typing[e.agent];
     if (e.agent === agent) { showTyping(); if (late) late.push(e.line); else { chat.add(e.line); if (e.line.kind === 'team') crew.draw(); } }
   } else if (e.type === 'agents') {
-    for (const k of ['agents', 'talks', 'jobs', 'plans', 'limit', 'today']) state[k] = e[k];
+    for (const k of ['agents', 'talks', 'jobs', 'plans', 'limit', 'today', 'settings']) state[k] = e[k];
     for (const t of e.talks) if (t.state === 'idle') delete typing[t.name];
     showTyping(); showAgents(); showCards();
     const now = job(agent)?.state;

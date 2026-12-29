@@ -192,6 +192,12 @@ def test_mistakes_are_explained(site):
 
 # --- Permission -------------------------------------------------------------
 
+@pytest.fixture
+def asking(site):
+    """Automatic mode is off."""
+    assert call(site, '/set', {'name': 'automatic', 'value': False})[0] == 200
+
+
 def card(site, agent='one'):
     return until(lambda: site.office.talks[agent].view()['approvals'])[0]
 
@@ -204,7 +210,7 @@ def test_free_actions_do_not_ask(site):
 
 
 @pytest.mark.parametrize('allowed', [True, False])
-def test_other_actions_wait_for_the_owner(site, allowed):
+def test_other_actions_wait_for_the_owner(asking, site, allowed):
     say(site, 'run rm x')
     c = card(site)
     assert c['text'] == 'rm x' and c['why'] and not c['repeat']
@@ -222,7 +228,7 @@ def test_other_actions_wait_for_the_owner(site, allowed):
     card(site)
 
 
-def test_allowing_for_good_is_for_exactly_that_command(site):
+def test_allowing_for_good_is_for_exactly_that_command(asking, site):
     say(site, 'run gh pr list')
     call(site, '/approve', {'agent': 'one', 'id': card(site)['id'],
                             'allowed': True, 'always': True})
@@ -233,7 +239,7 @@ def test_allowing_for_good_is_for_exactly_that_command(site):
     card(site)
 
 
-def test_stop_refuses_what_was_waiting(site):
+def test_stop_refuses_what_was_waiting(asking, site):
     say(site, 'run rm x')
     card(site)
     call(site, '/stop', {'agent': 'one'})
@@ -241,15 +247,58 @@ def test_stop_refuses_what_was_waiting(site):
     assert not lines(site, 'approval')[0]['allowed']
 
 
-def test_an_agent_without_a_copy_does_not_change_the_game(site):
+def test_an_agent_without_a_copy_does_not_change_the_game(asking, site):
     say(site, 'write units/a.gd')
     assert 'does not change the game' in card(site)['why']
 
 
-def test_two_agents_do_not_change_the_same_file(site):
+def test_two_agents_do_not_change_the_same_file(asking, site):
     site.office.talks['two'].touched.add('kb/a.md')
     say(site, 'write kb/a.md')
     assert 'Two is changing' in card(site)['why']
+
+
+def test_automatic_mode_leaves_it_to_claude_code(site):
+    assert site.office.view()['settings'] == {'automatic': True}
+    say(site, 'run rm x')                       # the stand-in judges: fine
+    until(lambda: lines(site, 'agent'))
+    assert lines(site, 'agent')[0]['text'] == 'It ran.'
+    assert not lines(site, 'approval')
+
+
+def test_automatic_mode_keeps_the_folders_apart(site):
+    """Nobody waits, but nobody writes where they should not either."""
+    say(site, 'write units/a.gd')
+    until(lambda: lines(site, 'agent'))
+    result = lines(site, 'result')[0]
+    assert result['bad'] and 'does not change the game' in result['text']
+
+
+def test_what_cannot_be_taken_back_waits_also_then(site):
+    say(site, 'run git push')
+    assert card(site)['grave']
+
+
+def test_switching_lets_go_on_what_waits(asking, site):
+    say(site, 'run rm x')
+    card(site)
+    say(site, 'run git push', 'two')
+    card(site, 'two')
+    call(site, '/set', {'name': 'automatic', 'value': True})
+    until(lambda: lines(site, 'agent'))
+    assert site.office.talks['one'].client.mode == 'auto'
+    assert card(site, 'two')['grave']           # this one still waits
+    assert agents.settings.load()['automatic'] is True
+    assert call(site, '/set', {'name': 'automatic', 'value': 1})[0] == 400
+    assert call(site, '/set', {'name': 'other', 'value': True})[0] == 400
+
+
+def test_what_the_rules_allow_never_reaches_the_owner(asking, site):
+    """Claude Code asks for every edit in .claude/, whatever the hook says."""
+    c = site.office.talks['one']
+    assert site.office.do(c.may('Edit', {'file_path': 'kb/a.md'}, None),
+                          wait=5) == (True, None)
+    assert not c.waiting
 
 
 # --- Questions and notes ----------------------------------------------------

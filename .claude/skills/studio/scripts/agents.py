@@ -26,6 +26,7 @@ import places
 import plans
 import rules
 import sandbox
+import settings
 import talk
 import team
 
@@ -53,9 +54,10 @@ and the questions you ask, in a narrow column beside the module "{module}".
   $TMPDIR (what they write in the home folder is lost), and reach no network
   but the Python packages. Inside it, work freely. Files in .claude/skills can
   only be changed with Edit and Write. Drafts and pictures go to build/, which git ignores.
-- These wait until the owner allows them: deleting outside build/ and $TMPDIR,
-  anything that changes git, installing, files that decide what agents may do,
-  and leaving the sandbox (only for a commit the owner asked for). If one is
+- These may be refused, or wait for the owner, who may be away for hours:
+  deleting outside build/ and $TMPDIR, anything that changes git, installing,
+  files that decide what agents may do, and leaving the sandbox (only for a
+  commit the owner asked for). Do without them where you can. If one is
   refused, do not try it another way.
 - To search the project widely, use the helper agent `scout`: it is cheap and
   keeps your own memory free. Read the lines it names yourself.
@@ -109,6 +111,10 @@ class Conversation:
 
     offers = ('ask_owner', 'show_owner', 'propose_work', 'finish')
 
+    @property
+    def automatic(self):
+        return self.office.settings['automatic']
+
     def __init__(self, office, about, job=None, name=''):
         self.office, self.about, self.job = office, about, job
         self.name = name or (job['id'] if job else about['name'])
@@ -121,7 +127,8 @@ class Conversation:
         self.tokens = saved.get('tokens', 0)    # used so far, see spent()
         # The total of Claude Code at the last turn; None: it was not kept.
         self.counted = saved.get('counted', None if self.session else 0)
-        self.team = team.Team(self, office.members, saved.get('mail', ()))
+        self.team = team.Team(self, office.members, saved.get('mail', ()),
+                              saved.get('known', ()))
         self.handover = saved.get('handover', '')   # for the next message
         self.renewing = False                   # writing the handover now
         self.began = 0                          # when this turn did
@@ -399,7 +406,7 @@ class Conversation:
 
     def _forget(self, handover=''):
         self.session, self.context, self.handover = None, 0, handover
-        self.counted, self.team.mail = 0, []
+        self.counted, self.team.mail, self.team.known = 0, [], {}
         self.allowed.clear()
         self.office.save()
         self.office.changed()
@@ -531,6 +538,15 @@ class Conversation:
             verdict, why = rules.ASK, ''        # answered in may()
         elif verdict == rules.ASK and fingerprint(tool, what) in self.allowed:
             verdict, why = rules.ALLOW, ''
+        if tool == 'SendMessage' and self.team.continues(who, what):
+            verdict, why = rules.ALLOW, ''
+            self.team.note(who or self.about['name'], self.team.whom(what),
+                           what.get('message', ''), 'asks')
+        if verdict == rules.ASK and tool != 'AskUserQuestion' \
+                and self.automatic and not rules.grave(tool, what, self.root):
+            if tool not in rules.WRITE:
+                return {}                       # Claude Code judges it
+            verdict = 'deny'                    # it does not know our folders
         if verdict == rules.ALLOW and tool in rules.WRITE:
             self.touched.add(str(rules.inside(what[rules.WRITE[tool]],
                                               self.root)))
@@ -564,7 +580,7 @@ class Conversation:
 
     def decide(self, tool, what):
         return rules.decide(tool, what, self.root, self.office.taken(self),
-                            self.only, (places.LOCAL,))
+                            self.only, (places.LOCAL, kept(self.root)))
 
     async def may(self, tool, what, context):
         """Asks the owner. (True, new input or None) or (False, reason)."""
@@ -576,10 +592,12 @@ class Conversation:
                            for o in q['options']]
                 answers[q['question']] = await self.ask(q['question'], options)
             return True, {**what, 'answers': answers}
-        _, why = self.decide(tool, what)
+        verdict, why = self.decide(tool, what)
+        if verdict == rules.ALLOW:              # Claude Code is stricter with
+            return True, None                   # .claude/ than the owner is
         card = {'id': uuid.uuid4().hex, 'tool': tool,
                 'text': action_text(tool, what, self.root, full=True),
-                'why': why,
+                'why': why, 'grave': rules.grave(tool, what, self.root),
                 'repeat': can_repeat(tool, what),
                 'future': asyncio.get_running_loop().create_future()}
         self.waiting[card['id']] = card
@@ -687,6 +705,7 @@ class Office:
         self.limit = None                       # a warning about usage limits
         self.desktop = notify.Desktop()
         self.used = places.read(places.LOCAL / 'usage.json', {})
+        self.settings = settings.load()
         self.screen = sandbox.Screen()          # starts when it is needed
         self.watchers = set()
         self.guard = threading.Lock()
@@ -730,6 +749,18 @@ class Office:
         async def run():
             return function(*args)
         return self.do(run(), wait=STOP_WAIT)
+
+    async def set(self, name, value):
+        """A setting of the owner, for everybody at once."""
+        self.settings = settings.change(name, value)
+        for c in list(self.talks.values()):
+            if c.client:
+                await c.client.set_permission_mode(mode(c))
+            if c.automatic:                     # what waits goes on
+                for card in list(c.waiting.values()):
+                    if not card['grave'] and not card['future'].done():
+                        c.decided(card, True, False, 'automatic from now on')
+        self.changed()
 
     def talk(self, name):
         if name in self.talks:
@@ -944,6 +975,7 @@ class Office:
             'session': a.session, 'model': a.model, 'context': a.context,
             'pending': a.pending, 'tokens': a.tokens,
             'counted': a.counted, 'mail': a.team.mail,
+            'known': a.team.known,
             'handover': a.handover} for a in list(self.talks.values())})
         places.write(places.LOCAL / 'agents.json', self.saved)
 
@@ -995,6 +1027,7 @@ class Office:
             'plans': [p for p in self.plans.all
                       if p['state'] in ('proposed', 'started')],
             'today': self.used.get(time.strftime('%F'), {}),
+            'settings': self.settings,
             'limit': self.limit}
 
 
@@ -1006,6 +1039,13 @@ def talk_read(number):
 # These ask every time, also after "don't ask again".
 EVERY_TIME = re.compile(r'\b(rm|rmdir|unlink|shred|delete|push|install|reset|'
                         r'clean|restore|checkout|sudo|pkill|kill|dd|mv)\b')
+
+
+def kept(root):
+    """Where Claude Code keeps long results of a conversation in root, for the
+    agent to read again."""
+    return Path.home() / '.claude/projects' / re.sub(
+        r'[^A-Za-z0-9]', '-', os.path.realpath(root))
 
 
 def can_repeat(tool, what):
@@ -1057,6 +1097,11 @@ def result_text(content):
 
 
 # --- The real thing ---------------------------------------------------------
+
+def mode(agent):
+    """How Claude Code treats what the hook leaves open."""
+    return 'auto' if agent.automatic else 'default'
+
 
 def claude(agent):
     """A conversation with Claude Code, through the Agent SDK."""
@@ -1203,7 +1248,8 @@ def claude(agent):
                'PostToolUse': hooks(agent.after),
                'SubagentStart': hooks(agent.helper_starts),
                'SubagentStop': hooks(agent.helper_ends)},
-        can_use_tool=may, include_partial_messages=True,
+        permission_mode=mode(agent), can_use_tool=may,
+        include_partial_messages=True,
         mcp_servers={'studio': sdk.create_sdk_mcp_server(
             'studio', tools=tools)},
         sandbox=sandbox.settings(agent.root, agent.only),

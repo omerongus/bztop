@@ -82,6 +82,9 @@ class StandIn:
     async def set_model(self, model):
         pass
 
+    async def set_permission_mode(self, mode):
+        self.mode = mode
+
     async def interrupt(self):
         if self.work:
             self.work.cancel()
@@ -105,7 +108,9 @@ class StandIn:
                                                              what)]))
         out = await self.agent.gate({'tool_name': tool, 'tool_input': what},
                                     number, None)
-        verdict = out['hookSpecificOutput']['permissionDecision']
+        # Left open in automatic mode: Claude Code would judge, here all is well.
+        verdict = out['hookSpecificOutput']['permissionDecision'] \
+            if out else 'allow'
         good, extra = True, None
         if verdict == 'deny':
             good, extra = False, out['hookSpecificOutput'][

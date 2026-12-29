@@ -177,7 +177,7 @@ def test_more_jobs_than_places_wait_in_a_queue(site):  # noqa: F811
     call(site, '/stop', {'agent': names[0]})
     until(lambda: lines(site, 'agent', last))
     # One that waits for the owner needs no place.
-    asks = start(site, 'run rm x')
+    asks = start(site, 'run git push')
     card(site, asks)
 
 

@@ -75,12 +75,13 @@ def check(members, people):
 class Team:
     """Who works in one conversation, and what they tell each other."""
 
-    def __init__(self, conversation, members, mail=()):
+    def __init__(self, conversation, members, mail=(), known=()):
         self.c = conversation
         self.top = conversation.about['name']
         self.all = members                      # also those of other agents
         self.members = below(self.top, members)
         self.at_work = {}                       # id of Claude Code -> name
+        self.known = dict(known)                # the same, of all so far
         self.doing = {}                         # name -> what it does now
         self.mail = list(mail)                  # not read: {to, by, text}
         self.listening = set()
@@ -119,6 +120,8 @@ class Team:
                 return ('You may only start ' + ', '.join(own)
                         if own else 'You do not lead a group. Do it yourself, '
                                     'or tell your lead.')
+        if who and tool == 'SendMessage' and not self.continues(who, what):
+            return 'Use team_say to talk to your team.'
         if who and (tool == 'AskUserQuestion' or tool.startswith(MARK)
                     and tool.removeprefix(MARK) not in TOOLS):
             return (f'Only the {self.c.about["title"]} talks with the owner. '
@@ -134,11 +137,26 @@ class Team:
             return {**what, 'me': who or self.top}  # nobody else can say so
         return None
 
+    def whom(self, what):
+        """The helper a SendMessage goes to: by its number, or its name."""
+        to = what.get('to')
+        return self.known.get(to) or (to if to in self.members else None)
+
+    def continues(self, who, what):
+        """Whether this message sets a helper of its own going again."""
+        whom = self.whom(what)
+        if whom is None:                        # another program of the owner
+            return False
+        me = who or self.top
+        if whom in self.members:
+            return self.members[whom]['reports_to'] == me
+        return not who
+
     # --- Working ------------------------------------------------------------
 
     def started(self, number, name):
         """What a member is told when it starts."""
-        self.at_work[number] = name
+        self.at_work[number] = self.known[number] = name
         self.c.office.changed()
         if name not in self.members:
             return ''

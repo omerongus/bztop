@@ -31,6 +31,11 @@ FREE = [
     'rm build/x.png', 'rm -rf build/drafts/a build/probe',
     'D=build/x; rm -r $D/old', f'rm {rules.SCRATCH}/a.png', 'rm $TMPDIR/a',
     'rm -f ${TMPDIR}/a 2>/dev/null', 'timeout 60 tools/run_tests.sh',
+    # asked the owner for nothing on the first days
+    """for f in *.tres; do grep -E '^(title|loss|kill)|"' $f | head; done""",
+    'git worktree list; git branch -a | head -20', 'git stash list',
+    'git clone -q --shared . $TMPDIR/old && git -C $TMPDIR/old checkout -q 8f',
+    'git -C $TMPDIR/old commit -qm x', "awk '/a/ {print; kill = 1}' x",
 ]
 ASKS = [
     # deleting, also behind something else
@@ -51,6 +56,11 @@ ASKS = [
     'pip install x', 'uv pip install x', 'uv tool install x', 'uv add x',
     'npm i x', 'sudo ls', 'pacman -S x', 'pkill godot', 'kill 1',
     'systemctl --user stop x', 'systemd-run --user x',
+    # a text in quotes hides nothing
+    """echo "it's"; rm a; echo "it's\"""", "echo 'a b'; rm a", "sh -c 'ls; rm a'",
+    "'rm' a", "ls | xargs -I{} bash -c 'rm {}'", "trap 'rm a' EXIT", 'eval "rm a"',
+    "echo \\'; rm a; echo \\'", 'git worktree add x', 'git branch x',
+    'git stash drop', 'git -C data commit -m x',
 ]
 
 
@@ -107,3 +117,19 @@ def test_reading_outside_asks(root):
     assert rules.decide('Grep', {'path': '/etc'}, root)[0] == 'ask'
     assert rules.decide('Grep', {'pattern': 'x'}, root)[0] == 'allow'
     assert rules.decide('Read', {'file_path': 'a.gd'}, root)[0] == 'allow'
+
+
+@pytest.mark.parametrize('tool, what, waits', [
+    ('Bash', 'git push', True), ('Bash', 'ls; git -C x push origin', True),
+    ('Bash', 'gh pr create', True), ('Bash', 'sudo ls', True),
+    ('Bash', 'rm a.gd', False), ('Bash', 'git commit -m "git push"', False),
+    ('Bash', 'kill 1', False), ('Edit', '.claude/agents/a.md', True),
+    ('Write', '.git/hooks/x', True), ('Edit', '.claude/settings.json', True),
+    ('Edit', 'a.gd', False), ('Read', '/etc/x', False),
+    ('Read', '.env', True), ('Read', '/home/x/.ssh/id_rsa', True),
+    ('SomethingNew', '', False)])
+def test_what_waits_in_automatic_mode_too(root, tool, what, waits):
+    data = {'command': what} if tool == 'Bash' else {'file_path': what}
+    assert bool(rules.grave(tool, data, root)) == waits
+    assert rules.grave('Bash', {'command': 'ls',
+                                'dangerouslyDisableSandbox': True}, root)

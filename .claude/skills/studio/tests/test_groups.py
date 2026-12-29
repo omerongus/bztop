@@ -41,7 +41,9 @@ def gate(boss, who, tool, **what):
     data = {'tool_name': tool, 'tool_input': what}
     if who:
         data |= {'agent_id': f'id-{who}', 'agent_type': who}
-    out = asyncio.run(boss.gate(data, '', None))['hookSpecificOutput']
+    out = asyncio.run(boss.gate(data, '', None)).get('hookSpecificOutput')
+    if out is None:                             # Claude Code judges
+        return 'open', ''
     return out['permissionDecision'], out.get('updatedInput') \
         or out['permissionDecisionReason']
 
@@ -97,6 +99,19 @@ def test_only_the_agent_of_the_page_talks_with_the_owner(boss):
         assert gate(boss, 'story', tool)[0] == 'deny'
     assert gate(boss, '', 'mcp__studio__ask_owner')[0] == 'allow'
     assert gate(boss, 'story', 'mcp__studio__team_say')[0] == 'allow'
+
+
+def test_a_helper_goes_on_with_a_message_of_its_lead(boss):
+    start(boss, 'story', 'plot')
+    for who, to, good in (('', 'id-story', True), ('', 'story', True),
+                          ('story', 'id-plot', True), ('', 'id-plot', False),
+                          ('plot', 'id-story', False),
+                          ('story', 'someone-else', False)):
+        verdict, _ = gate(boss, who, 'SendMessage', to=to, message='Go on')
+        assert (verdict == 'allow') == good, (who, to)
+    boss.office.save()
+    assert boss.office.saved['boss']['known'] == {'id-story': 'story',
+                                                  'id-plot': 'plot'}
 
 
 def test_nobody_can_speak_for_another(boss):

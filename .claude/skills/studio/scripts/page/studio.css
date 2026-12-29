@@ -27,6 +27,7 @@ button.bad { border-color: var(--bad); }
 nav { border-right: 1px solid var(--line); padding: 10px 8px; overflow-y: auto; }
 nav button { display: block; width: 100%; text-align: left; margin-bottom: 4px;
              background: none; border-color: transparent; padding: 8px 10px; }
+nav .setting { display: block; margin: 16px 0 8px; padding: 8px 10px 0; border-top: 1px solid var(--line); font-size: 13px; cursor: pointer; }
 nav button[aria-current=true] { background: var(--raised); }
 nav button strong { display: block; }
 nav button.job { padding: 4px 10px 6px 20px; font-size: 13px; }

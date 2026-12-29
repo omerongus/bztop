@@ -156,6 +156,7 @@ class Review(agents.Conversation):
     """The reviewer reads one job in a conversation of its own, and nobody has
     to answer it. What it does is written to .studio/JOB-review.jsonl."""
     offers = ('verdict',)
+    automatic = False                           # it only reads
 
     def __init__(self, c, files, tests):
         super().__init__(c.office, c.office.people[REVIEWER], c.job,

@@ -155,6 +155,8 @@ class Studio:
         elif path == 'looking':
             office.desktop.looking(q['page'], bool(q['front']))
             return {}
+        elif path == 'set':
+            office.do(office.set(q['name'], q['value']), wait=20)
         elif path == 'model':
             office.do(office.talk(q['agent']).set_model(q['model']), wait=20)
         elif path == 'note':
