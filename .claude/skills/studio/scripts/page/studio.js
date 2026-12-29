@@ -84,7 +84,7 @@ function showAgents() {
     return [button(a.name, a.title, a.description, t && t.state !== 'idle' || t && waits(t) ? now(t) : ''),
       ...state.jobs.filter(j => j.agent === a.name && isOpen(j) && talkOf(j.id)).reverse()
         .map(j => button(j.id, j.title, `${j.id}: ${j.title}`, now(talkOf(j.id)), 'job'))];
-  }), automatic(), ...(state.limit ? [el('p', { className: 'hint', textContent:
+  }), ...(state.settings ? [automatic()] : []), ...(state.limit ? [el('p', { className: 'hint', textContent:
     `Usage limit: ${state.limit.status.replaceAll('_', ' ')}` + (state.limit.resets_at
       ? `, until ${new Date(state.limit.resets_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : '') })] : []));
   const n = state.talks.filter(t => now(t) === 'waiting' || now(t) === 'ready').length;
