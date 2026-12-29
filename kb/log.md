@@ -1,5 +1,14 @@
 # Log
 
+## 2026-12-28 (ten missions planned) - Branch main
+- The owner's goal: First Contact with ten missions, more variety, a story with
+  more mystery, always in a cold war mood. Tasks 6.8 to 6.13 in TODO.md.
+- Proposed as a plan in the studio: story and outline (6.8), three jobs for
+  mission rules (6.9), new mission 1 as the pattern (6.10).
+- Pending: the owner starts the plan. Missions 2 to 10 are planned when the
+  outline is accepted. Assumed: the four missions of today may be reworked or
+  dropped.
+
 ## 2026-12-28 (campaign team) - Branch campaign-team
 - Done: Campaign designer with four leads and twelve specialists, teams in the
   studio (`team.py`), skill `campaign` with a bot that plays missions, module
